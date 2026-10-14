@@ -34,6 +34,32 @@
 
 ## 开发和依赖
 
+## Research Loop 与 Hermes
+
+网页顶部“研究工作区”创建研究，选择固定策略修订并填写日期、资金与基准配置。ETF三因子研究修订支持 `allocation` 等 `extras` 参数；其他策略可以使用空参数创建基线实验。实验保存后点击运行，读取结果并关联实验保存结论。每次运行复用现有模拟回测队列。
+
+“导出给 Hermes 的研究包”下载 Markdown，同时在本地 `var/quantradar2/research/<研究ID>/research.md` 保存副本。手动把研究包交给 Hermes，分析后选择“粘贴 Hermes 分析”写回；也可直接点击“交给 Hermes 分析”，状态会显示在下方。
+
+半自动分析和 AutoResearch 使用 Microsoft Store Hermes 已安装的 CLI 及模型配置，不另配模型凭证。自动发现 `%LOCALAPPDATA%/hermes/installs/*/environments/*/venv/Scripts/hermes.exe`，或通过 `QUANTRADAR2_HERMES_COMMAND` 指定本地运行器。出现模型/连接错误时在任务下查看错误，详细日志只保留在研究目录的 jobs 子目录。不要公开这些日志。
+
+统一 JSON 文件入口：
+
+```powershell
+& '.\.venv-v2\Scripts\python.exe' scripts/v2_research.py study study.json
+& '.\.venv-v2\Scripts\python.exe' scripts/v2_research.py experiment experiment.json <研究ID>
+& '.\.venv-v2\Scripts\python.exe' scripts/v2_research.py run <实验ID>
+& '.\.venv-v2\Scripts\python.exe' scripts/v2_research.py result <实验ID>
+& '.\.venv-v2\Scripts\python.exe' scripts/v2_research.py report <研究ID>
+```
+
+study.json 包含 title、question、hypothesis、revision_id、run_config；run_config 至少包含 start_date 和 end_date。experiment.json 包含 label、reason、parameters、submission_key；同一研究的 submission_key 重复提交相同配置会返回原实验，不会重复执行。
+
+MCP 接入使用 `scripts/v2_research_mcp.py`（stdio），仅提供研究查询、实验、结果和笔记工具。运行 `scripts/v2_hermes_setup.py --print-only` 查看配置；安装可选依赖 `.[hermes]` 后运行该脚本，将研究工具合并到已安装 Hermes 的配置，原配置先备份，不修改其他服务器。Hermes 新会话加载工具；已有会话可以使用 `/reload-mcp`。
+
+AutoResearch 在网页指定允许参数值、固定评价条件和实验次数，点击启动。Hermes读取历史记录、提出一个单变量实验，QuantRadar校验并执行，再将结果交给Hermes形成下一轮。最多10次新增实验，网页默认总时长30分钟；模型选择停止/观察、重复方案、失败、超时或预算耗尽时结束。固定规则通过仅说明历史回测满足条件。停止按钮只停止该自动任务和它创建的在途回测，其他人工回测保留。
+
+重启时自动研究标记 INTERRUPTED，不自行重新调用模型或重复运行。研究与分析都保留已有证据；再次研究使用新任务。服务与工具仅供本机可信使用。
+
 独立 `.venv-v2` 使用 Python 3.12。唯一应用依赖声明为 `pyproject.toml`；安装应用及开发工具使用 `pip install -e ".[dev]"`，另以 `pip install -e D:\Projects\BulletTrade` 安装外部已验收引擎。不要安装旧 vendor 或旧 requirements 清单。`requirements.lock` 是本机完整环境快照，包含原生引擎/报告的传递依赖及外部 editable 路径；迁移机器时路径需调整。网页验收使用已有 Edge，不下载浏览器。
 
 ```powershell
