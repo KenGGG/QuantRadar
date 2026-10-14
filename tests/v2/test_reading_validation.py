@@ -1,7 +1,7 @@
 import json
 from unittest.mock import patch
 import pytest
-from quantradar2.reading_validation import compare,tables_to_rows,overall_status,validate
+from quantradar2.reading_validation import compare,tables_to_rows,overall_status,validate,reading_environment
 from quantradar2.runtime import Runtime
 from test_data_health import bars
 
@@ -48,3 +48,13 @@ def test_context_import_never_launches_native_sdk_or_overwrites_request(tmp_path
     evidence['request']['end']='2024-01-03';output.write_text(json.dumps(evidence))
     report=validate(Runtime(tmp_path/'runtime',tmp_path/'absent.env'),'2024-01-02','2024-01-02',['600001.XSHG'],output)
     assert report['status']=='unverified' and 'match' in report['error']
+
+def test_user_conda_environment_is_reused_with_explicit_override(tmp_path,monkeypatch):
+    base=tmp_path/'qmt';site=base/'Lib'/'site-packages';(site/'xtquant').mkdir(parents=True)
+    monkeypatch.delenv('QUANTRADAR2_QMT_PYTHON',raising=False)
+    monkeypatch.delenv('QUANTRADAR2_XTQUANT_SITE',raising=False)
+    monkeypatch.setattr('quantradar2.reading_validation.sys.base_prefix',str(base))
+    assert reading_environment(tmp_path/'qmt-install')==(base/'python.exe',str(site))
+    configured=tmp_path/'other'/'python.exe'
+    monkeypatch.setenv('QUANTRADAR2_QMT_PYTHON',str(configured))
+    assert reading_environment(tmp_path/'qmt-install')==(configured,None)

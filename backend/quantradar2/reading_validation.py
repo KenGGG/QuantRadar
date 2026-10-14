@@ -14,6 +14,21 @@ from .runtime import ROOT
 FIELDS=['open','high','low','close','volume','amount']
 
 
+def reading_environment(root):
+    """Reuse the user's conda qmt SDK; do not copy or alter its packages."""
+    configured=os.environ.get('QUANTRADAR2_QMT_PYTHON')
+    site=os.environ.get('QUANTRADAR2_XTQUANT_SITE')
+    base=Path(sys.base_prefix)
+    if configured:
+        executable=Path(configured)
+        candidate=executable.parent/'Lib'/'site-packages'
+        if not site and (candidate/'xtquant').is_dir():site=str(candidate)
+    elif base.name.lower()=='qmt' and (base/'Lib'/'site-packages'/'xtquant').is_dir():
+        executable=base/'python.exe';site=site or str(base/'Lib'/'site-packages')
+    else:executable=root/'bin.x64'/'pythonw.exe'
+    return executable,site
+
+
 def compare(raw,official):
     """Strict date/field comparison; do not silently intersect away missing rows."""
     left={r['date']:r for r in raw};right={r['date']:r for r in official}
@@ -70,7 +85,7 @@ def validate(runtime,start='2024-01-01',end='2024-12-31',symbols=None,context_ou
     directory=runtime.root/'data-health'/'validation';directory.mkdir(parents=True,exist_ok=True)
     identity=uuid.uuid4().hex
     request_path=directory/(identity+'-request.json');output=directory/(identity+'-official.json')
-    official_site=os.environ.get('QUANTRADAR2_XTQUANT_SITE')
+    executable,official_site=reading_environment(root)
     if date.fromisoformat(start)>date.fromisoformat(end):raise ValueError('End precedes start')
     if not symbols or len(symbols)>100:raise ValueError('Specify 1 to 100 securities')
     request_value={'qmt_root':str(root),'securities':[normalize(s) for s in symbols],
@@ -78,7 +93,6 @@ def validate(runtime,start='2024-01-01',end='2024-12-31',symbols=None,context_ou
                                       'start':start,'end':end}
     request_path.write_text(json.dumps(request_value),encoding='utf-8')
     if not context_output:(directory/'context-request.json').write_bytes(request_path.read_bytes())
-    executable=Path(os.environ.get('QUANTRADAR2_QMT_PYTHON',str(root/'bin.x64'/'pythonw.exe')))
     try:
         if context_output:
             official=json.loads(Path(context_output).read_text(encoding='utf-8'))
@@ -87,10 +101,11 @@ def validate(runtime,start='2024-01-01',end='2024-12-31',symbols=None,context_ou
             if any(evidence.get(k)!=request_value[k] for k in ['start','end','securities','qmt_root']):
                 raise ValueError('Official context evidence does not match this scoped request')
         else:
-            official=read_official(executable,root,directory,request_path,output)
+            official=read_official(executable,root,directory,request_path,output,official_site)
     except (OSError,ValueError,subprocess.TimeoutExpired) as error:official={'status':'unverified','error':str(error)}
     report={'checked_at':datetime.now(CHINA).isoformat(),'start':start,'end':end,'fill_data':False,
             'official_status':official['status'],'error':official.get('error'),'securities':[],
+            'reader_environment':{'python':str(executable),'sdk_site':official_site},
             'event_coverage':{'normal':'unverified','ex_dividend':'unverified','suspension':'unverified'},
             'adjustment_status':'unverified',
             'adjustment':'Existing ResearchQmtProvider unchanged; front values observed, event semantics require verified samples',
@@ -111,10 +126,10 @@ def validate(runtime,start='2024-01-01',end='2024-12-31',symbols=None,context_ou
     return report
 
 
-def read_official(executable,root,directory,request_path,output):
+def read_official(executable,root,directory,request_path,output,official_site=None):
     env=dict(os.environ);env.pop('PYTHONPATH',None);env.pop('PYTHONHOME',None)
     completed=subprocess.run([str(executable),'-I','-S','-B',str(ROOT/'scripts'/'v2_qmt_local_probe.py'),str(request_path),str(output)],
-        cwd=root/'bin.x64',env=env,timeout=120,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0),capture_output=True)
+        cwd=directory if official_site else root/'bin.x64',env=env,timeout=120,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0),capture_output=True)
     if not output.exists():raise ValueError('Official local reader produced no output (exit '+str(completed.returncode)+')')
     official=json.loads(output.read_text(encoding='utf-8'))
     if completed.returncode and official.get('status')!='observed':

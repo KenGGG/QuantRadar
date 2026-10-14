@@ -12,6 +12,8 @@
 
 读取对照：`.venv-v2/Scripts/python.exe scripts/v2_data_validate.py`。官方SDK独立子进程使用未复权本地读取，与目录原始OHLC/volume/amount比较，缺记录和单位差异均失败；空结果不能通过。可用QUANTRADAR2_QMT_PYTHON及QUANTRADAR2_XTQUANT_SITE指定兼容的官方SDK环境。内置3.6模块在独立进程不可加载或XtQuant服务不可用时标记未验证，不回退会自动下载的Gateway行情端点。除权、停牌语义未验证前不开放目录作为主要读取路径。
 
+用户指定的conda qmt环境已确认位于D:/Users/ken/miniforge3/envs/qmt，Python3.12.15和官方xtquant可导入。本应用虚拟环境以该conda环境为基础时，验证脚本自动复用其SDK；不安装或复制SDK。SDK的get_local_data仍要求连接XtQuant服务，环境存在不等于服务已开启。2026-10-15实测未发现可连接服务，默认端口58610等未监听；9000是Gateway，不是XtQuant。验证脚本不启动新行情服务、不下载数据。
+
 当独立官方SDK环境不可用时，先运行上述验证命令生成context-request.json，再在QMT策略编辑器载入本仓库scripts/v2_qmt_context_probe.py并执行一次init。它只调用get_market_data_ex(fill_data=False, subscribe=False)，不下单、不下载、不写QMT目录。完成后运行`.venv-v2/Scripts/python.exe scripts/v2_data_validate.py --context-output var/quantradar2/data-health/validation/context-official.json`进行范围匹配的对照。仍需选择已确认的除权和停牌事件窗口，当前未验证的事件不会被标成通过。
 
 使用`--securities 600519.XSHG,000001.XSHE,510300.XSHG,000300.XSHG`选择明确样本池，`--start`和`--end`指定窗口；导出及导入的证券、区间和QMT根目录必须一致。导入已有context输出不会再启动SDK或覆盖待执行请求。原始行情匹配保存为raw_status；未验证的正常/除权/停牌事件或复权仍使整体status为limited，不能当作G2完成。
