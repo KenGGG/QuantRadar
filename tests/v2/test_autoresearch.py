@@ -116,3 +116,27 @@ def test_auto_budget_preserves_final_analysis_and_fixed_evaluation(tmp_path,monk
         assert final['last_evaluation']['outcome']=='PASS'
         assert len(client.get('/api/v2/runs').json())==2
         assert len(client.get('/api/v2/research/'+study['id']).json()['notes'])==5
+
+
+def test_hermes_recovery_checks_process_identity_and_prompt(tmp_path,monkeypatch):
+    import psutil
+    prompt=tmp_path/'prompt.txt';prompt.write_text('test',encoding='utf-8')
+    marker=tmp_path/'hermes-process.json'
+    marker.write_text(json.dumps({'pid':123,'created':10.0}),encoding='utf-8')
+    class Process:
+        killed=False
+        created=11.0
+        command=['hermes','--query-file',str(prompt)]
+        def create_time(self):return self.created
+        def cmdline(self):return self.command
+        def children(self,recursive=True):return []
+        def kill(self):self.killed=True
+    process=Process();monkeypatch.setattr(psutil,'Process',lambda pid:process)
+    hermes.terminate_owned(tmp_path)
+    assert not process.killed
+    process.created=10.0;process.command=['hermes','--query-file',str(tmp_path/'other.txt')]
+    hermes.terminate_owned(tmp_path)
+    assert not process.killed
+    process.command=['hermes','--query-file',str(prompt)]
+    hermes.terminate_owned(tmp_path)
+    assert process.killed

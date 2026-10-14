@@ -21,12 +21,19 @@ class AutoResearch:
 
     def start(self):
         with self.store.connection() as db:
+            interrupted=db.execute("SELECT id,study_id FROM research_jobs WHERE status='RUNNING'").fetchall()
             db.execute("UPDATE research_jobs SET status='INTERRUPTED',updated_at=? WHERE status='RUNNING'", (now(),))
+        for job in interrupted:
+            hermes.terminate_owned(self.research.runtime.root/'research'/job['study_id']/'jobs'/job['id'])
 
     def close(self):
         self.halt.set()
         for thread in self.threads:
             thread.join(timeout=3)
+        with self.store.connection() as db:
+            running=db.execute("SELECT id,study_id FROM research_jobs WHERE status='RUNNING'").fetchall()
+        for job in running:
+            hermes.terminate_owned(self.research.runtime.root/'research'/job['study_id']/'jobs'/job['id'])
 
     def jobs(self, study_id):
         self.research.study(study_id)

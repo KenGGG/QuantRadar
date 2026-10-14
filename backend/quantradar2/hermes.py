@@ -6,6 +6,27 @@ import subprocess
 import time
 
 
+def terminate_owned(directory):
+    """Recover only Hermes processes launched with this job's exact prompt."""
+    import psutil
+    directory=Path(directory)
+    for marker in directory.rglob('hermes-process.json'):
+        try:
+            identity=json.loads(marker.read_text(encoding='utf-8'))
+            process=psutil.Process(identity['pid'])
+            if abs(process.create_time()-identity['created'])>.001:continue
+            command=process.cmdline()
+            if '--query-file' not in command:continue
+            index=command.index('--query-file')
+            if Path(command[index+1]).resolve()!=(marker.parent/'prompt.txt').resolve():continue
+            for child in reversed(process.children(recursive=True)):
+                try:child.kill()
+                except psutil.NoSuchProcess:pass
+            process.kill()
+        except (OSError,ValueError,KeyError,IndexError,psutil.Error):
+            continue
+
+
 def executable():
     configured = os.environ.get('QUANTRADAR2_HERMES_COMMAND')
     if configured:
@@ -61,20 +82,19 @@ def analyze(report, directory, allowed=None, timeout=180, cancelled=lambda:False
     command = [str(executable()), 'chat', '--query-file', str(path.resolve()), '--oneshot',
                '--format','stream-json','--max-turns','2','--run-budget',str(timeout), '--ignore-rules','-t','none']
     env = dict(os.environ, PYTHONUTF8='1', NO_COLOR='1')
+    if cancelled():raise ValueError('Hermes cancelled before launch')
     with (directory/'stdout.jsonl').open('wb') as out, (directory/'stderr.log').open('wb') as err:
         process = subprocess.Popen(command,cwd=directory,env=env,stdout=out,stderr=err,
                                    creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+        import psutil
+        try:created=psutil.Process(process.pid).create_time()
+        except psutil.NoSuchProcess:created=None
+        if created is not None:
+            (directory/'hermes-process.json').write_text(json.dumps({'pid':process.pid,'created':created}),encoding='utf-8')
         deadline = time.monotonic()+timeout
         while process.poll() is None:
             if cancelled() or time.monotonic() >= deadline:
-                import psutil
-                try:
-                    parent=psutil.Process(process.pid)
-                    for child in parent.children(recursive=True):
-                        try:child.kill()
-                        except psutil.NoSuchProcess:pass
-                    parent.kill()
-                except psutil.NoSuchProcess:pass
+                terminate_owned(directory)
                 process.wait(timeout=10)
                 raise ValueError('Hermes cancelled or timed out')
             time.sleep(.2)

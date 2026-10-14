@@ -10,6 +10,6 @@ Windows 本机、单用户的聚宽风格研究工作台，使用 BulletTrade �
 
 开发计划、当前阶段、状态和验收证据仅保存在本地，不进入后续 Git 提交。`docs` 仅跟踪运行说明，个人研究记录保存在忽略的 `var/quantradar2/research` 中。
 
-G0–G2已完成，G3未启动。旧版功能代码、文档、vendor和部署配置已移除，历史仅在Git追溯。当前应用无需Dolt/DataHub、Qlib或Kronos。依赖统一由pyproject.toml声明，requirements.lock仅记录已验收完整环境。
+当前应用无需 Dolt/DataHub、Qlib 或 Kronos。依赖统一由 pyproject.toml 声明，requirements.lock 记录已验收完整环境。
 
-数据与回放资格限于已验收场景；历史ST、财务时点、历史成分等限制详见验收文档。策略进程仅面向可信代码，不是恶意Python沙箱。既有底层Gateway仍开放交易，V2使用独立数据专用服务。
+数据与回放资格限于已验收场景；历史 ST、财务时点、历史成分等限制详见运行说明。策略进程仅面向可信代码，不是恶意 Python 沙箱。既有底层 Gateway 仍开放交易，V2 使用独立数据专用服务。
