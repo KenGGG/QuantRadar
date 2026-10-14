@@ -14,6 +14,33 @@ class StrategyInput(BaseModel):
     name:str=Field(min_length=1,max_length=200)
     source:str=Field(max_length=500000)
 
+class StudyInput(BaseModel):
+    title:str=Field(min_length=1,max_length=200)
+    question:str=Field(min_length=1,max_length=10000)
+    hypothesis:str=Field(min_length=1,max_length=10000)
+    revision_id:str=Field(pattern=r'^[0-9a-f]{32}$')
+    run_config:dict
+
+class ExperimentInput(BaseModel):
+    label:str=Field(min_length=1,max_length=200)
+    reason:str=Field(min_length=1,max_length=10000)
+    parameters:dict=Field(default_factory=dict)
+    submission_key:str=Field(min_length=1,max_length=200)
+
+class NoteInput(BaseModel):
+    conclusion:str=Field(min_length=1,max_length=20000)
+    next_step:str=Field(default='',max_length=20000)
+    experiment_ids:list[str]=Field(default_factory=list,max_length=100)
+    author:str=Field(default='human',pattern=r'^(human|hermes)$')
+
+class ResearchJobInput(BaseModel):
+    kind:str=Field(default='analysis',pattern=r'^(analysis|auto)$')
+    max_experiments:int=Field(default=3,ge=1,le=10)
+    max_seconds:int=Field(default=1800,ge=30,le=7200)
+    allowed_parameters:dict=Field(default_factory=lambda:{'allocation':[.99,.9,.8,.7,.5]})
+    criteria:dict=Field(default_factory=dict)
+    submission_key:str=Field(min_length=1,max_length=200)
+
 class RunInput(BaseModel):
     revision_id:str=Field(pattern=r"^[0-9a-f]{32}$")
     start_date:date
@@ -36,12 +63,18 @@ def create_app(runtime=None,worker=True):
     runtime=runtime or Runtime.from_env()
     store=Store(runtime.root/"metadata.sqlite3")
     manager=Manager(store,runtime)
+    from .research import Research
+    research=Research(store,runtime)
     @asynccontextmanager
     async def lifespan(app):
-        if worker:manager.start()
+        if worker:
+            automation.start()
+            manager.start()
         try:yield
         finally:
-            if worker:manager.close()
+            if worker:
+                automation.close()
+                manager.close()
     app=FastAPI(title="QuantRadar2 research",lifespan=lifespan)
     app.state.store=store;app.state.manager=manager
     @app.exception_handler(KeyError)
@@ -88,8 +121,7 @@ def create_app(runtime=None,worker=True):
     def runs(limit:int=Query(default=100,ge=1,le=1000),strategy_id:str|None=None):
         if strategy_id:store.strategy(strategy_id)
         return store.runs(limit,strategy_id)
-    @app.post("/api/v2/runs",status_code=202)
-    def run_create(body:RunInput):
+    def prepare_request(body:RunInput):
         revision=store.revision(body.revision_id)
         if not revision['source'].strip():raise ValueError('Write strategy code before running a backtest')
         from .run_config import data_mode
@@ -105,7 +137,56 @@ def create_app(runtime=None,worker=True):
             request['requested_data_mode']=body.data_mode
             request['data_mode_reason']=reason
         request["strategy_name"]=strategy["name"]
-        return store.create_run(body.revision_id,request)
+        return request
+    @app.post("/api/v2/runs",status_code=202)
+    def run_create(body:RunInput):
+        return store.create_run(body.revision_id,prepare_request(body))
+
+    from .autoresearch import AutoResearch
+    automation=AutoResearch(research,lambda config:prepare_request(RunInput.model_validate(config)),manager)
+    app.state.research=research;app.state.automation=automation
+
+    @app.get('/api/v2/research/{study_id}/jobs')
+    def research_jobs(study_id:str):return automation.jobs(study_id)
+    @app.post('/api/v2/research/{study_id}/jobs',status_code=202)
+    def research_job(study_id:str,body:ResearchJobInput):return automation.submit(study_id,**body.model_dump())
+    @app.get('/api/v2/research/jobs/{job_id}')
+    def get_research_job(job_id:str):return automation.job(job_id)
+    @app.post('/api/v2/research/jobs/{job_id}/stop')
+    def stop_research_job(job_id:str):return automation.cancel(job_id)
+    @app.get('/api/v2/research/hermes/status')
+    def hermes_status():
+        from .hermes import executable
+        try:return {'available':True,'command':str(executable())}
+        except ValueError as error:return {'available':False,'error':str(error)}
+
+    @app.get('/api/v2/research')
+    def studies():return research.studies()
+    @app.post('/api/v2/research',status_code=201)
+    def create_study(body:StudyInput):
+        # Validate without queuing; retain the exact effective request.
+        config=prepare_request(RunInput.model_validate(dict(body.run_config,revision_id=body.revision_id)))
+        return research.create_study(body.title,body.question,body.hypothesis,body.revision_id,config)
+    @app.get('/api/v2/research/{study_id}')
+    def study(study_id:str):return research.study(study_id)
+    @app.post('/api/v2/research/{study_id}/experiments',status_code=201)
+    def create_experiment(study_id:str,body:ExperimentInput):
+        return research.create_experiment(study_id,**body.model_dump())
+    @app.post('/api/v2/research/experiments/{experiment_id}/run',status_code=202)
+    def research_run(experiment_id:str):
+        return research.start(experiment_id,lambda config:prepare_request(RunInput.model_validate(config)))
+    @app.get('/api/v2/research/experiments/{experiment_id}/result')
+    def research_result(experiment_id:str):return research.result(experiment_id)
+    @app.post('/api/v2/research/{study_id}/notes')
+    def research_note(study_id:str,body:NoteInput):return research.add_note(study_id,**body.model_dump())
+    @app.get('/api/v2/research/{study_id}/report')
+    def research_report(study_id:str):
+        from fastapi.responses import PlainTextResponse
+        return PlainTextResponse(research.report(study_id),media_type='text/markdown')
+    @app.post('/api/v2/research/{study_id}/export')
+    def research_export(study_id:str):
+        research.export(study_id)
+        return {'report_url':f'/api/v2/research/{study_id}/report'}
     @app.get("/api/v2/runs/{run_id}")
     def run(run_id:str):return store.run(run_id)
     @app.post("/api/v2/runs/{run_id}/stop")
