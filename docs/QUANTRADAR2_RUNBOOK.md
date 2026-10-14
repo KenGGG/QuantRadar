@@ -14,6 +14,8 @@
 
 当独立官方SDK环境不可用时，先运行上述验证命令生成context-request.json，再在QMT策略编辑器载入本仓库scripts/v2_qmt_context_probe.py并执行一次init。它只调用get_market_data_ex(fill_data=False, subscribe=False)，不下单、不下载、不写QMT目录。完成后运行`.venv-v2/Scripts/python.exe scripts/v2_data_validate.py --context-output var/quantradar2/data-health/validation/context-official.json`进行范围匹配的对照。仍需选择已确认的除权和停牌事件窗口，当前未验证的事件不会被标成通过。
 
+使用`--securities 600519.XSHG,000001.XSHE,510300.XSHG,000300.XSHG`选择明确样本池，`--start`和`--end`指定窗口；导出及导入的证券、区间和QMT根目录必须一致。导入已有context输出不会再启动SDK或覆盖待执行请求。原始行情匹配保存为raw_status；未验证的正常/除权/停牌事件或复权仍使整体status为limited，不能当作G2完成。
+
 当前只提供本机可信策略研究与模拟回测。现有大 QMT Gateway 仍可能开放交易，V2 专用数据服务禁用 broker；不要把其他服务地址当作 V2 数据服务。
 
 ## 启动
