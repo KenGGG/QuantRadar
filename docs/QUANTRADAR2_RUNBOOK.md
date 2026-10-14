@@ -54,6 +54,8 @@ study.json 包含 title、question、hypothesis、revision_id、run_config；run
 
 MCP 接入使用 `scripts/v2_research_mcp.py`（stdio），仅提供研究查询、实验、结果和笔记工具。运行 `scripts/v2_hermes_setup.py --print-only` 查看配置；安装可选依赖 `.[hermes]` 后运行该脚本，将研究工具合并到已安装 Hermes 的配置，原配置先备份，不修改其他服务器。Hermes 新会话加载工具；已有会话可以使用 `/reload-mcp`。
 
+命令行只启用研究工具时使用 `hermes chat -t quantradar_research`（服务器别名）。在 Hermes 桌面新会话中可请求“用 QuantRadar 研究工具读取最近研究，分析证据，提出下一轮实验”。工具不提供策略源码修改或交易接口。
+
 AutoResearch 在网页指定允许参数值、固定评价条件和实验次数，点击启动。Hermes读取历史记录、提出一个单变量实验，QuantRadar校验并执行，再将结果交给Hermes形成下一轮。最多10次新增实验，网页默认总时长30分钟；模型选择停止/观察、重复方案、失败、超时或预算耗尽时结束。固定规则通过仅说明历史回测满足条件。停止按钮只停止该自动任务和它创建的在途回测，其他人工回测保留。
 
 重启时自动研究标记 INTERRUPTED，不自行重新调用模型或重复运行。研究与分析都保留已有证据；再次研究使用新任务。服务与工具仅供本机可信使用。

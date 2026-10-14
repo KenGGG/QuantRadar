@@ -6,6 +6,8 @@ Windows 本机、单用户的聚宽风格研究工作台，使用 BulletTrade �
 
 研究工作区支持记录研究问题、假设、固定策略修订、实验参数、回测结果和研究结论。可以导出包含全部实验的 Markdown 研究包交给 Hermes 分析，再将分析和下一轮研究保存到工作区。
 
+已安装的 Hermes 可直接分析研究包，也可通过研究 MCP 查询和执行实验。AutoResearch 支持限定参数、实验次数和时间预算的“提出实验 → 回测 → 分析 → 下一轮”循环，详见运行说明。首版自动实验支持现有 ETF 三因子策略参数，不生成策略代码。
+
 开发计划、当前阶段、状态和验收证据仅保存在本地，不进入后续 Git 提交。`docs` 仅跟踪运行说明，个人研究记录保存在忽略的 `var/quantradar2/research` 中。
 
 G0–G2已完成，G3未启动。旧版功能代码、文档、vendor和部署配置已移除，历史仅在Git追溯。当前应用无需Dolt/DataHub、Qlib或Kronos。依赖统一由pyproject.toml声明，requirements.lock仅记录已验收完整环境。

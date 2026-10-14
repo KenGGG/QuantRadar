@@ -68,3 +68,21 @@ def test_metrics_rejects_missing_duplicate_and_invalid_data(tmp_path):
     for text in ['date,returns_pct\n', 'date,returns_pct\n2024-01-01,1\n2024-01-01,2\n', 'date,returns_pct\n2024-01-01,nan\n']:
         path.write_text(text,encoding='utf-8')
         with pytest.raises(ValueError):metrics(path)
+
+
+def test_study_config_rejection_and_historical_run_attachment(tmp_path):
+    app=create_app(Runtime(tmp_path,tmp_path/'absent.env'),worker=False)
+    with TestClient(app) as client:
+        study=setup_study(client)
+        original=client.get('/api/v2/revisions/'+study['revision_id']).json()
+        assert client.post('/api/v2/research',json=dict(title='bad',question='q',hypothesis='h',revision_id=original['id'],run_config={})).status_code==400
+        assert client.post('/api/v2/research',json=dict(title='bad',question='q',hypothesis='h',revision_id=original['id'],run_config={'refresh_data':True})).status_code==400
+        run=client.post('/api/v2/runs',json=dict(study['run_config'],revision_id=study['revision_id'])).json()
+        url='/api/v2/research/'+study['id']+'/experiments'
+        experiment=client.post(url,json=dict(label='historical baseline',reason='Import prior run',parameters={},submission_key='import')).json()
+        attach='/api/v2/research/experiments/'+experiment['id']+'/attach'
+        assert client.post(attach,json={'run_id':run['id']}).json()['run_id']==run['id']
+        bad=client.post('/api/v2/runs',json=dict(study['run_config'],revision_id=study['revision_id'],initial_cash=1000)).json()
+        assert client.post(attach,json={'run_id':bad['id']}).status_code==400
+        edit=client.patch('/api/v2/research/'+study['id'],json=dict(title='Corrected',question='Question',hypothesis='Hypothesis')).json()
+        assert edit['title']=='Corrected' and edit['revision_id']==study['revision_id']

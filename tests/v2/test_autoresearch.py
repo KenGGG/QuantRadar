@@ -88,3 +88,31 @@ def test_mcp_protocol_and_tool_boundary(monkeypatch):
     assert '/run' in response['result']['content'][0]['text']
     assert mcp.dispatch(dict(id=4,method='tools/call',params={'name':'run_experiment','arguments':{'experiment_id':'../../'}}))['result']['isError']
     assert mcp.dispatch(dict(id=5,method='tools/call',params={'name':'shell','arguments':{}}))['result']['isError']
+
+
+def test_auto_budget_preserves_final_analysis_and_fixed_evaluation(tmp_path,monkeypatch):
+    import hashlib
+    monkeypatch.setattr(hermes,'executable',lambda:Path(sys.executable))
+    proposals=iter([.8,.7,.5])
+    monkeypatch.setattr(hermes,'analyze',lambda *a,**kw:dict(conclusion='Read current evidence',next_step='Single variable',decision='continue',parameters={'allocation':next(proposals)}))
+    app=create_app(Runtime(tmp_path,tmp_path/'absent.env'),worker=False)
+    original=app.state.research.start
+    def complete(identity,prepare):
+        experiment=original(identity,prepare);run=experiment['run']
+        app.state.store.claim_next()
+        directory=tmp_path/'runs'/run['id'];directory.mkdir(parents=True)
+        path=directory/'daily_records.csv'
+        path.write_text('date,returns_pct\n2024-01-02,1\n2024-01-03,0\n',encoding='utf-8')
+        app.state.store.register_artifacts(run['id'],[dict(name=path.name,bytes=path.stat().st_size,sha256=hashlib.sha256(path.read_bytes()).hexdigest())])
+        app.state.store.transition(run['id'],'SUCCEEDED')
+        return app.state.research.experiment(identity)
+    monkeypatch.setattr(app.state.research,'start',complete)
+    with TestClient(app) as client:
+        study=setup_study(client)
+        job=client.post('/api/v2/research/'+study['id']+'/jobs',json=dict(kind='auto',max_experiments=2,allowed_parameters={'allocation':[.8,.7,.5]},criteria={'max_drawdown':.2},submission_key='budget')).json()
+        final=wait_job(client,job['id'])
+        assert final['status']=='SUCCEEDED' and final['stop_reason']=='experiment_budget_exhausted'
+        assert len(final['experiments'])==2 and len(final['analyses'])==3
+        assert final['last_evaluation']['outcome']=='PASS'
+        assert len(client.get('/api/v2/runs').json())==2
+        assert len(client.get('/api/v2/research/'+study['id']).json()['notes'])==5
