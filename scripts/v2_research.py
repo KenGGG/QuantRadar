@@ -4,13 +4,18 @@ import json
 from pathlib import Path
 import sys
 import urllib.request
+import urllib.error
 
 
 def request(path, body=None, base='http://127.0.0.1:7242'):
     data = json.dumps(body, ensure_ascii=False, allow_nan=False).encode() if body is not None else None
     req = urllib.request.Request(base+'/api/v2'+path, data=data, headers={'Content-Type':'application/json'})
-    with urllib.request.urlopen(req, timeout=30) as response:
-        return response.read().decode('utf-8')
+    try:
+        with urllib.request.urlopen(req, timeout=30) as response:
+            return response.read().decode('utf-8')
+    except urllib.error.HTTPError as error:
+        detail=error.read().decode('utf-8')
+        raise ValueError('QuantRadar HTTP '+str(error.code)+': '+detail) from error
 
 
 def main():

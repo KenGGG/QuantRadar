@@ -124,7 +124,7 @@ class AutoResearch:
             while not self._cancelled(identity):
                 remaining=deadline-time.monotonic()
                 if remaining<5:raise ValueError('Research time budget exhausted')
-                report=self.research.report(job['study_id'])
+                report=self.research.report(job['study_id'])+'\n固定评价条件（仅历史检验）：'+encode(job['criteria'])
                 response=hermes.analyze(report,self.research.runtime.root/'research'/job['study_id']/'jobs'/identity/str(len(job['analyses'])),
                     allowed=job['allowed_parameters'],timeout=min(180,int(remaining)),cancelled=lambda:self._cancelled(identity))
                 if self._cancelled(identity):break

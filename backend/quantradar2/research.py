@@ -31,6 +31,7 @@ def metrics(path):
         nav = previous = current
         peak = max(peak, nav); drawdown = max(drawdown, 1 - nav / peak)
     annual = nav ** (250 / len(returns)) - 1
+    if not math.isfinite(annual):raise ValueError('Annualized result is not finite')
     volatility = statistics.stdev(returns) * math.sqrt(250) if len(returns) > 1 else None
     return dict(version=1, total_return=nav - 1, annual_return=annual,
                 max_drawdown=drawdown, volatility=volatility,
@@ -39,6 +40,7 @@ def metrics(path):
                 yearly_returns={k: v - 1 for k, v in years.items()},
                 trading_days=len(returns), start=dates[0], end=dates[-1],
                 annualization_days=250, risk_free_rate=.04,
+                annual_return_extrapolated=len(returns)<250,
                 evidence_kind='historical_backtest')
 
 
@@ -81,6 +83,36 @@ class Research:
             experiments = db.execute('SELECT * FROM research_experiments WHERE study_id=? ORDER BY created_at,rowid', (identity,)).fetchall()
         return dict(json.loads(row['body_json']), id=identity,
                     experiments=[self._experiment(r) for r in experiments])
+
+    def update_text(self, identity, title, question, hypothesis):
+        if not all(v.strip() for v in [title,question,hypothesis]):
+            raise ValueError('Research text must not be blank')
+        with self.store.connection() as db:
+            db.execute('BEGIN IMMEDIATE')
+            row=db.execute('SELECT body_json FROM research_studies WHERE id=?',(identity,)).fetchone()
+            if not row:raise KeyError(identity)
+            body=json.loads(row[0]);body.update(title=title,question=question,hypothesis=hypothesis)
+            db.execute('UPDATE research_studies SET body_json=?,updated_at=? WHERE id=?',(encode(body),now(),identity))
+        return self.study(identity)
+
+    def attach(self, identity, run_id):
+        experiment=self.experiment(identity);study=self.study(experiment['study_id'])
+        run=self.store.run(run_id)
+        if run['revision_id']!=study['revision_id']:
+            raise ValueError('Run uses a different strategy revision')
+        fixed=study['run_config']
+        for key in ['start_date','end_date','frequency','initial_cash','benchmark','reference_date','data_requirements']:
+            if run['request'].get(key)!=fixed.get(key):raise ValueError('Run configuration differs: '+key)
+        if run['request'].get('extras',{})!=dict(fixed.get('extras',{}),**experiment['parameters']):
+            raise ValueError('Run parameters differ')
+        with self.store.connection() as db:
+            db.execute('BEGIN IMMEDIATE')
+            current=db.execute('SELECT run_id FROM research_experiments WHERE id=?',(identity,)).fetchone()[0]
+            if current and current!=run_id:raise ValueError('Experiment already has a run')
+            other=db.execute('SELECT id FROM research_experiments WHERE run_id=? AND id!=?',(run_id,identity)).fetchone()
+            if other:raise ValueError('Run is already associated with an experiment')
+            db.execute('UPDATE research_experiments SET run_id=? WHERE id=?',(run_id,identity))
+        return self.experiment(identity)
 
     def _experiment(self, row):
         return dict(json.loads(row['body_json']), id=row['id'], study_id=row['study_id'],

@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 from fastapi import FastAPI,HTTPException,Query
 from fastapi.responses import FileResponse,JSONResponse,HTMLResponse
-from pydantic import BaseModel,Field,model_validator
+from pydantic import BaseModel,Field,model_validator,ValidationError
 from .runtime import Runtime,ROOT,engine_identity
 from .storage import Store
 from .manager import Manager
@@ -40,6 +40,14 @@ class ResearchJobInput(BaseModel):
     allowed_parameters:dict=Field(default_factory=lambda:{'allocation':[.99,.9,.8,.7,.5]})
     criteria:dict=Field(default_factory=dict)
     submission_key:str=Field(min_length=1,max_length=200)
+
+class StudyTextInput(BaseModel):
+    title:str=Field(min_length=1,max_length=200)
+    question:str=Field(min_length=1,max_length=10000)
+    hypothesis:str=Field(min_length=1,max_length=10000)
+
+class AttachRunInput(BaseModel):
+    run_id:str=Field(pattern=r'^[0-9a-f]{32}$')
 
 class RunInput(BaseModel):
     revision_id:str=Field(pattern=r"^[0-9a-f]{32}$")
@@ -143,7 +151,11 @@ def create_app(runtime=None,worker=True):
         return store.create_run(body.revision_id,prepare_request(body))
 
     from .autoresearch import AutoResearch
-    automation=AutoResearch(research,lambda config:prepare_request(RunInput.model_validate(config)),manager)
+    def prepare_research_request(config):
+        try:body=RunInput.model_validate(config)
+        except ValidationError as error:raise ValueError('Invalid research run configuration: '+str(error)) from error
+        return prepare_request(body)
+    automation=AutoResearch(research,prepare_research_request,manager)
     app.state.research=research;app.state.automation=automation
 
     @app.get('/api/v2/research/{study_id}/jobs')
@@ -164,17 +176,22 @@ def create_app(runtime=None,worker=True):
     def studies():return research.studies()
     @app.post('/api/v2/research',status_code=201)
     def create_study(body:StudyInput):
+        if body.run_config.get('refresh_data'):raise ValueError('Research comparisons must reuse prepared data; refresh data before creating a study')
         # Validate without queuing; retain the exact effective request.
-        config=prepare_request(RunInput.model_validate(dict(body.run_config,revision_id=body.revision_id)))
+        config=prepare_research_request(dict(body.run_config,revision_id=body.revision_id))
         return research.create_study(body.title,body.question,body.hypothesis,body.revision_id,config)
     @app.get('/api/v2/research/{study_id}')
     def study(study_id:str):return research.study(study_id)
+    @app.patch('/api/v2/research/{study_id}')
+    def update_study_text(study_id:str,body:StudyTextInput):return research.update_text(study_id,**body.model_dump())
+    @app.post('/api/v2/research/experiments/{experiment_id}/attach')
+    def attach_research_run(experiment_id:str,body:AttachRunInput):return research.attach(experiment_id,body.run_id)
     @app.post('/api/v2/research/{study_id}/experiments',status_code=201)
     def create_experiment(study_id:str,body:ExperimentInput):
         return research.create_experiment(study_id,**body.model_dump())
     @app.post('/api/v2/research/experiments/{experiment_id}/run',status_code=202)
     def research_run(experiment_id:str):
-        return research.start(experiment_id,lambda config:prepare_request(RunInput.model_validate(config)))
+        return research.start(experiment_id,prepare_research_request)
     @app.get('/api/v2/research/experiments/{experiment_id}/result')
     def research_result(experiment_id:str):return research.result(experiment_id)
     @app.post('/api/v2/research/{study_id}/notes')
