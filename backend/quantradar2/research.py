@@ -162,6 +162,8 @@ class Research:
         if experiment['run_id']:
             return experiment
         study = self.study(experiment['study_id'])
+        from .research_check import assess,require
+        require(assess(self.store.revision(study['revision_id'])['source'],study['run_config']))
         revision_id = study['revision_id']
         source = self.store.revision(revision_id)['source']
         if experiment['parameters'] and not all(v in source for v in ['context.params', 'Unknown research parameter']):
@@ -181,6 +183,10 @@ class Research:
     def result(self, identity):
         experiment = self.experiment(identity)
         result = dict(experiment, metrics=None)
+        result['data_check']=experiment['run']['request'].get('data_check',{'status':'unassessed'}) if experiment['run'] else None
+        if experiment['run']:
+            path=self.runtime.run_dir(experiment['run_id'])/'data_health.json'
+            if path.is_file():result['data_check']=json.loads(path.read_text(encoding='utf-8'))
         if experiment['run'] and experiment['run']['status'] == 'SUCCEEDED':
             item = next((a for a in self.store.artifacts(experiment['run_id']) if a['name'] == 'daily_records.csv'), None)
             if not item:
@@ -217,7 +223,9 @@ class Research:
             lines += ['', f"### {experiment['label']} · {experiment['id']}", experiment['reason'], '```json',
                       encode(dict(parameters=experiment['parameters'], run_id=experiment['run_id'],
                                   status=experiment['run']['status'] if experiment['run'] else 'DRAFT',
-                                  error=experiment['run'].get('error') if experiment['run'] else None, metrics=result['metrics'])), '```']
+                                  error=experiment['run'].get('error') if experiment['run'] else None,
+                                  data_check=result['data_check'],
+                                  metrics=result['metrics'])), '```']
         lines += ['', '## 研究结论与下一步']
         for note in study['notes']:
             lines += ['', f"{note['author']} · {note['created_at']}", note['conclusion'], '下一步：' + note['next_step'], '证据：' + ', '.join(note['experiment_ids'])]

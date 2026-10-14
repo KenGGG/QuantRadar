@@ -13,8 +13,9 @@ def tool(name,description,properties=None,required=None):
 
 
 TOOLS=[
+    tool('check_research_data','Programmatic data eligibility and limitations; models cannot waive blocks.',{'study_id':ID},['study_id']),
     tool('list_research','List research questions and recorded notes.'),
-    tool('get_research','Read all experiments and notes for a study.',{'study_id':ID},['study_id']),
+    tool('get_research','Read all experiments and notes. Call check_research_data before proposing a run; do not waive or remove required data.',{'study_id':ID},['study_id']),
     tool('create_experiment','Create an ETF parameter experiment; preserves a fixed revision and dates.',
          {'study_id':ID,'label':{'type':'string'},'reason':{'type':'string'},'parameters':{'type':'object'},'submission_key':{'type':'string'}},['study_id','label','reason','parameters','submission_key']),
     tool('run_experiment','Idempotently queue an experiment and return its run id.',{'experiment_id':ID},['experiment_id']),
@@ -37,6 +38,7 @@ def call(name,args):
             raise ValueError('Invalid argument type')
         if key.endswith('_id') and not re.fullmatch('[0-9a-f]{32}',value):raise ValueError('Invalid id')
     if name=='list_research':return request('/research')
+    if name=='check_research_data':return request('/research/'+args['study_id']+'/data-check')
     if name in {'get_research','get_report'}:return request('/research/'+args['study_id']+('/report' if name=='get_report' else ''))
     if name=='create_experiment':return request('/research/'+args['study_id']+'/experiments',{k:v for k,v in args.items() if k!='study_id'})
     if name=='record_analysis':return request('/research/'+args['study_id']+'/notes',dict({k:v for k,v in args.items() if k!='study_id'},author='hermes'))

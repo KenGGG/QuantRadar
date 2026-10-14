@@ -66,6 +66,10 @@ class AutoResearch:
     def submit(self, study_id, kind='analysis', max_experiments=3, max_seconds=1800,
                allowed_parameters=None, criteria=None, submission_key=None):
         self.research.study(study_id)
+        if kind=='auto':
+            from .research_check import assess,require
+            study=self.research.study(study_id)
+            require(assess(self.store.revision(study['revision_id'])['source'],study['run_config']))
         if kind not in {'analysis','auto'}:
             raise ValueError('Unknown research job kind')
         if type(max_experiments) is not int or not 1<=max_experiments<=10 or type(max_seconds) is not int or not 30<=max_seconds<=7200:

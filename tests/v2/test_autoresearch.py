@@ -82,7 +82,7 @@ def test_mcp_protocol_and_tool_boundary(monkeypatch):
     import v2_research_mcp as mcp
     assert mcp.dispatch(dict(id=1,method='initialize',params={'protocolVersion':'2024-11-05'}))['result']['capabilities']=={'tools':{}}
     assert mcp.dispatch(dict(method='notifications/initialized')) is None
-    assert len(mcp.dispatch(dict(id=2,method='tools/list'))['result']['tools'])==7
+    assert len(mcp.dispatch(dict(id=2,method='tools/list'))['result']['tools'])==8
     monkeypatch.setattr(mcp,'request',lambda path,body=None:json.dumps({'path':path,'body':body}))
     response=mcp.dispatch(dict(id=3,method='tools/call',params={'name':'run_experiment','arguments':{'experiment_id':'a'*32}}))
     assert '/run' in response['result']['content'][0]['text']

@@ -59,6 +59,7 @@ class RunInput(BaseModel):
     extras:dict=Field(default_factory=dict)
     data_mode:str=Field(default="prepared",pattern=r"^(auto|live|record|prepared)$")
     data_requirements:dict|None=None
+    research_requirements:list[str]=Field(default_factory=list,max_length=20)
     refresh_data:bool=False
     reference_date:date=Field(default_factory=date.today)
     @model_validator(mode="after")
@@ -151,6 +152,8 @@ def create_app(runtime=None,worker=True):
             request['requested_data_mode']=body.data_mode
             request['data_mode_reason']=reason
         request["strategy_name"]=strategy["name"]
+        from .research_check import assess,require
+        request['data_check']=require(assess(revision['source'],request,plan))
         return request
     @app.post("/api/v2/runs",status_code=202)
     def run_create(body:RunInput):
@@ -188,6 +191,11 @@ def create_app(runtime=None,worker=True):
         return research.create_study(body.title,body.question,body.hypothesis,body.revision_id,config)
     @app.get('/api/v2/research/{study_id}')
     def study(study_id:str):return research.study(study_id)
+    @app.get('/api/v2/research/{study_id}/data-check')
+    def study_check(study_id:str):
+        from .research_check import assess
+        study=research.study(study_id)
+        return assess(store.revision(study['revision_id'])['source'],study['run_config'])
     @app.patch('/api/v2/research/{study_id}')
     def update_study_text(study_id:str,body:StudyTextInput):return research.update_text(study_id,**body.model_dump())
     @app.post('/api/v2/research/experiments/{experiment_id}/attach')
@@ -269,6 +277,10 @@ def create_app(runtime=None,worker=True):
         from .data_health import check
         return check(runtime,body.securities,str(body.start_date) if body.start_date else None,
                      str(body.end_date) if body.end_date else None,body.scope)
+    @app.post('/api/v2/data/research-check')
+    def check_research_request(body:RunInput):
+        from .research_check import assess
+        return assess(store.revision(body.revision_id)['source'],body.model_dump(mode='json'))
     @app.get("/api/v2/data/health")
     def data_health():
         from dotenv import dotenv_values

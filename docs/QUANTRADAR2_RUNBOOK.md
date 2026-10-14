@@ -1,5 +1,19 @@
 # QuantRadar2 Windows 运行说明
 
+## QMT数据可靠性
+
+“数据与连接”中的数据健康区按指定证券池只读检查主datadir和userdata_mini/datadir，不修改或下载QMT数据。扫描数不是股票覆盖数；无官方日历时不判断最新完整交易日；缺K线需要上市/停牌证据。财务公告字段存在不代表历史财务时点合格，历史ST、行业及成分保持未验证。
+
+新实验统一进行需求检查，并在已有prepared附件准备完成后核对实际区间、字段和元数据。固定池结果仅支持固定池结论；不合格的财务/动态池需求阻断，未知需求待明确。Hermes通过check_research_data读取条件，不能移除必要条件。数据检查摘要进入实验报告，已有ETF复权/费用逻辑不改。
+
+手动补跑：`.venv-v2/Scripts/python.exe -B scripts/v2_data_check.py --securities 510300.XSHG,159915.XSHE`。默认仅检查四个示例证券，绝不代表全市场。报告保存于var/quantradar2/data-health/latest.json；实验最终检查保存于任务目录data_health.json。当前检查和历史实验附件分别报告，缓存通过校验不表示最新。
+
+每日收盘检查：`powershell -File scripts/v2_register_data_check.ps1 -Preview`预览，去掉-Preview注册当前用户登录期间每日17:00执行的QuantRadar2-DataHealth任务。任务仅检查，不下载；节假日根据官方日历标注，日历服务不可用则标记未验证。StartWhenAvailable支持漏跑后补跑，不会伪造检查时间。`-Remove`卸载。
+
+读取对照：`.venv-v2/Scripts/python.exe scripts/v2_data_validate.py`。官方SDK独立子进程使用未复权本地读取，与目录原始OHLC/volume/amount比较，缺记录和单位差异均失败；空结果不能通过。可用QUANTRADAR2_QMT_PYTHON及QUANTRADAR2_XTQUANT_SITE指定兼容的官方SDK环境。内置3.6模块在独立进程不可加载或XtQuant服务不可用时标记未验证，不回退会自动下载的Gateway行情端点。除权、停牌语义未验证前不开放目录作为主要读取路径。
+
+当独立官方SDK环境不可用时，先运行上述验证命令生成context-request.json，再在QMT策略编辑器载入本仓库scripts/v2_qmt_context_probe.py并执行一次init。它只调用get_market_data_ex(fill_data=False, subscribe=False)，不下单、不下载、不写QMT目录。完成后运行`.venv-v2/Scripts/python.exe scripts/v2_data_validate.py --context-output var/quantradar2/data-health/validation/context-official.json`进行范围匹配的对照。仍需选择已确认的除权和停牌事件窗口，当前未验证的事件不会被标成通过。
+
 当前只提供本机可信策略研究与模拟回测。现有大 QMT Gateway 仍可能开放交易，V2 专用数据服务禁用 broker；不要把其他服务地址当作 V2 数据服务。
 
 ## 启动

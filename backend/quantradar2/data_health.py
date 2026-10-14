@@ -30,7 +30,8 @@ def daily_records(path):
 
     Derived preClose/suspension rules are deliberately not used.
     """
-    size = path.stat().st_size
+    before = path.stat()
+    size = before.st_size
     if size % 64 not in (0, 8):
         raise ValueError('Unsupported daily file length')
     rows = []
@@ -49,6 +50,9 @@ def daily_records(path):
                              file_pre_close=struct.unpack_from('<I', record, 60)[0]/1000))
     if len({r['date'] for r in rows}) != len(rows) or rows != sorted(rows, key=lambda r:r['date']):
         raise ValueError('Duplicate or unordered daily records')
+    after=path.stat()
+    if (before.st_size,before.st_mtime_ns)!=(after.st_size,after.st_mtime_ns):
+        raise ValueError('QMT file changed during inspection; retry after update completes')
     return rows
 
 
