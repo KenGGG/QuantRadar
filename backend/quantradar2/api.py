@@ -187,7 +187,14 @@ def create_app(runtime=None,worker=True):
     def create_study(body:StudyInput):
         if body.run_config.get('refresh_data'):raise ValueError('Research comparisons must reuse prepared data; refresh data before creating a study')
         # Validate without queuing; retain the exact effective request.
-        config=prepare_research_request(dict(body.run_config,revision_id=body.revision_id))
+        try:validated=RunInput.model_validate(dict(body.run_config,revision_id=body.revision_id))
+        except ValidationError as error:raise ValueError('Invalid research run configuration: '+str(error)) from error
+        from .research_check import assess
+        draft=validated.model_dump(mode='json',exclude={'revision_id'})
+        checked=assess(store.revision(body.revision_id)['source'],draft)
+        # Keep an insufficient research question as a draft; only execution is
+        # blocked. This lets Hermes read the exact missing conditions.
+        config=dict(draft,data_check=checked) if checked['status'] in {'pending','blocked'} else prepare_research_request(dict(body.run_config,revision_id=body.revision_id))
         return research.create_study(body.title,body.question,body.hypothesis,body.revision_id,config)
     @app.get('/api/v2/research/{study_id}')
     def study(study_id:str):return research.study(study_id)
