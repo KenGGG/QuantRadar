@@ -66,6 +66,12 @@ class RunInput(BaseModel):
         if self.end_date<self.start_date:raise ValueError("End date precedes start date")
         return self
 
+class DataCheckInput(BaseModel):
+    securities:list[str]=Field(default_factory=lambda:['600519.XSHG','000001.XSHE','510300.XSHG','000300.XSHG'],min_length=1,max_length=100)
+    start_date:date|None=None
+    end_date:date|None=None
+    scope:str=Field(default='explicit',max_length=100)
+
 
 def create_app(runtime=None,worker=True):
     runtime=runtime or Runtime.from_env()
@@ -254,6 +260,15 @@ def create_app(runtime=None,worker=True):
 
     @app.get("/api/v2/data/capabilities")
     def capabilities():return {"source":"big_qmt","trading":False,"periods":["day","minute"],"historical_limits":"native engine estimate","historical_constituents":"unqualified","financial_point_in_time":"unqualified","tick":"unqualified"}
+    @app.get('/api/v2/data/check')
+    def last_data_check():
+        path=runtime.root/'data-health'/'latest.json'
+        return json.loads(path.read_text(encoding='utf-8')) if path.exists() else {'status':'unchecked'}
+    @app.post('/api/v2/data/check')
+    def check_data(body:DataCheckInput):
+        from .data_health import check
+        return check(runtime,body.securities,str(body.start_date) if body.start_date else None,
+                     str(body.end_date) if body.end_date else None,body.scope)
     @app.get("/api/v2/data/health")
     def data_health():
         from dotenv import dotenv_values
