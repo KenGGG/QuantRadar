@@ -14,6 +14,9 @@ with sync_playwright() as playwright:
     page.get_by_text('2026-10-14',exact=False).first.wait_for(timeout=60000)
     page.get_by_text('510300.XSHG',exact=True).first.wait_for()
     assert page.get_by_text('更新滞后',exact=True).count()>=1
+    page.get_by_role('button',name='读取离线文件',exact=True).click()
+    page.get_by_text('sdk_required',exact=False).first.wait_for(timeout=10000)
+    assert 'sunnysab/qmt-parser' in page.locator('body').inner_text()
     page.screenshot(path=str(OUT/'desktop.png'),full_page=True)
     page.set_viewport_size({'width':390,'height':844})
     page.screenshot(path=str(OUT/'mobile.png'),full_page=True)

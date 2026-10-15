@@ -76,7 +76,9 @@ def prepared_check(dataset,request,plan):
     report={'checked_at':datetime.now(CHINA).isoformat(),'status':'limited','stage':'prepared',
             'requirements':['daily_price','trade_calendar','security_metadata','corporate_actions'],
             'reasons':[],'limitations':['Fixed-pool observation; historical ST and exact price limits remain unqualified'],
-            'securities':[],'data_cutoff':None,'data_updated_at':dataset.get('acquired_at')}
+            'securities':[],'data_cutoff':None,'data_updated_at':None,
+            'data_prepared_at':dataset.get('acquired_at'),
+            'data_source':'existing prepared experiment attachment; file-reader units are not substituted'}
     calendar=dataset.get('calendar',[])
     run_days=[d for d in calendar if request['start_date']<=d<=request['end_date']]
     if not run_days:report['reasons'].append('No verified trading calendar for run interval')

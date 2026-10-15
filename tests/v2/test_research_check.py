@@ -21,6 +21,8 @@ def test_actual_snapshot_gap_blocks_without_filling(tmp_path):
     _,request,plan,_,provider=build(tmp_path)
     data=provider.dataset
     assert prepared_check(data,request,plan)['status']=='limited'
+    assert prepared_check(data,request,plan)['data_updated_at'] is None
+    assert prepared_check(data,request,plan)['data_prepared_at']==data.get('acquired_at')
     raw=data['prices']['510300.XSHG']['raw']
     index=next(i for i,d in enumerate(raw['index']) if d.startswith('2024-01-03'))
     raw['index'].pop(index);raw['records'].pop(index)
