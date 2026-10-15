@@ -1,26 +1,34 @@
-# QuantRadar2 Windows 运行说明
+﻿# QuantRadar2 Windows 运行说明
 
 ## QMT数据可靠性
 
-“数据与连接”中的数据健康区按指定证券池只读检查主datadir和userdata_mini/datadir，不修改或下载QMT数据。扫描数不是股票覆盖数；无官方日历时不判断最新完整交易日；缺K线需要上市/停牌证据。财务公告字段存在不代表历史财务时点合格，历史ST、行业及成分保持未验证。
+固定使用项目`.venv-v2`，通过真实sunnysab/qmt-parser Rust库读取QMT离线文件，不需要conda、XtQuant服务或QMT在线。原目录只读；不下载、不接管QMT更新、不复制完整数据库。日线/分钟读取保留文件昨收，财务读取保留未知字段和重复列名，不推断复权、停牌或历史公告资格。
 
-新实验统一进行需求检查，并在已有prepared附件准备完成后核对实际区间、字段和元数据。固定池结果仅支持固定池结论；不合格的财务/动态池需求阻断，未知需求待明确。Hermes通过check_research_data读取条件，不能移除必要条件。数据检查摘要进入实验报告，已有ETF复权/费用逻辑不改。
+首次构建：`.venv-v2/Scripts/python.exe scripts/v2_build_qmt_reader.py`。需要Rust 1.90+；本机工具链隔离在var/toolchain，产物仅var/bin/qmt-reader.exe（约2.5MB）。依赖固定上游0862d09de5bcf6fc489b5d1db75d774139cff06e、关闭Polars并锁定Cargo依赖。源代码和许可证见native/qmt-reader。
 
-手动补跑：`.venv-v2/Scripts/python.exe -B scripts/v2_data_check.py --securities 510300.XSHG,159915.XSHE`。默认仅检查四个示例证券，绝不代表全市场。报告保存于var/quantradar2/data-health/latest.json；实验最终检查保存于任务目录data_health.json。当前检查和历史实验附件分别报告，缓存通过校验不表示最新。
+离线读取示例：
 
-每日收盘检查：`powershell -File scripts/v2_register_data_check.ps1 -Preview`预览，去掉-Preview注册当前用户登录期间每日17:00执行的QuantRadar2-DataHealth任务。任务仅检查，不下载；节假日根据官方日历标注，日历服务不可用则标记未验证。StartWhenAvailable支持漏跑后补跑，不会伪造检查时间。`-Remove`卸载。
+```powershell
+.venv-v2/Scripts/python.exe scripts/v2_qmt_files.py daily 'D:\国信iQuant策略交易平台\datadir\SH\86400\510300.DAT' --start 2024-01-02 --end 2024-01-05 --output var/preview.json
+```
 
-读取对照：`.venv-v2/Scripts/python.exe scripts/v2_data_validate.py`。官方SDK独立子进程使用未复权本地读取，与目录原始OHLC/volume/amount比较，缺记录和单位差异均失败；空结果不能通过。可用QUANTRADAR2_QMT_PYTHON及QUANTRADAR2_XTQUANT_SITE指定兼容的官方SDK环境。内置3.6模块在独立进程不可加载或XtQuant服务不可用时标记未验证，不回退会自动下载的Gateway行情端点。除权、停牌语义未验证前不开放目录作为主要读取路径。
+operation支持daily、minute和finance（7001—7008）。网页“数据与连接”提供原始文件预览和指定池健康检查；文件存在或最大日期不等于完整。缺K线需核对上市/停牌；没有覆盖该区间的已保存官方日历则标未验证，不从行情猜交易日。当前证券列表、历史ST、行业、成分和财务时点均不能因文件存在而自动通过。
 
-用户指定的conda qmt环境已确认位于D:/Users/ken/miniforge3/envs/qmt，Python3.12.15和官方xtquant可导入。本应用虚拟环境以该conda环境为基础时，验证脚本自动复用其SDK；不安装或复制SDK。SDK的get_local_data仍要求连接XtQuant服务，环境存在不等于服务已开启。2026-10-15实测未发现可连接服务，默认端口58610等未监听；9000是Gateway，不是XtQuant。验证脚本不启动新行情服务、不下载数据。
+单位限制：本机4ETF的文件解析量/额与已保存QMT接口值相差100倍，金额还存在最多约1元精度差异；指数成交量比例不同，接口价格按两位小数。原始输出保留这些差异，预览标明文件单位，不直接替换现有回测。分红LevelDB暂不直接打开，以免锁文件或写入原库。
 
-当独立官方SDK环境不可用时，先运行上述验证命令生成context-request.json，再在QMT策略编辑器载入本仓库scripts/v2_qmt_context_probe.py并执行一次init。它只调用get_market_data_ex(fill_data=False, subscribe=False)，不下单、不下载、不写QMT目录。完成后运行`.venv-v2/Scripts/python.exe scripts/v2_data_validate.py --context-output var/quantradar2/data-health/validation/context-official.json`进行范围匹配的对照。仍需选择已确认的除权和停牌事件窗口，当前未验证的事件不会被标成通过。
+离线验证：`.venv-v2/Scripts/python.exe scripts/v2_data_validate.py`。默认只读本地文件，与已有prepared附件作静态对照；--against-run指定参考任务，--securities指定样本，--start/--end指定区间，--detail输出完整证据。报告在var/quantradar2/data-health/offline-validation/latest.json。limited表示已识别单位/精度限制，不是严格回测资格。官方SDK/context对照只在--official或--context-output时运行，是可选诊断，不阻塞离线解析。
 
-使用`--securities 600519.XSHG,000001.XSHE,510300.XSHG,000300.XSHG`选择明确样本池，`--start`和`--end`指定窗口；导出及导入的证券、区间和QMT根目录必须一致。导入已有context输出不会再启动SDK或覆盖待执行请求。原始行情匹配保存为raw_status；未验证的正常/除权/停牌事件或复权仍使整体status为limited，不能当作G2完成。
+手动体检：`.venv-v2/Scripts/python.exe -B scripts/v2_data_check.py --securities 510300.XSHG,159915.XSHE`。默认四证券示例池，不代表全市场。健康报告在var/quantradar2/data-health/latest.json；实验最终报告在任务目录data_health.json，准备时间与源文件更新时间分开。已有缓存通过校验不表示最新。
 
-当前只提供本机可信策略研究与模拟回测。现有大 QMT Gateway 仍可能开放交易，V2 专用数据服务禁用 broker；不要把其他服务地址当作 V2 数据服务。
+每日检查：`powershell -ExecutionPolicy Bypass -File scripts/v2_register_data_check.ps1 -Preview`预览；去掉-Preview注册当前用户登录时每日17:00任务。已有QuantRadar2-DataHealth任务无需重建，直接使用新的离线读取器。StartWhenAvailable支持漏跑后补跑；不重叠，不下载，无法确认日历时报告未验证。-Remove卸载。
+
+新实验共用程序检查（Web/API/MCP/AutoResearch），不足研究可保存草稿但不能执行。Hermes可提出需求，不能移除必要条件。执行仍复用已有prepared附件、ETF复权、参考日期、费用及回放流程；未验证的解析值不混入原回测口径。
+
+既有模拟回测数据服务仍与离线文件检查分开。V2专用服务禁用broker，QMT Gateway本身可能有交易能力；本次没有新增交易调用或数据服务。
 
 ## 启动
+
+仅离线检查/预览不要求QMT在线，可直接启动V2 API。下面原数据服务启动步骤仅供沿用既有回测路径时使用。主API若由高权限启动，需要原权限运行`powershell -ExecutionPolicy Bypass -File scripts/v2_restart_api.ps1`；脚本在无排队/运行回测时核验PID身份，只重启该API，不停止QMT或数据服务。
 
 在 PowerShell 进入 `D:\Projects\QuantDev\QuantRadar2`，先启动并登录 QMT；涉及 QMT GUI 的操作手动完成。已有服务在运行时不要重复启动。
 
@@ -127,3 +135,4 @@ BulletTrade 0.10.0 的 every_minute 回调为 09:30–11:29、13:00–14:59；QM
 原生 CLI 报告概览把首日收盘权益显示为“初始资金”；网页顶部显示 metrics 元数据中的引擎实际初始权益，并解释标签口径。原生 HTML 下载、CSV、指标均保留原内容，不由网页重新计算。缺 snapshot_selenium 时日历 PNG 不生成，日历 HTML 仍可用；首版无需安装该可选组件。
 
 验证中的 TestClient 弃用警告与 Vite 大包体提示已记录，不影响本次通过结果。前端使用生产构建访问 7242；源码变更后需重新执行 build:v2。
+

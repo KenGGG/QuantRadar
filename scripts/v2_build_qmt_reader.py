@@ -12,6 +12,7 @@ if __name__=='__main__':
     cargo=shutil.which('cargo')
     if not cargo:
         cargo=str(local/'cargo'/'bin'/'cargo.exe')
+        if not Path(cargo).is_file():raise SystemExit('Rust 1.90+ required: install cargo or configure the project-local var/toolchain installation')
         env['CARGO_HOME']=str(local/'cargo');env['RUSTUP_HOME']=str(local/'rustup')
         bundled=local/'rustup'/'toolchains'/'1.90.0-x86_64-pc-windows-gnu'/'lib'/'rustlib'/'x86_64-pc-windows-gnu'/'bin'/'self-contained'
         env['PATH']=str(bundled)+os.pathsep+env.get('PATH','')

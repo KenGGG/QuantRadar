@@ -10,13 +10,20 @@ with sync_playwright() as playwright:
     errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
     page.goto('http://127.0.0.1:5174/',wait_until='networkidle')
     page.get_by_text('数据与连接',exact=True).first.click()
-    page.get_by_role('button',name='手动检查',exact=True).click()
-    page.get_by_text('2026-10-14',exact=False).first.wait_for(timeout=60000)
+    with page.expect_response(lambda r:'/api/v2/data/check' in r.url and r.request.method=='POST') as checked:
+        page.get_by_role('button',name='手动检查',exact=True).click()
+    report=checked.value.json()
+    assert checked.value.ok and report['parser']['sdk_required'] is False
+    page.get_by_text(report['expected_trade_date'] or '未验证',exact=False).first.wait_for(timeout=60000)
     page.get_by_text('510300.XSHG',exact=True).first.wait_for()
-    assert page.get_by_text('更新滞后',exact=True).count()>=1
-    page.get_by_role('button',name='读取离线文件',exact=True).click()
-    page.get_by_text('sdk_required',exact=False).first.wait_for(timeout=10000)
-    assert 'sunnysab/qmt-parser' in page.locator('body').inner_text()
+    # QMT may update independently; do not require yesterday's stale state.
+    assert len(report['securities'])==4
+    with page.expect_response(lambda r:'/api/v2/data/offline-preview' in r.url) as response:
+        page.get_by_role('button',name='读取离线文件',exact=True).click()
+    preview=response.value.json()
+    assert response.value.ok and preview['parser']['sdk_required'] is False
+    assert preview['parser']['parser']=='sunnysab/qmt-parser' and preview['count']>0
+    page.get_by_text('未复权原始数据',exact=True).wait_for()
     page.screenshot(path=str(OUT/'desktop.png'),full_page=True)
     page.set_viewport_size({'width':390,'height':844})
     page.screenshot(path=str(OUT/'mobile.png'),full_page=True)
