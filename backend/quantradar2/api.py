@@ -273,6 +273,11 @@ def create_app(runtime=None,worker=True):
             content=re.sub(r"(<body[^>]*>)",lambda match:match.group(1)+note,content,count=1,flags=re.I)
         return HTMLResponse(content,headers={"Content-Security-Policy":"sandbox allow-scripts; default-src 'self' data: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com"})
 
+    @app.get('/api/v2/data/overview')
+    def data_overview():
+        from .data_overview import overview
+        return overview(runtime)
+
     @app.get("/api/v2/data/capabilities")
     def capabilities():return {"source":"big_qmt","trading":False,"periods":["day","minute"],"historical_limits":"native engine estimate","historical_constituents":"unqualified","financial_point_in_time":"unqualified","tick":"unqualified"}
     @app.get('/api/v2/data/check')

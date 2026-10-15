@@ -12,20 +12,16 @@ with sync_playwright() as playwright:
     errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
     page.goto(args.url,wait_until='networkidle')
     page.get_by_text('数据与连接',exact=True).first.click()
-    with page.expect_response(lambda r:'/api/v2/data/check' in r.url and r.request.method=='POST') as checked:
-        page.get_by_role('button',name='手动检查',exact=True).click()
-    report=checked.value.json()
-    assert checked.value.ok and report['parser']['sdk_required'] is False
-    page.get_by_text(report['expected_trade_date'] or '未验证',exact=False).first.wait_for(timeout=60000)
-    page.get_by_text('510300.XSHG',exact=True).first.wait_for()
-    # QMT may update independently; do not require yesterday's stale state.
-    assert len(report['securities'])==4
-    with page.expect_response(lambda r:'/api/v2/data/offline-preview' in r.url) as response:
-        page.get_by_role('button',name='读取离线文件',exact=True).click()
-    preview=response.value.json()
-    assert response.value.ok and preview['parser']['sdk_required'] is False
-    assert preview['parser']['parser']=='sunnysab/qmt-parser' and preview['count']>0
-    page.get_by_text('未复权原始数据',exact=True).wait_for()
+    page.get_by_text('qmt-parser · QMT 离线文件',exact=True).wait_for(timeout=60000)
+    with page.expect_response(lambda r:'/api/v2/data/overview' in r.url,timeout=60000) as response:
+        page.get_by_role('button',name='刷新读取情况',exact=True).click()
+    report=response.value.json()
+    assert response.value.ok and report['network_used'] is False
+    assert len(report['offline'])==10 and len(report['native'])==6
+    assert report['offline'][0]['parsed_files']>0
+    assert report['native'][0]['details']
+    page.get_by_text('BulletTrade · 原生大 QMT 连接路径',exact=True).wait_for()
+    assert page.get_by_role('button',name='读取离线文件',exact=True).count()==0
     page.screenshot(path=str(OUT/'desktop.png'),full_page=True)
     page.set_viewport_size({'width':390,'height':844})
     page.screenshot(path=str(OUT/'mobile.png'),full_page=True)
