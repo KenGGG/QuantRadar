@@ -41,7 +41,7 @@ def test_context_import_never_launches_native_sdk_or_overwrites_request(tmp_path
     output=tmp_path/'official.json';output.write_text(json.dumps(evidence))
     directory=tmp_path/'runtime'/'data-health'/'validation';directory.mkdir(parents=True)
     pending=directory/'context-request.json';pending.write_text('preserve existing request')
-    with patch('quantradar2.reading_validation.subprocess.run',side_effect=AssertionError('Must not launch')):
+    with patch('quantradar2.reading_validation.read_official',side_effect=AssertionError('Must not launch SDK')):
         report=validate(Runtime(tmp_path/'runtime',tmp_path/'absent.env'),'2024-01-02','2024-01-02',['600001.XSHG'],output)
     assert report['raw_status']=='passed' and report['status']=='limited'
     assert pending.read_text()=='preserve existing request'

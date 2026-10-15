@@ -26,34 +26,9 @@ def normalize(symbol):
 
 
 def daily_records(path):
-    """qmt-parser raw layout: 64-byte records, optional 8-byte file trailer.
-
-    Derived preClose/suspension rules are deliberately not used.
-    """
-    before = path.stat()
-    size = before.st_size
-    if size % 64 not in (0, 8):
-        raise ValueError('Unsupported daily file length')
-    rows = []
-    with path.open('rb') as stream:
-        for _ in range(size//64):
-            record = stream.read(64)
-            if len(record) != 64: raise ValueError('File changed during inspection')
-            stamp = struct.unpack_from('<I', record, 8)[0]
-            day = datetime.fromtimestamp(stamp, CHINA).date().isoformat()
-            if not '1990-01-01' <= day <= datetime.now(CHINA).date().isoformat():
-                raise ValueError('Invalid raw daily timestamp')
-            prices = [v/1000 for v in struct.unpack_from('<4I', record, 12)]
-            rows.append(dict(date=day, open=prices[0], high=prices[1], low=prices[2], close=prices[3],
-                             volume=struct.unpack_from('<I', record, 32)[0],
-                             amount=struct.unpack_from('<Q', record, 40)[0]/100,
-                             file_pre_close=struct.unpack_from('<I', record, 60)[0]/1000))
-    if len({r['date'] for r in rows}) != len(rows) or rows != sorted(rows, key=lambda r:r['date']):
-        raise ValueError('Duplicate or unordered daily records')
-    after=path.stat()
-    if (before.st_size,before.st_mtime_ns)!=(after.st_size,after.st_mtime_ns):
-        raise ValueError('QMT file changed during inspection; retry after update completes')
-    return rows
+    """Actual upstream qmt-parser raw structs; never its derived preClose."""
+    from .qmt_files import read_file
+    return read_file(path,'daily')
 
 
 def inventory(roots):
@@ -74,22 +49,16 @@ def financial_presence(roots, symbol):
     candidates = [r/'Finance'/market/'86400'/(code+'_7001.DAT') for r in roots]
     path = next((p for p in candidates if p.is_file()), None)
     if path is None:return {'exists':False, 'status':'unverified'}
-    size = path.stat().st_size
-    if not size or size % 1264:return {'exists':True, 'status':'limited', 'reason':'Empty or unsupported balance-sheet layout'}
+    from .qmt_files import read_file
+    rows=read_file(path,'finance')
+    if not rows:return {'exists':True, 'status':'limited', 'reason':'Empty balance sheet'}
     reports, announcements, invalid = [], [], 0
-    with path.open('rb') as stream:
-        for _ in range(size//1264):
-            block=stream.read(1264)
-            if len(block)!=1264:raise ValueError('Financial file changed during inspection')
-            report, announce=struct.unpack_from('<2q',block)
-            try:
-                rd=datetime.fromtimestamp(report/1000,CHINA).date().isoformat()
-                ad=datetime.fromtimestamp(announce/1000,CHINA).date().isoformat()
-                reports.append(rd)
-                if not ('1990-01-01' <= rd <= ad <= datetime.now(CHINA).date().isoformat()):invalid+=1
-                else:announcements.append(ad)
-            except (ValueError,OverflowError,OSError):invalid+=1
-    return {'exists':True, 'table':'7001', 'records':size//1264, 'latest_report_period':max(reports) if reports else None,
+    for row in rows:
+        rd=row['report_date'][:10];ad=row['announce_date'][:10]
+        reports.append(rd)
+        if not ('1990-01-01' <= rd <= ad <= datetime.now(CHINA).date().isoformat()):invalid+=1
+        else:announcements.append(ad)
+    return {'exists':True, 'table':'7001', 'records':len(rows), 'latest_report_period':max(reports) if reports else None,
             'valid_announcement_records':len(announcements), 'invalid_announcement_records':invalid,
             'status':'limited', 'reason':'Field presence checked; historical publication/revision semantics unverified'}
 
@@ -151,26 +120,58 @@ def connect(runtime):
     return ResearchQmtProvider({'host':'127.0.0.1','port':int(values.get('QMT_SERVER_PORT',58621)), 'token':values['QMT_SERVER_TOKEN']})
 
 
-def check(runtime, symbols=None, start=None, end=None, scope='explicit'):
-    provider=None;calendar=None;infos={};error=None
+def cached_calendar(runtime,start,end):
+    """Reuse an already saved official calendar; never infer it from prices."""
+    from .prepared import load_snapshot
+    import sqlite3
+    database=runtime.root/'metadata.sqlite3'
+    if not database.is_file():return None,{},None
+    with sqlite3.connect(database.resolve().as_uri()+'?mode=ro',uri=True) as db:
+        runs=db.execute("SELECT id FROM runs WHERE status='SUCCEEDED' ORDER BY created_at DESC LIMIT 15").fetchall()
+    for (identity,) in runs:
+        directory=runtime.run_dir(identity)/'prepared'
+        if not (directory/'dataset-manifest.json').is_file():continue
+        try:
+            data,_=load_snapshot(directory)
+            if data.get('lower','9999')>start or data.get('upper','0000')<end:continue
+            days=[d for d in data['calendar'] if start<=d<=end]
+            if days!=sorted(set(days)):continue
+            infos={symbol:records[max(records)] for symbol,records in data.get('info',{}).items() if records}
+            return days,infos,{'kind':'saved_official_calendar','run_id':identity,'acquired_at':data.get('acquired_at')}
+        except (ValueError,OSError,KeyError):continue
+    return None,{},None
+
+
+def check(runtime, symbols=None, start=None, end=None, scope='explicit',use_official=False):
+    provider=None;calendar=None;infos={};error=None;calendar_source=None
     symbols=symbols or DEFAULT_SYMBOLS
     for symbol in symbols:normalize(symbol)
     now=datetime.now(CHINA)
     # No claim that today's daily bar is complete before the close.
     end=end or (now.date() if now.hour>=16 else (now-timedelta(days=1)).date()).isoformat()
     start=start or (datetime.fromisoformat(end)-timedelta(days=30)).date().isoformat()
-    try:
-        provider=connect(runtime)
-        calendar=provider.get_trade_days(start,end)
-        for symbol in symbols:
-            try:
-                raw=provider.get_security_info(symbol)
-                infos[symbol]=raw if isinstance(raw,dict) else vars(raw)
-            except Exception:pass
-    except Exception as exc:error=type(exc).__name__+': data service/calendar unavailable'
-    finally:
-        if provider:provider._connection.close()
+    if use_official:
+        try:
+            provider=connect(runtime)
+            calendar=provider.get_trade_days(start,end)
+            calendar_source={'kind':'official_api'}
+            for symbol in symbols:
+                try:
+                    raw=provider.get_security_info(symbol)
+                    infos[symbol]=raw if isinstance(raw,dict) else vars(raw)
+                except Exception:pass
+        except Exception as exc:error=type(exc).__name__+': data service/calendar unavailable'
+        finally:
+            if provider:provider._connection.close()
+    else:
+        calendar,infos,calendar_source=cached_calendar(runtime,start,end)
+        if calendar is None:error='No saved official calendar covers this interval; raw file inspection still available'
     report=inspect(symbols,start,end,calendar,infos,scope=scope,calendar_error=error)
+    from .qmt_files import provenance
+    report['parser']=provenance();report['calendar_source']=calendar_source
+    if not use_official and infos:
+        report['current_state']['security_list']='unverified'
+        report['metadata_source']='saved experiment metadata; not a current full security list'
     save_report(runtime,report)
     return report
 
