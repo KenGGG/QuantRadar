@@ -2,7 +2,11 @@
 
 ## Active milestone AUTO-RESEARCH-V2 (2026-10-17)
 
-Current goal: NONE. ARV2-UI-FLOW-ALIGNMENT COMPLETE (2026-10-17).
+Current goal: NONE. ETF-EXIT-AUTO-DEMO COMPLETE (2026-10-18).
+
+Delivered scripts/v2_etf_exit_demo.py and docs/research/etf-exit-auto-demo/REPORT.md: two real Hermes feedback rounds, Optuna trials0/2 completed, trial1 failed and preserved for insufficient MA60 history, three fresh valid native conditional accounts. Fixed60 total256.77%/drawdown17.64%, trail4 total179.11%/12.28%, MA10 total43.01%/11.98%; no improved-return claim. Independent ledger checks passed for new exits, baseline9CSV byte parity passed, frozen source hashes unchanged; exit-rule8 tests passed. Current pattern web UI is explicitly not a fixed-entry ETF recipe; runnable dedicated demo entry is delivered. No queued goals, no live trade, no formal-account qualification claim.
+
+Demonstrate fixed inherited 2x prior20 turnover entries with 60-record signal cooldown, separately from pattern-entry UI. Preserve frozen sources; run a fresh fixed60 baseline and two bounded real model/Optuna/native BulletTrade exit experiments in an independent package. Rank same-period total net returns and disclose drawdown, fees, exposure and historical-selection limitations. Verify ledger and frozen input identities; deliver runnable command and actual evidence. No live trading or formal qualification claims.
 
 UI follow-up acceptance: default editable draft; name/code search and confirmed target selection; real local preview, year/date/drag range selection; explicit frozen history plus clone; six backend-derived phases and active iteration; validation stays at phase5, success waits for actual output; named similar cases and scan rows; distinct model/backtest/report tabs.162 backend tests, TypeScript and production build passed; desktop/mobile browser selection, startup payload contract and stage-state fixtures passed without new model calls or account tasks. Deployed on7242. Evidence: docs/research/auto-research-v2/UI-FLOW-ACCEPTANCE.md and var/research-v2/ui-flow. No queued follow-up goals remain.
 
