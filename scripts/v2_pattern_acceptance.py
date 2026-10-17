@@ -11,7 +11,9 @@ from quantradar2.api import create_app
 def main():
     app=create_app(worker=False)
     service=app.state.pattern_automation
-    body=service.create({},'arv2-acceptance-20261017-final')
+    body=service.create({},'arv2-acceptance-20261017-validated')
+    if body['status']=='SUCCEEDED' and 'sealed_trend_baseline' not in body.get('validation',{}):
+        service.update(body['id'],status='INTERRUPTED')
     service.start(body['id'])
     print('SESSION',body['id'],flush=True)
     previous=None

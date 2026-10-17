@@ -2,7 +2,9 @@
 
 ## Active milestone AUTO-RESEARCH-V2 (2026-10-17)
 
-Current goal: ARV2-B-AUTOMATIC-LOOP. IN_PROGRESS.
+Current goal: ARV2-C-VALIDATION. IN_PROGRESS.
+
+ARV2-B-AUTOMATIC-LOOP passed: real Hermes proposals consumed parent account feedback; final acceptance session 71311b96d5604f7eb8c2346967091189 has two completed real trials and accounts, with pinned stages, bounded Optuna ask/tell and persistent model responses. Submission/crash-boundary idempotency, session budgets, cancellation and model outage checks pass. Full backend suite: 152 passed. No model credential was requested or invented.
 
 ARV2-A-REAL-CHAIN passed: fixed upstream commits/licenses; 52 Alpha158 features compared to actual pyqlib0.9.7 operators; RD-Agent object behavior compared to pinned source; STUMPY normalized-distance and per-security window tests; mature-label rolling predictions; real BulletTrade run 39fcbffc2ce524ed2c1463c2112d2dd8 and shared decision/scan implementation. Core suite and existing regressions: 149 passed before additional recovery tests. Evidence: var/research-v2 and var/quantradar2/pattern-research/8d93e04af4514d41a41554465dfef9a8. Final session 93c265ef05eb4ab597365edbecf28f94 also includes causal, training-cutoff pattern-event weighting and immutable exported decisions.
 

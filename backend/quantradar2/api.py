@@ -181,6 +181,9 @@ def create_app(runtime=None,worker=True):
     def pattern_get(identity:str):return pattern_automation.get(identity)
     @app.get('/api/v2/pattern-research/{identity}/view')
     def pattern_view(identity:str):return pattern_automation.view(identity)
+    @app.get('/api/v2/pattern-research/{identity}/export')
+    def pattern_export(identity:str):
+        return FileResponse(pattern_automation.export(identity),media_type='application/zip',filename='research-'+identity[:8]+'.zip')
     @app.post('/api/v2/pattern-research/{identity}/start',status_code=202)
     def pattern_start(identity:str):return pattern_automation.start(identity)
     @app.post('/api/v2/pattern-research/{identity}/stop')

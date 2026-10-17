@@ -13,7 +13,8 @@ import pandas as pd
 from .. import hermes
 from ..research import metrics
 from ..storage import encode,now,TERMINAL
-from .contracts import Hypothesis,ExperimentFeedback
+from .contracts import Hypothesis,ExperimentFeedback,Trace
+from dataclasses import asdict
 from .data import capture
 from .features import compute
 from .learning import rolling
@@ -63,7 +64,7 @@ class PatternResearch:
 
     def create(self,config,submission_key):
         from datetime import date
-        securities=config.get('securities',DEFAULT_SECURITIES)
+        securities=config.get('securities',sorted(set(DEFAULT_SECURITIES+[config.get('seed_security','600519.XSHG')])))
         import re
         if not isinstance(securities,list) or not 2<=len(securities)<=30 or any(not re.fullmatch(r'\d{6}\.(XSHG|XSHE)',s) for s in securities):
             raise ValueError('Declare 2 to 30 valid securities')
@@ -174,8 +175,9 @@ class PatternResearch:
         except InterruptedError:
             if self.get(identity)['status']=='RUNNING':self.update(identity,status='INTERRUPTED')
         except Exception as error:
-            self.update(identity,status='FAILED',error=str(error))
-            self.log(identity,'ERROR',str(error))
+            if self.get(identity)['status']=='RUNNING':
+                self.update(identity,status='FAILED',error=str(error))
+                self.log(identity,'ERROR',str(error))
         finally:
             body=self.get(identity)
             self.update(identity,elapsed_seconds=body['elapsed_seconds']+time.monotonic()-self.began)
@@ -212,7 +214,9 @@ class PatternResearch:
                         matching_counts={s:len(rows) for s,rows in matches.items()},
                         parent={k:previous.get(k) for k in ['number','hypothesis','direction','rules','metrics','objective','feedback']} if previous else {})),directory/'model'/str(n),
                         allowed=dict(feature_set=['price','volume','all'],model=['tree','hist'],exit=['fixed','ma','trailing']),
-                        timeout=180,cancelled=lambda:self.halt.is_set() or self.get(identity)['status']!='RUNNING')
+                        timeout=max(1,min(180,int(c['max_seconds']-self.get(identity)['elapsed_seconds']-time.monotonic()+self.began))),
+                        cancelled=lambda:self.halt.is_set() or self.get(identity)['status']!='RUNNING' or
+                            self.get(identity)['elapsed_seconds']+time.monotonic()-self.began>c['max_seconds'])
                     response_path.write_text(encode(response),encoding='utf-8')
                 if response['decision']!='continue':
                     self.update(identity,status='PAUSED_MODEL',error='Model declined further experiments',last_response=response);return
@@ -233,6 +237,8 @@ class PatternResearch:
                 depth=trial.suggest_int('depth',2,4)
                 row=dict(number=n,parent=n-1 if n else None,hypothesis=response['next_step'],model_call=response,
                          direction=direction,rules=rule,depth=depth,trial=trial.number,study=study.study_name,status='PROPOSED')
+                hypothesis=Hypothesis(response['next_step'],response['conclusion'])
+                row['hypothesis_contract']=asdict(hypothesis)
                 body=self.get(identity);body['rounds'].append(row);self.save(body)
             direction=row['direction']
             all_features=list(compute(next(iter(development.values()))).columns)
@@ -259,9 +265,10 @@ class PatternResearch:
             study=optuna.load_study(study_name=row['study'],storage='sqlite:///'+str(directory/'optuna.sqlite3'))
             trial=study.trials[row['trial']]
             if trial.state==optuna.trial.TrialState.RUNNING:study.tell(row['trial'],objective)
-            row.update(metrics=result,objective=objective,status='COMPLETE',feedback=dict(
+            feedback=ExperimentFeedback(
                 reason='扣成本开发成绩；不代表前瞻有效性',decision=objective>previous.get('objective',float('-inf')),
-                code_change_summary=direction))
+                code_change_summary=encode(direction))
+            row.update(metrics=result,objective=objective,status='COMPLETE',feedback=asdict(feedback))
             body=self.get(identity);body['rounds'][n]=row;self.save(body);previous=row
             self.log(identity,'FEEDBACK',f'第{n+1}轮完成，真实run_id={run_id}，开发目标值={objective:.4f}')
         self.log(identity,'VALIDATION','自动迭代完成，冻结开发候选，比较退出与普通趋势基线')
@@ -269,10 +276,11 @@ class PatternResearch:
 
     def finalize(self,identity,panel,revision):
         body=self.get(identity);c=body['config'];directory=self.directory(identity)
-        best=max(body['rounds'],key=lambda r:r['objective'])
+        eligible=[r for r in body['rounds'] if r['metrics'].get('eligible',False)]
+        best=max(eligible or body['rounds'],key=lambda r:r['objective'])
         if not body.get('frozen_candidate'):
             self.update(identity,frozen_candidate=dict(round=best['number'],rules=best['rules'],
-                prediction=best['prediction'],frozen_at=now()),validation={})
+                prediction=best['prediction'],frozen_at=now(),development_eligible=bool(eligible)),validation={})
         frozen=self.get(identity)['frozen_candidate']
         development={s:f.loc[:c['development_end']] for s,f in panel.items()}
         predictions=json.loads((Path(frozen['prediction']['path'])/'predictions.json').read_bytes())
@@ -281,7 +289,10 @@ class PatternResearch:
         for family in ['fixed','ma','trailing']:
             configs['exit_'+family]=dict(rules=dict(frozen['rules'],exit=family),schedule=dev_schedule)
         # Controlled feature ablation uses the first round's exact trade settings.
-        configs['matched_rules_all']=dict(rules=body['rounds'][0]['rules'],schedule=dev_schedule)
+        ablation_config=dict(body['rounds'][0]['prediction']['config'],features=list(compute(next(iter(development.values()))).columns))
+        ablation=rolling(development,ablation_config,directory/'predictions')
+        ablation_rows=json.loads((Path(ablation['path'])/'predictions.json').read_bytes())
+        configs['controlled_all_features']=dict(rules=body['rounds'][0]['rules'],schedule=schedule(development,ablation_rows))
         baseline={}
         for s,frame in development.items():
             for i in range(60,len(frame)-1):
@@ -303,7 +314,9 @@ class PatternResearch:
                 body=self.get(identity);body['validation'][name]=dict(run_id=run_id,metrics=result);self.save(body)
         # Final choice is entirely determined before reading sealed account results.
         body=self.get(identity)
-        chosen=max((k for k in configs if k.startswith('exit_')),key=lambda k:body['validation'][k]['metrics']['annual_return']-body['validation'][k]['metrics']['max_drawdown'])
+        exit_keys=[k for k in configs if k.startswith('exit_')]
+        eligible_exits=[k for k in exit_keys if body['validation'][k]['metrics'].get('eligible',False)]
+        chosen=max(eligible_exits or exit_keys,key=lambda k:body['validation'][k]['metrics']['annual_return']-body['validation'][k]['metrics']['max_drawdown'])
         if not body.get('sealed_choice'):
             self.update(identity,sealed_choice=dict(name=chosen,rules=configs[chosen]['rules'],frozen_at=now()))
         chosen_rules=self.get(identity)['sealed_choice']['rules']
@@ -312,13 +325,22 @@ class PatternResearch:
         sealed_prediction=rolling(panel,sealed_config,directory/'predictions')
         sealed_rows=json.loads((Path(sealed_prediction['path'])/'predictions.json').read_bytes())
         sealed_schedule=schedule(panel,sealed_rows)
+        sealed_trend={}
+        for s,frame in panel.items():
+            for i in range(60,len(frame)-1):
+                day=str(frame.index[i].date());execution=str(frame.index[i+1].date())
+                if execution<c['sealed_start']:continue
+                history=frame.iloc[:i+1]
+                sealed_trend.setdefault(execution,{})[s]=dict(as_of=day,trained_until='1990-01-01',
+                    score=float(history.close.iloc[-1]>history.close.tail(60).mean() and history.close.iloc[-1]>history.close.iloc[-21]),
+                    close=float(history.close.iloc[-1]),ma=float(history.close.tail(20).mean()))
         for name,sched in [('sealed',sealed_schedule),('security_holdout',
-            {d:{s:r for s,r in rows.items() if s==c['securities'][-1]} for d,rows in sealed_schedule.items()})]:
+            {d:{s:r for s,r in rows.items() if s==c['securities'][-1]} for d,rows in sealed_schedule.items()}),('sealed_trend_baseline',sealed_trend)]:
             self.check(identity)
             if self.get(identity)['validation'].get(name,{}).get('metrics'):continue
             run_id=self.submit(identity,name,revision,dict(start_date=c['sealed_start'],end_date=c['data_end'],
                 initial_cash=c['initial_cash'],benchmark=c['seed_security'],reference_date=c['data_end'],data_mode='prepared',
-                extras=dict(rules=chosen_rules,schedule=sched)))
+                extras=dict(rules=dict(chosen_rules,threshold=.5,exit='ma') if name=='sealed_trend_baseline' else chosen_rules,schedule=sched)))
             self.log(identity,'VALIDATION',f'{name}真实账户 {run_id}')
             result=self.wait(identity,run_id)
             with self.lock:
@@ -340,7 +362,10 @@ class PatternResearch:
         baseline_value=body['validation']['trend_baseline']['metrics']['annual_return']-body['validation']['trend_baseline']['metrics']['max_drawdown']
         selected_value=body['validation'][chosen]['metrics']['annual_return']-body['validation'][chosen]['metrics']['max_drawdown']
         sealed_metrics=body['validation']['sealed']['metrics']
-        evidence_pass=selected_value>baseline_value and sealed_metrics['annual_return']>0 and sealed_metrics.get('eligible',False)
+        sealed_trend_metrics=body['validation']['sealed_trend_baseline']['metrics']
+        evidence_pass=(frozen.get('development_eligible',False) and bool(eligible_exits) and selected_value>baseline_value and sealed_metrics['annual_return']>0 and sealed_metrics.get('eligible',False)
+                       and sealed_metrics['annual_return']-sealed_metrics['max_drawdown']>
+                       sealed_trend_metrics['annual_return']-sealed_trend_metrics['max_drawdown'])
         conclusion='候选通过当前有限研究条件，仍需前瞻验证' if evidence_pass else '未发现可确认的稳定优势；保留全部失败与对照结果'
         self.update(identity,scan=scan,conclusion=conclusion,sealed_prediction=sealed_prediction,
             qualification=dict(formal_performance='limited_historical_simulation',
@@ -354,6 +379,13 @@ class PatternResearch:
 
     def export(self,identity):
         body=self.get(identity);directory=self.directory(identity)
+        trace=Trace()
+        for row in body['rounds']:
+            if row.get('metrics'):
+                feedback=dict(row['feedback'])
+                if isinstance(feedback.get('code_change_summary'),dict):feedback['code_change_summary']=encode(feedback['code_change_summary'])
+                trace.record(dict(row,hypothesis=Hypothesis(row['hypothesis'],row['model_call']['conclusion'])),ExperimentFeedback(**feedback))
+        body['trace_parents']=[list(p) for p in trace.dag_parent]
         package={k:body.get(k) for k in ['id','config','data','rounds','frozen_candidate','sealed_choice','validation','scan','conclusion','qualification']}
         (directory/'research-export.json').write_text(encode(package),encoding='utf-8')
         (directory/'strategy.py').write_text(self.store.revision(body['revision_id'])['source'],encoding='utf-8')
@@ -363,7 +395,21 @@ class PatternResearch:
                           f'BulletTrade run_id：{r.get("run_id")}',encode(r.get('metrics',{}))])
         lines.extend(['','## 限制',encode(body.get('qualification',{}))])
         (directory/'REPORT.md').write_text('\n\n'.join(lines),encoding='utf-8')
-        return directory/'research-export.json'
+        import zipfile
+        target=directory/'research-export.zip'
+        with zipfile.ZipFile(target,'w',compression=zipfile.ZIP_DEFLATED) as archive:
+            for name in ['research-export.json','REPORT.md','strategy.py','session.json']:
+                if (directory/name).exists():archive.write(directory/name,name)
+            for path in sorted((directory/'predictions').rglob('*')):
+                if path.is_file():archive.write(path,str(path.relative_to(directory)))
+            for path in sorted((directory/'model').rglob('*')):
+                if path.is_file() and path.suffix in ['.json','.jsonl','.txt']:archive.write(path,str(path.relative_to(directory)))
+            run_ids={r['run_id'] for r in body['rounds'] if r.get('run_id')}
+            run_ids.update(r['run_id'] for r in body.get('validation',{}).values())
+            for run_id in sorted(run_ids):
+                for path in sorted(self.runtime.run_dir(run_id).glob('*')):
+                    if path.is_file() and path.suffix in ['.csv','.json','.py']:archive.write(path,'runs/'+run_id+'/'+path.name)
+        return target
 
     def view(self,identity):
         body=self.get(identity);directory=self.directory(identity)
@@ -384,14 +430,15 @@ class PatternResearch:
                         close=f.close.iloc[r['start']:r['end']+1].astype(float).tolist()))
         completed=[r for r in body['rounds'] if r.get('metrics')]
         if completed:
-            best=max(completed,key=lambda r:r['objective'])
+            eligible=[r for r in completed if r['metrics'].get('eligible',False)]
+            best=max(eligible or completed,key=lambda r:r['objective'])
             path=self.runtime.run_dir(best['run_id'])/'daily_records.csv'
             if path.exists():
                 with path.open(encoding='utf-8-sig') as f:
                     result['equity']=[dict(date=r['date'][:10],strategy=float(r['returns_pct']),benchmark=float(r['benchmark_returns_pct'] or 0)) for r in csv.DictReader(f)]
             prediction=best['prediction']
             import joblib
-            model_files=sorted(Path(prediction['path']).glob('*.joblib'))
+            model_files=[Path(prediction['path'])/(prediction['folds'][-1]['model_id']+'.joblib')] if prediction['folds'] else []
             if model_files:
                 model=joblib.load(model_files[-1])[-1]
                 if hasattr(model,'feature_importances_'):
