@@ -140,7 +140,7 @@ def create_app(runtime=None,worker=True):
     @app.get("/api/v2/runs")
     def runs(limit:int=Query(default=100,ge=1,le=1000),strategy_id:str|None=None):
         if strategy_id:store.strategy(strategy_id)
-        return store.runs(limit,strategy_id)
+        return store.runs(limit,strategy_id,summary=True)
     def prepare_request(body:RunInput):
         revision=store.revision(body.revision_id)
         if not revision['source'].strip():raise ValueError('Write strategy code before running a backtest')

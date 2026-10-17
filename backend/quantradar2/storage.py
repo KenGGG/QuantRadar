@@ -138,11 +138,14 @@ class Store:
             if not row:raise KeyError(run_id)
             return self._run(row)
 
-    def runs(self, limit=100, strategy_id=None):
+    def runs(self, limit=100, strategy_id=None, summary=False):
         with self.connection() as db:
+            # Keep immutable research schedules in the database, but do not
+            # repeatedly parse/transmit them in the polled history list.
+            columns="x.*" if not summary else "x.id,x.revision_id,json_remove(x.request_json,'$.extras.schedule') AS request_json,x.status,x.created_at,x.started_at,x.finished_at,x.pid,x.process_created,x.exit_code,x.error,json_remove(x.effective_json,'$.request.extras.schedule') AS effective_json,x.environment_json"
             if strategy_id:
-                return [self._run(row) for row in db.execute("SELECT x.* FROM runs x JOIN revisions v ON x.revision_id=v.id WHERE v.strategy_id=? ORDER BY x.created_at DESC LIMIT ?",(strategy_id,limit))]
-            return [self._run(row) for row in db.execute("SELECT * FROM runs ORDER BY created_at DESC LIMIT ?",(limit,))]
+                return [self._run(row) for row in db.execute("SELECT "+columns+" FROM runs x JOIN revisions v ON x.revision_id=v.id WHERE v.strategy_id=? ORDER BY x.created_at DESC LIMIT ?",(strategy_id,limit))]
+            return [self._run(row) for row in db.execute("SELECT "+columns+" FROM runs x ORDER BY x.created_at DESC LIMIT ?",(limit,))]
 
     def active_runs(self):
         with self.connection() as db:

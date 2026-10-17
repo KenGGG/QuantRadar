@@ -182,6 +182,33 @@ class PatternResearch:
             body=self.get(identity)
             self.update(identity,elapsed_seconds=body['elapsed_seconds']+time.monotonic()-self.began)
 
+    def recover_trial(self,identity,row):
+        """Resume a definitively failed/cancelled account as an explicit retry.
+
+        Completed/running accounts keep their identity. A retry has its own trial
+        and account, preserves prior failures, and consumes the bounded budget.
+        """
+        if not row.get('run_id') or row.get('metrics'):return row
+        run=self.store.run(row['run_id'])
+        if run['status'] not in {'FAILED','CANCELLED','INTERRUPTED'}:return row
+        prior=row.get('prior_attempts',[])
+        if len(prior)>=2:raise ValueError('Account retry budget exhausted; prior failures retained')
+        study=optuna.load_study(study_name=row['study'],storage='sqlite:///'+str(self.directory(identity)/'optuna.sqlite3'))
+        old=study.trials[row['trial']]
+        if old.state==optuna.trial.TrialState.RUNNING:study.tell(old.number,state=optuna.trial.TrialState.FAIL)
+        study.enqueue_trial(old.params)
+        retry=study.ask()
+        for name,distribution in old.distributions.items():
+            if isinstance(distribution,optuna.distributions.IntDistribution):
+                retry.suggest_int(name,distribution.low,distribution.high,step=distribution.step,log=distribution.log)
+            elif isinstance(distribution,optuna.distributions.FloatDistribution):
+                retry.suggest_float(name,distribution.low,distribution.high,step=distribution.step,log=distribution.log)
+            else:raise ValueError('Unsupported retry distribution')
+        row=dict(row,prior_attempts=prior+[dict(run_id=row['run_id'],trial=old.number,status=run['status'])],
+                 trial=retry.number,run_id=None,status='PROPOSED',attempt=len(prior)+1)
+        body=self.get(identity);body['rounds'][row['number']]=row;self.save(body)
+        return row
+
     def _work(self,identity):
         c=self.get(identity)['config'];directory=self.directory(identity)
         self.log(identity,'DATA','固定会话行情，复用现有只读数据适配')
@@ -201,6 +228,7 @@ class PatternResearch:
         for n in range(c['rounds']):
             self.check(identity);body=self.get(identity)
             row=body['rounds'][n] if n<len(body['rounds']) else None
+            if row is not None:row=self.recover_trial(identity,row)
             if row and row.get('metrics'):
                 previous=row;continue
             if row is None:
@@ -257,7 +285,8 @@ class PatternResearch:
                             benchmark=c['seed_security'],reference_date=c['data_end'],data_mode='prepared',
                             extras=dict(rules=row['rules'],schedule=schedule(development,predictions)))
             self.log(identity,'BACKTEST',f'第{n+1}轮：提交既有BulletTrade FIFO，预测缓存命中={prediction["cache_hit"]}')
-            run_id=self.submit(identity,'round-'+str(n),revision,run_config)
+            key='round-'+str(n)+(('-retry-'+str(row['attempt'])) if row.get('attempt') else '')
+            run_id=self.submit(identity,key,revision,run_config)
             row.update(run_id=run_id,prediction=prediction,status='BACKTEST')
             body=self.get(identity);body['rounds'][n]=row;self.save(body)
             result=self.wait(identity,run_id)
@@ -379,6 +408,7 @@ class PatternResearch:
 
     def export(self,identity):
         body=self.get(identity);directory=self.directory(identity)
+        if body['status']!='SUCCEEDED':raise ValueError('Complete the research session before exporting its frozen package')
         trace=Trace()
         for row in body['rounds']:
             if row.get('metrics'):

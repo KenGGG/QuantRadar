@@ -2,7 +2,9 @@
 
 ## Active milestone AUTO-RESEARCH-V2 (2026-10-17)
 
-Current goal: ARV2-D-UI-ACCEPTANCE. IN_PROGRESS.
+Current goal: NONE. Milestone AUTO-RESEARCH-V2 COMPLETE (2026-10-17).
+
+ARV2-D-UI-ACCEPTANCE passed: reference dashboard implemented with actual sessions, real candlestick preview/drag selection, progress/logs/results and export. Real desktop1536x1024/mobile390x844 browser acceptance passed with no page errors or horizontal overflow. Final backend suite155 passed; TypeScript and production build passed. Real replay8 CSV byte comparisons passed. Live export ZIP4257249 bytes/254 entries passed CRC and includes models, frozen strategy, market data and deduplicated prepared-account inputs. App is running on7242 with /api/v2/pattern-research HTTP200. No queued development goals remain. Delivery report: docs/research/auto-research-v2/REPORT.md. No GitHub push or live trade was performed.
 
 ARV2-C-VALIDATION passed: final session 71311b96d5604f7eb8c2346967091189 has two model-driven experiment accounts and eight actual validation accounts, including controlled all-feature ablation, fixed/MA/trailing exits, equal-cost trend baseline, frozen historical period, withheld security and frozen-period trend baseline. Minimum 10 closed trades and maximum 30% drawdown are filtered before ranking. Final result: no confirmed stable advantage; frozen-period strategy annual return 0.34%, drawdown 2.66%, only two closed trades; ordinary trend baseline annual return 7.54%. Formal qualified account result remains null. Independent verification confirms 18 real MASS distance comparisons (maximum error 2.38e-12), temporal maturity, identical exported/shared decisions, no duplicate recovered run, all 204 old research hashes unchanged. Models, data, strategy and account evidence are exported locally.
 
@@ -11,7 +13,7 @@ ARV2-B-AUTOMATIC-LOOP passed: real Hermes proposals consumed parent account feed
 ARV2-A-REAL-CHAIN passed: fixed upstream commits/licenses; 52 Alpha158 features compared to actual pyqlib0.9.7 operators; RD-Agent object behavior compared to pinned source; STUMPY normalized-distance and per-security window tests; mature-label rolling predictions; real BulletTrade run 39fcbffc2ce524ed2c1463c2112d2dd8 and shared decision/scan implementation. Core suite and existing regressions: 149 passed before additional recovery tests. Evidence: var/research-v2 and var/quantradar2/pattern-research/8d93e04af4514d41a41554465dfef9a8. Final session 93c265ef05eb4ab597365edbecf28f94 also includes causal, training-cutoff pattern-event weighting and immutable exported decisions.
 
 The current goal in this section supersedes all historical goal text below.
-Only this goal is active. Plan: docs/AUTO_RESEARCH_V2_PLAN.md.
+No goal is active. Completed plan: docs/AUTO_RESEARCH_V2_PLAN.md.
 
 Sequential queue:
 1. ARV2-A-REAL-CHAIN: fixed upstream source identities/licenses; STUMPY matching; Qlib feature parity; mature labels and rolling sklearn predictions; real BulletTrade chain and shared scan decision.

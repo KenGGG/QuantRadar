@@ -61,3 +61,32 @@ def test_cancellation_wins_late_model_error(tmp_path,monkeypatch):
     monkeypatch.setattr(s,'_work',cancelled)
     s.work(a['id'])
     assert s.get(a['id'])['status']=='STOPPED'
+
+
+def test_polled_history_omits_schedules_without_mutating_inputs(tmp_path):
+    s=service(tmp_path)
+    revision=s.store.save_strategy('research','pass')['revision_id']
+    run=s.store.create_run(revision,dict(extras=dict(rules={'hold':20},schedule={'2020-01-01':{'score':.7}})))
+    listed=s.store.runs(summary=True)[0]
+    assert listed['request']['extras']=={'rules':{'hold':20}}
+    assert s.store.run(run['id'])['request']['extras']['schedule']
+
+
+def test_cancelled_account_retry_preserves_failed_trial(tmp_path,monkeypatch):
+    import optuna
+    s=service(tmp_path)
+    monkeypatch.setattr('quantradar2.hermes.executable',lambda:Path('hermes.exe'))
+    body=s.create({},'retry')
+    directory=s.directory(body['id']);directory.mkdir(exist_ok=True,parents=True)
+    study=optuna.create_study(study_name='retry',storage='sqlite:///'+str(directory/'optuna.sqlite3'))
+    trial=study.ask();trial.suggest_float('threshold',.35,.7);trial.suggest_int('depth',2,4)
+    revision=s.store.save_strategy('retry','pass')['revision_id']
+    run=s.store.create_run(revision,{})
+    s.store.transition(run['id'],'CANCELLED')
+    row=dict(number=0,study='retry',trial=trial.number,run_id=run['id'])
+    s.update(body['id'],rounds=[row])
+    retry=s.recover_trial(body['id'],row)
+    trials=optuna.load_study(study_name='retry',storage='sqlite:///'+str(directory/'optuna.sqlite3')).trials
+    assert trials[0].state==optuna.trial.TrialState.FAIL
+    assert trials[1].params==trials[0].params
+    assert retry['run_id'] is None and retry['prior_attempts'][0]['run_id']==run['id']
