@@ -1,0 +1,50 @@
+from pathlib import Path
+from types import SimpleNamespace
+import pytest
+from quantradar2.storage import Store
+from quantradar2.pattern_research.service import PatternResearch
+
+
+def service(tmp_path):
+    store=Store(tmp_path/'metadata.sqlite3')
+    def prepare(request):
+        request=dict(request);request['data_check']={'checked_at':'changes-each-preflight'}
+        return request
+    return PatternResearch(store,SimpleNamespace(root=tmp_path),prepare,SimpleNamespace(stop_run=lambda r:None))
+
+
+def test_submission_crash_boundary_is_idempotent(tmp_path):
+    s=service(tmp_path)
+    revision=s.store.save_strategy('test','def initialize(context): pass')['revision_id']
+    identity='1'*32
+    a=s.submit(identity,'trial-1',revision,dict(start_date='2020-01-01',extras={'threshold':.5}))
+    s.prepare_request=lambda c:dict(c,data_check={'checked_at':'a-later-time'})
+    b=s.submit(identity,'trial-1',revision,dict(start_date='2020-01-01',extras={'threshold':.5}))
+    assert a==b and len(s.store.runs())==1
+    with pytest.raises(ValueError,match='idempotency'):
+        s.submit(identity,'trial-1',revision,dict(start_date='2020-01-01',extras={'threshold':.8}))
+
+
+def test_session_budget_and_foreign_paths(tmp_path,monkeypatch):
+    s=service(tmp_path)
+    monkeypatch.setattr('quantradar2.hermes.executable',lambda:Path('hermes.exe'))
+    a=s.create({},'same-key')
+    assert a['id']==s.create({},'same-key')['id']
+    with pytest.raises(ValueError,match='different'):
+        s.create({'rounds':3},'same-key')
+    with pytest.raises(ValueError):s.create({'rounds':1},'another')
+    with pytest.raises(ValueError):s.directory('../other')
+    assert s.stop(a['id'])['status']=='STOPPED'
+
+
+def test_model_outage_preserves_failure(tmp_path,monkeypatch):
+    s=service(tmp_path)
+    monkeypatch.setattr('quantradar2.hermes.executable',lambda:Path('hermes.exe'))
+    a=s.create({},'outage')
+    s.update(a['id'],status='RUNNING')
+    def fail(identity):raise ValueError('Model service unavailable')
+    monkeypatch.setattr(s,'_work',fail)
+    s.work(a['id'])
+    body=s.get(a['id'])
+    assert body['status']=='FAILED' and body['rounds']==[]
+    assert 'unavailable' in body['error']

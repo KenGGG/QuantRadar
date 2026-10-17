@@ -46,6 +46,10 @@ class StudyTextInput(BaseModel):
     question:str=Field(min_length=1,max_length=10000)
     hypothesis:str=Field(min_length=1,max_length=10000)
 
+class PatternSessionInput(BaseModel):
+    config:dict=Field(default_factory=dict)
+    submission_key:str=Field(min_length=1,max_length=200)
+
 class AttachRunInput(BaseModel):
     run_id:str=Field(pattern=r'^[0-9a-f]{32}$')
 
@@ -88,6 +92,7 @@ def create_app(runtime=None,worker=True):
         try:yield
         finally:
             if worker:
+                pattern_automation.close()
                 automation.close()
                 manager.close()
     app=FastAPI(title="QuantRadar2 research",lifespan=lifespan)
@@ -165,6 +170,21 @@ def create_app(runtime=None,worker=True):
         except ValidationError as error:raise ValueError('Invalid research run configuration: '+str(error)) from error
         return prepare_request(body)
     automation=AutoResearch(research,prepare_research_request,manager)
+    from .pattern_research.service import PatternResearch
+    pattern_automation=PatternResearch(store,runtime,prepare_research_request,manager)
+    app.state.pattern_automation=pattern_automation
+    @app.get('/api/v2/pattern-research')
+    def pattern_sessions():return pattern_automation.sessions()
+    @app.post('/api/v2/pattern-research',status_code=201)
+    def pattern_create(body:PatternSessionInput):return pattern_automation.create(body.config,body.submission_key)
+    @app.get('/api/v2/pattern-research/{identity}')
+    def pattern_get(identity:str):return pattern_automation.get(identity)
+    @app.get('/api/v2/pattern-research/{identity}/view')
+    def pattern_view(identity:str):return pattern_automation.view(identity)
+    @app.post('/api/v2/pattern-research/{identity}/start',status_code=202)
+    def pattern_start(identity:str):return pattern_automation.start(identity)
+    @app.post('/api/v2/pattern-research/{identity}/stop')
+    def pattern_stop(identity:str):return pattern_automation.stop(identity)
     app.state.research=research;app.state.automation=automation
 
     @app.get('/api/v2/research/{study_id}/jobs')

@@ -1,0 +1,49 @@
+# QuantRadar2 Active Phase
+
+## Active milestone AUTO-RESEARCH-V2 (2026-10-17)
+
+Current goal: ARV2-B-AUTOMATIC-LOOP. IN_PROGRESS.
+
+ARV2-A-REAL-CHAIN passed: fixed upstream commits/licenses; 52 Alpha158 features compared to actual pyqlib0.9.7 operators; RD-Agent object behavior compared to pinned source; STUMPY normalized-distance and per-security window tests; mature-label rolling predictions; real BulletTrade run 39fcbffc2ce524ed2c1463c2112d2dd8 and shared decision/scan implementation. Core suite and existing regressions: 149 passed before additional recovery tests. Evidence: var/research-v2 and var/quantradar2/pattern-research/8d93e04af4514d41a41554465dfef9a8. Final session 93c265ef05eb4ab597365edbecf28f94 also includes causal, training-cutoff pattern-event weighting and immutable exported decisions.
+
+The current goal in this section supersedes all historical goal text below.
+Only this goal is active. Plan: docs/AUTO_RESEARCH_V2_PLAN.md.
+
+Sequential queue:
+1. ARV2-A-REAL-CHAIN: fixed upstream source identities/licenses; STUMPY matching; Qlib feature parity; mature labels and rolling sklearn predictions; real BulletTrade chain and shared scan decision.
+2. ARV2-B-AUTOMATIC-LOOP: RD-Agent source adaptation, Optuna ask/tell, real model feedback for at least two real experiment rounds, budgets, stop/resume and submission deduplication.
+3. ARV2-C-VALIDATION: holding/exit comparisons, same-cost trend baseline, time/security holdouts, sealed evaluation and reproducible exports.
+4. ARV2-D-UI-ACCEPTANCE: reproduce supplied research dashboard with actual session data; complete temporal/cache/recovery/legacy regressions and visual acceptance.
+
+User authorization: implement through milestone completion; local goal commits only, no GitHub push, no live trading. Preserve existing dirty work and all 112 frozen ETF experiments. Existing Hermes client and FIFO BulletTrade queue are preferred. Missing optional data does not stop supported research; missing critical formal-account data forbids formal-account claims.
+
+Historical context follows; earlier no-commit restrictions apply to their historical research, not newly authorized development goal commits.
+
+Current goal: APP-DATA-OVERVIEW-RESTORE. COMPLETE. Default application/API port 7242; development UI 5174; data service 58621. Restarted stale API missing the overview route; live overview and health both HTTP 200. Two overview tests passed; frontend error now identifies missing backend route. No queued application repair goals. Earlier milestone context follows.
+
+Updated: 2026-10-16 (Asia/Shanghai).
+
+**Milestone:** HJ-ETF-ML-01
+**Goal:** FROZEN_ROLLING_EXIT_RESEARCH
+**Status:** COMPLETE
+
+本阶段离线原型交付完成（正式七ETF资金资格仍BLOCKED，不等同策略通过）：scikit-learn1.7.2已安装；112事件/106020状态、五轮年度共享模型、70个时间外推测试入场、510500六个条件账户均已完成。ML-A年化9.88%/回撤18.42%、ML-B11.65%/13.32%，未超过同区间固定20日17.80%/11.82%或固定60日22.01%/14.01%。142项测试通过；11项模型/预测内容与18个原生CSV重放一致；228597行成员时间隔离核验。自动离线入口scripts/v2_hj_ml01_auto.py已完整运行，通过后输出REPORT、字典、参数、预测、账本、图表和校验。未提交Git、未自动交易。
+
+剩余资格阻断：六ETF权益精度/支付与缺失核验、历史可成交及点时数据证据不足，不制造正式账户数字。用户允许不可用样本保留阻断；本轮所有可执行研究/核验完成，无其他已排队的可直接执行Goal。新数据或新参数需要另建冻结版本，不能覆盖本轮测试成绩。
+
+当前用户授权：冻结七ETF112信号，离线共享ML-A/ML-B退出研究，时间推进、已成熟标签、日期分组、重叠标签剔除与隔离，六类退出对照。先审计权益；资格不足样本不进入正式资金回测。复用BulletTrade及研究账本，不改核心/QMT，不实盘，不提交Git或同步GitHub。旧研究及其阻断事实保留，以下为背景而非当前排队目标。
+
+2026-10-16补充：已通过原生BulletTrade连接重查七ETF权益/日历，并读取更新日线（全部至10月16日）。独立比较位于docs/research/hj-seven-holding-study：维持10月14日截止，量额重扫112信号（创业板新增1），五期限同批比较及窗口达峰完成。原111次动态诊断与新112次固定期统计明确分开。权益资格不能阻断行情统计；严格组合仍需逐项核验，接口空权益返回不自动视为通过。仅本地保存，不提交或同步GitHub。
+
+本轮用户要求独立研究170事件完整路径及最佳退出机制，取代先限定20/60日的研究范围；原HJ-ETF-02 A—E报告完整保留。仅使用冻结日线/官方交易日历，不查询QMT服务、不改核心、不交易、不提交Git。
+
+顺序：1)170事件两套高点、精确交易日计数、达峰前后风险及完整路径；2)预先固定时间、固定止盈、移动、均线与衰竭规则，事件诊断与资金组合分开；3)峰前后特征观察、捕获率、阶段分布及防过拟合披露；4)完整报告、复算与校验。移动与趋势退出优先，无统一最长持有上限，只有固定期限对照自身有期限。
+
+完整十ETF资金收益受权益及交易数据资格阻断，不把未复权170事件的诊断得分冒充实盘或合格组合收益。510500可在既有精确权益/应收红利适配下完成条件组合对照，其他ETF资格限制逐项保留。2026-10-16以前全为开发样本，冻结后无未来证据。
+
+## 已交付证据
+独立研究位于docs/research/hj-etf-02-exit-discovery。170行主表、160092行完整路径、20规则共3400条事件退出、680条阶段观察完成；170主表及3400因果路径独立stdlib核验通过。到止损前峰中位69自然日/46.5个官方交易日间隔；不止损峰中位514.5交易日间隔，仅27个ETF/峰日组合，相关性和权益限制保留。
+
+510500完成29个单仓条件组合（20主/基准、3预设情景、6明确事后补充情景），全部现金/应收/份额/费用/NAV独立勾稽通过。10日不创新高退出年化20.62%、最大收盘回撤13.08%，5%移动17.69%/12.34%，原20日不止损14.95%/11.82%；这不是独立验证或最优参数结论。三组重放各8CSV一致，基线与上一轮8CSV一致。140项测试通过，原冻结研究包保留，不提交、不实盘。
+
+路径、规则比较和本轮报告已完成。完整十ETF50万元组合仍未完成：需补齐其他ETF完整权益、量额及历史可成交资格；不推断缺失数据，不把170机会重复满仓。当前阻断保留，无其他可直接执行的排队目标。未增加真实未来样本或自动计划。
