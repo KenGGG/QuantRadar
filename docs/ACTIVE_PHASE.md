@@ -2,7 +2,9 @@
 
 ## Active milestone AUTO-RESEARCH-V2 (2026-10-17)
 
-Current goal: ARV2-C-VALIDATION. IN_PROGRESS.
+Current goal: ARV2-D-UI-ACCEPTANCE. IN_PROGRESS.
+
+ARV2-C-VALIDATION passed: final session 71311b96d5604f7eb8c2346967091189 has two model-driven experiment accounts and eight actual validation accounts, including controlled all-feature ablation, fixed/MA/trailing exits, equal-cost trend baseline, frozen historical period, withheld security and frozen-period trend baseline. Minimum 10 closed trades and maximum 30% drawdown are filtered before ranking. Final result: no confirmed stable advantage; frozen-period strategy annual return 0.34%, drawdown 2.66%, only two closed trades; ordinary trend baseline annual return 7.54%. Formal qualified account result remains null. Independent verification confirms 18 real MASS distance comparisons (maximum error 2.38e-12), temporal maturity, identical exported/shared decisions, no duplicate recovered run, all 204 old research hashes unchanged. Models, data, strategy and account evidence are exported locally.
 
 ARV2-B-AUTOMATIC-LOOP passed: real Hermes proposals consumed parent account feedback; final acceptance session 71311b96d5604f7eb8c2346967091189 has two completed real trials and accounts, with pinned stages, bounded Optuna ask/tell and persistent model responses. Submission/crash-boundary idempotency, session budgets, cancellation and model outage checks pass. Full backend suite: 152 passed. No model credential was requested or invented.
 

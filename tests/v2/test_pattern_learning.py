@@ -1,6 +1,7 @@
 import json
 import numpy as np
 import pandas as pd
+import pytest
 from quantradar2.pattern_research.learning import labels,rolling,identity
 
 
@@ -43,3 +44,6 @@ def test_rolling_maturity_future_perturbation_and_cache(tmp_path):
     strip=lambda rows:[{k:v for k,v in row.items() if k not in ['model_id','data_identity']} for row in rows]
     assert strip(pred)==strip(pred2)
     assert identity(p,dict(config,depth=2))!=a['cache_id']
+    (tmp_path/a['cache_id']/'predictions.json').write_text('[]')
+    with pytest.raises(ValueError,match='checksum'):
+        rolling(p,config,tmp_path)

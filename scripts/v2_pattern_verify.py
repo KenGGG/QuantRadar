@@ -5,6 +5,7 @@ from pathlib import Path
 import sys
 import optuna
 import pandas as pd
+import numpy as np
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'backend'))
 from quantradar2.api import create_app,RunInput
 from quantradar2.pattern_research.execution import State,decide
@@ -34,6 +35,18 @@ def main():
         assert all(event['end']<=fold['trained_until'][:10] for fold in row['prediction']['folds'] for event in fold.get('pattern_events',[]))
         checks.append(dict(round=i,model_session=response['session_id'],trial=row['trial'],run_id=row['run_id'],predictions=len(predictions)))
     assert len(service.store.runs(1000))==before
+    from quantradar2.prepared import decode_frame
+    market=json.loads((directory/'data/market.json').read_bytes())
+    frame=decode_frame(market['frames'][body['config']['seed_security']])
+    query=frame.loc[body['config']['seed_start']:body['config']['seed_end'],'close'].to_numpy()
+    z=lambda x:(x-x.mean())/x.std(ddof=0)
+    errors=[]
+    for security,rows in body['matches'].items():
+        values=decode_frame(market['frames'][security]).close.to_numpy()
+        for row in rows[:3]:
+            reference=float(np.linalg.norm(z(query)-z(values[row['start']:row['end']+1])))
+            error=abs(reference-row['distance']);assert error<5e-5
+            errors.append(error)
     assert len(body['validation'])>=8
     for row in body['validation'].values():assert service.store.run(row['run_id'])['status']=='SUCCEEDED'
     # No sealed labels/returns were fed into model prompts, including round two.
@@ -54,6 +67,7 @@ def main():
     evidence=dict(session_id=body['id'],rounds=checks,validation_accounts={k:r['run_id'] for k,r in body['validation'].items()},
                   submission_recovery_no_duplicates=True,temporal_and_mature_labels=True,
                   frozen_strategy_scan_decisions=True,protected_old_artifacts=len(manifest),
+                  real_mass_comparisons=len(errors),real_mass_max_error=max(errors),
                   conclusion=body['conclusion'],formal_account_result=body['qualification']['formal_account_result'])
     (ROOT/'var/research-v2/final-verification.json').write_text(json.dumps(evidence,ensure_ascii=False,indent=2),encoding='utf-8')
     service.export(body['id'])

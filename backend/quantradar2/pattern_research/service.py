@@ -400,15 +400,27 @@ class PatternResearch:
         with zipfile.ZipFile(target,'w',compression=zipfile.ZIP_DEFLATED) as archive:
             for name in ['research-export.json','REPORT.md','strategy.py','session.json']:
                 if (directory/name).exists():archive.write(directory/name,name)
+            for path in sorted((directory/'data').glob('*')):
+                if path.is_file():archive.write(path,'data/'+path.name)
             for path in sorted((directory/'predictions').rglob('*')):
                 if path.is_file():archive.write(path,str(path.relative_to(directory)))
             for path in sorted((directory/'model').rglob('*')):
                 if path.is_file() and path.suffix in ['.json','.jsonl','.txt']:archive.write(path,str(path.relative_to(directory)))
             run_ids={r['run_id'] for r in body['rounds'] if r.get('run_id')}
             run_ids.update(r['run_id'] for r in body.get('validation',{}).values())
+            datasets={};run_datasets={}
             for run_id in sorted(run_ids):
                 for path in sorted(self.runtime.run_dir(run_id).glob('*')):
                     if path.is_file() and path.suffix in ['.csv','.json','.py']:archive.write(path,'runs/'+run_id+'/'+path.name)
+                prepared=self.runtime.run_dir(run_id)/'prepared'
+                if (prepared/'dataset-manifest.json').exists():
+                    manifest=json.loads((prepared/'dataset-manifest.json').read_bytes());digest=manifest['sha256']
+                    run_datasets[run_id]=digest
+                    if digest not in datasets:
+                        datasets[digest]=True
+                        archive.write(prepared/'dataset.json','prepared/'+digest+'/dataset.json')
+                    archive.write(prepared/'dataset-manifest.json','runs/'+run_id+'/prepared/dataset-manifest.json')
+            archive.writestr('prepared/run-datasets.json',encode(run_datasets))
         return target
 
     def view(self,identity):

@@ -48,3 +48,16 @@ def test_model_outage_preserves_failure(tmp_path,monkeypatch):
     body=s.get(a['id'])
     assert body['status']=='FAILED' and body['rounds']==[]
     assert 'unavailable' in body['error']
+
+
+def test_cancellation_wins_late_model_error(tmp_path,monkeypatch):
+    s=service(tmp_path)
+    monkeypatch.setattr('quantradar2.hermes.executable',lambda:Path('hermes.exe'))
+    a=s.create({},'cancelled-model')
+    s.update(a['id'],status='RUNNING')
+    def cancelled(identity):
+        s.stop(identity)
+        raise ValueError('Model cancelled')
+    monkeypatch.setattr(s,'_work',cancelled)
+    s.work(a['id'])
+    assert s.get(a['id'])['status']=='STOPPED'
