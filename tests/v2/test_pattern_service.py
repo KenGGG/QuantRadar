@@ -90,3 +90,20 @@ def test_cancelled_account_retry_preserves_failed_trial(tmp_path,monkeypatch):
     assert trials[0].state==optuna.trial.TrialState.FAIL
     assert trials[1].params==trials[0].params
     assert retry['run_id'] is None and retry['prior_attempts'][0]['run_id']==run['id']
+
+
+def test_output_package_does_not_publish_success_before_completion(tmp_path,monkeypatch):
+    import json
+    import zipfile
+    s=service(tmp_path)
+    monkeypatch.setattr('quantradar2.hermes.executable',lambda:Path('hermes.exe'))
+    body=s.create({},'output-progress')
+    revision=s.store.save_strategy('export','pass')['revision_id']
+    s.update(body['id'],revision_id=revision,status='RUNNING',stage='OUTPUT')
+    path=s.export(body['id'],finalizing=True)
+    assert s.get(body['id'])['status']=='RUNNING'
+    with zipfile.ZipFile(path) as package:
+        frozen=json.loads(package.read('session.json'))
+        assert frozen['status']=='SUCCEEDED' and frozen['stage']=='COMPLETE'
+    with pytest.raises(ValueError,match='Complete'):
+        s.export(body['id'])

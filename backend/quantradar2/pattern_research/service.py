@@ -20,6 +20,8 @@ from .features import compute
 from .learning import rolling
 from .matching import search
 from .execution import source,schedule,State,decide
+from .progress import progress
+from .securities import SecurityCatalog
 
 DEFAULT_SECURITIES=['600519.XSHG','000001.XSHE','600036.XSHG','000333.XSHE','601318.XSHG','600900.XSHG']
 
@@ -27,6 +29,7 @@ DEFAULT_SECURITIES=['600519.XSHG','000001.XSHE','600036.XSHG','000333.XSHE','601
 class PatternResearch:
     def __init__(self,store,runtime,prepare_request,manager):
         self.store,self.runtime,self.prepare_request,self.manager=store,runtime,prepare_request,manager
+        self.catalog=SecurityCatalog(runtime)
         self.halt=threading.Event();self.thread=None;self.lock=threading.RLock()
         with store.connection() as db:
             db.execute('CREATE TABLE IF NOT EXISTS pattern_sessions (id TEXT PRIMARY KEY, body_json TEXT NOT NULL, updated_at TEXT NOT NULL)')
@@ -44,7 +47,8 @@ class PatternResearch:
         with self.store.connection() as db:
             row=db.execute('SELECT body_json FROM pattern_sessions WHERE id=?',(identity,)).fetchone()
         if not row:raise KeyError(identity)
-        return json.loads(row[0])
+        body=json.loads(row[0]);body['progress']=progress(body)
+        return body
 
     def save(self,body):
         with self.store.connection() as db:
@@ -175,7 +179,7 @@ class PatternResearch:
         except InterruptedError:
             if self.get(identity)['status']=='RUNNING':self.update(identity,status='INTERRUPTED')
         except Exception as error:
-            if self.get(identity)['status']=='RUNNING':
+            if self.get(identity)['status']=='RUNNING' or (self.get(identity)['status']=='SUCCEEDED' and self.get(identity)['stage']=='OUTPUT'):
                 self.update(identity,status='FAILED',error=str(error))
                 self.log(identity,'ERROR',str(error))
         finally:
@@ -217,6 +221,7 @@ class PatternResearch:
         # No post-development data reaches matching, training, proposal or feedback.
         development={s:f.loc[:c['development_end']] for s,f in panel.items()}
         seed=development[c['seed_security']].loc[c['seed_start']:c['seed_end'],'close']
+        self.log(identity,'MATCH','正在按证券独立检索指定形态')
         matches=search(seed.to_numpy(),development,limit=10,minimum_return=c['target_return'])
         self.update(identity,data=data_info,matches=matches,seed_bars=len(seed))
         self.log(identity,'MATCH',f'STUMPY逐证券检索完成，共{sum(map(len,matches.values()))}个非重叠结果窗口')
@@ -226,6 +231,7 @@ class PatternResearch:
         revision=self.get(identity)['revision_id']
         previous={}
         for n in range(c['rounds']):
+            self.update(identity,active_iteration=n+1)
             self.check(identity);body=self.get(identity)
             row=body['rounds'][n] if n<len(body['rounds']) else None
             if row is not None:row=self.recover_trial(identity,row)
@@ -269,6 +275,7 @@ class PatternResearch:
                 row['hypothesis_contract']=asdict(hypothesis)
                 body=self.get(identity);body['rounds'].append(row);self.save(body)
             direction=row['direction']
+            self.log(identity,'FEATURE',f'第{n+1}轮：构造已选择的量价特征与成熟标签')
             all_features=list(compute(next(iter(development.values()))).columns)
             feature_names=[f for f in all_features if (direction['feature_set']=='all' or
                            (f.startswith('V') if direction['feature_set']=='volume' else not f.startswith('V')))]
@@ -374,6 +381,7 @@ class PatternResearch:
             result=self.wait(identity,run_id)
             with self.lock:
                 body=self.get(identity);body['validation'][name]=dict(run_id=run_id,metrics=result);self.save(body)
+        self.log(identity,'OUTPUT','对照与封存账户已完成，生成冻结模型扫描和研究导出包')
         # Scan uses the latest lawful rolling model, never overwrites its history.
         import joblib
         fold=sealed_prediction['folds'][-1]
@@ -402,13 +410,20 @@ class PatternResearch:
                 costs=dict(open_commission=.0003,close_commission=.0003,min_commission=5,close_tax=.001,fixed_slippage=.001,
                            convention='fixed research assumptions across all comparisons; not a historical tax schedule'),
                 limitations=['固定存续证券池存在幸存者偏差','历史ST与精确涨跌停资格未获完整验证','封存为流程隔离的历史检验，非真实未来样本'],
-                deployable=False),status='SUCCEEDED',stage='COMPLETE')
-        self.export(identity)
+                deployable=False),stage='OUTPUT')
+        self.export(identity,finalizing=True)
+        self.update(identity,status='SUCCEEDED')
         self.log(identity,'COMPLETE',conclusion)
 
-    def export(self,identity):
+    def export(self,identity,finalizing=False):
         body=self.get(identity);directory=self.directory(identity)
-        if body['status']!='SUCCEEDED':raise ValueError('Complete the research session before exporting its frozen package')
+        if finalizing and body['status']=='RUNNING' and body['stage']=='OUTPUT':
+            # Publish success only after the ZIP closes. Its frozen metadata
+            # describes the completed artifact, without prematurely updating DB.
+            body.update(status='SUCCEEDED',stage='COMPLETE')
+            body['progress']=progress(body)
+        elif body['status']!='SUCCEEDED':
+            raise ValueError('Complete the research session before exporting its frozen package')
         trace=Trace()
         for row in body['rounds']:
             if row.get('metrics'):
@@ -428,8 +443,9 @@ class PatternResearch:
         import zipfile
         target=directory/'research-export.zip'
         with zipfile.ZipFile(target,'w',compression=zipfile.ZIP_DEFLATED) as archive:
-            for name in ['research-export.json','REPORT.md','strategy.py','session.json']:
+            for name in ['research-export.json','REPORT.md','strategy.py']:
                 if (directory/name).exists():archive.write(directory/name,name)
+            archive.writestr('session.json',encode(body))
             for path in sorted((directory/'data').glob('*')):
                 if path.is_file():archive.write(path,'data/'+path.name)
             for path in sorted((directory/'predictions').rglob('*')):
@@ -457,6 +473,8 @@ class PatternResearch:
         body=self.get(identity);directory=self.directory(identity)
         data_file=directory/'data/market.json'
         result=dict(candles=[],equity=[],feature_importance=[],samples=[])
+        names=self.catalog.cached()
+        result['security_names']={s:names[s] for s in body['config']['securities'] if s in names}
         if data_file.exists():
             from ..prepared import decode_frame
             market=json.loads(data_file.read_bytes())
@@ -468,7 +486,7 @@ class PatternResearch:
             for security,rows in body.get('matches',{}).items():
                 f=decode_frame(market['frames'][security])
                 for r in rows[:1]:
-                    result['samples'].append(dict(security=security,**r,
+                    result['samples'].append(dict(security=security,name=names.get(security),**r,
                         close=f.close.iloc[r['start']:r['end']+1].astype(float).tolist()))
         completed=[r for r in body['rounds'] if r.get('metrics')]
         if completed:

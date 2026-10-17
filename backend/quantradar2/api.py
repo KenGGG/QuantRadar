@@ -177,6 +177,8 @@ def create_app(runtime=None,worker=True):
     def pattern_sessions():return pattern_automation.sessions()
     @app.post('/api/v2/pattern-research',status_code=201)
     def pattern_create(body:PatternSessionInput):return pattern_automation.create(body.config,body.submission_key)
+    @app.get('/api/v2/pattern-research/securities')
+    def pattern_securities(q:str=Query(default='',max_length=60)):return pattern_automation.catalog.search(q)
     @app.get('/api/v2/pattern-research/{identity}')
     def pattern_get(identity:str):return pattern_automation.get(identity)
     @app.get('/api/v2/pattern-research/{identity}/view')

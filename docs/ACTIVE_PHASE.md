@@ -2,7 +2,11 @@
 
 ## Active milestone AUTO-RESEARCH-V2 (2026-10-17)
 
-Current goal: NONE. Milestone AUTO-RESEARCH-V2 COMPLETE (2026-10-17).
+Current goal: NONE. ARV2-UI-FLOW-ALIGNMENT COMPLETE (2026-10-17).
+
+UI follow-up acceptance: default editable draft; name/code search and confirmed target selection; real local preview, year/date/drag range selection; explicit frozen history plus clone; six backend-derived phases and active iteration; validation stays at phase5, success waits for actual output; named similar cases and scan rows; distinct model/backtest/report tabs.162 backend tests, TypeScript and production build passed; desktop/mobile browser selection, startup payload contract and stage-state fixtures passed without new model calls or account tasks. Deployed on7242. Evidence: docs/research/auto-research-v2/UI-FLOW-ACCEPTANCE.md and var/research-v2/ui-flow. No queued follow-up goals remain.
+
+User follow-up: make stock and market-range selection usable on entry, separate draft editing from frozen history, map the six stages to actual iterative backend work, show security names with codes, and align the whole research page with real workflow. Preserve prior research artifacts and user dirty changes. Complete targeted backend/browser checks, build, deploy locally, update facts and commit this goal.
 
 ARV2-D-UI-ACCEPTANCE passed: reference dashboard implemented with actual sessions, real candlestick preview/drag selection, progress/logs/results and export. Real desktop1536x1024/mobile390x844 browser acceptance passed with no page errors or horizontal overflow. Final backend suite155 passed; TypeScript and production build passed. Real replay8 CSV byte comparisons passed. Live export ZIP4257249 bytes/254 entries passed CRC and includes models, frozen strategy, market data and deduplicated prepared-account inputs. App is running on7242 with /api/v2/pattern-research HTTP200. No queued development goals remain. Delivery report: docs/research/auto-research-v2/REPORT.md. No GitHub push or live trade was performed.
 
