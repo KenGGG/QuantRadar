@@ -1,0 +1,43 @@
+{
+  "seven_etfs": 7,
+  "frozen_signals": 112,
+  "real_model_calls": [
+    {
+      "session_id": "20261018_084101_5853c8",
+      "tokens": 7965,
+      "development_feedback_only": true
+    },
+    {
+      "session_id": "20261018_084118_370868",
+      "tokens": 10352,
+      "development_feedback_only": true
+    }
+  ],
+  "optuna_trials": {
+    "COMPLETE": 11
+  },
+  "native_finalists": [
+    {
+      "rule": "hold_20",
+      "return_error": 0.0,
+      "max_daily_nav_error": 0.0,
+      "independent_ledger_verified": true
+    },
+    {
+      "rule": "trail_0.05",
+      "return_error": 0.0,
+      "max_daily_nav_error": 0.0,
+      "independent_ledger_verified": true
+    },
+    {
+      "rule": "ma_25",
+      "return_error": 0.0,
+      "max_daily_nav_error": 0.0,
+      "independent_ledger_verified": true
+    }
+  ],
+  "frozen_source_hashes_unchanged": true,
+  "backend_suite": "171 passed, workspace basetemp; initial sandbox temp-path errors resolved",
+  "targeted_suite": "17 passed",
+  "formal_qualified": false
+}

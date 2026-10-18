@@ -2,7 +2,11 @@
 
 ## Active milestone AUTO-RESEARCH-V2 (2026-10-17)
 
-Current goal: NONE. ETF-EXIT-AUTO-DEMO COMPLETE (2026-10-18).
+Current goal: NONE. MULTI-ETF-EXIT-RD-RESEARCH COMPLETE (2026-10-18).
+
+Seven ETFs/112 frozen entries verified; two real Hermes sessions20261018_084101_5853c8 and20261018_084118_370868,11 completed Optuna trials, RD-adapted trace and development-only feedback. Fixed8% experiment selects20-day control (development20.90%, later63.52%); pure-return comparison including no-stop control selects60-day/no-stop (development22.61%, worst-fund DD39.70%). Trail5 development19.14%/later64.42%, MA25 10.23%/16.13%; no universal optimum. All seven diagnostic ledgers audited; three fresh native510500 finalist accounts match daily NAV exactly; baseline daily cash/NAV parity and source hashes pass.17 targeted tests and171 backend tests passed using workspace basetemp. Preserved initial selection comparator correction and one missing-day valuation limitation with exclusion sensitivity; six funds remain financially unqualified. Report docs/research/multi-etf-exit-rd/REPORT.md, executable scripts/v2_multi_etf_exit_research.py and v2_multi_etf_exit_report.py. No web recipe claimed, no live trade, no queued goals.
+
+User clarification supersedes single-ETF demonstration: seven inherited ETFs, fixed112 entry signals and60-record cooldown; RD-Agent-adapted hypothesis/experiment/feedback trace, two real model-directed exit-family searches, Optuna parameter comparisons, development-only feedback followed by frozen historical later-period and cross-ETF comparisons. Implement diagnostic non-overlapping accounts with explicit corporate-action/payment limits, native510500 controls, source/parity/causality tests and concrete multi-ETF conclusions. No artificial formal-account claims; preserve all old packages and user changes.
 
 Delivered scripts/v2_etf_exit_demo.py and docs/research/etf-exit-auto-demo/REPORT.md: two real Hermes feedback rounds, Optuna trials0/2 completed, trial1 failed and preserved for insufficient MA60 history, three fresh valid native conditional accounts. Fixed60 total256.77%/drawdown17.64%, trail4 total179.11%/12.28%, MA10 total43.01%/11.98%; no improved-return claim. Independent ledger checks passed for new exits, baseline9CSV byte parity passed, frozen source hashes unchanged; exit-rule8 tests passed. Current pattern web UI is explicitly not a fixed-entry ETF recipe; runnable dedicated demo entry is delivered. No queued goals, no live trade, no formal-account qualification claim.
 

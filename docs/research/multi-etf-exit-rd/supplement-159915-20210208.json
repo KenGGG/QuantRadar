@@ -1,0 +1,13 @@
+{
+  "source": "existing ResearchQmtProvider get_price raw daily, read only",
+  "symbol": "159915.XSHE",
+  "bar": {
+    "open": 3.084,
+    "high": 3.084,
+    "low": 3.084,
+    "close": 3.084,
+    "volume": 0.0,
+    "date": "2021-02-08",
+    "amount": 0.0
+  }
+}
