@@ -2,7 +2,11 @@
 
 ## Active milestone AUTO-RESEARCH-V2 (2026-10-17)
 
-Current goal: NONE. MULTI-ETF-EXIT-RD-RESEARCH COMPLETE (2026-10-18).
+Current goal: NONE. GITHUB-CODE-MAIN-SYNC COMPLETE (2026-10-18).
+
+Published current191 non-doc files to KenGGG/QuantRadar main via code-only commit d9331ad88ff3943d8fd79f547fa53ca4089ac67f,115 changed files, non-force fast-forward from5927b2a. Remote HEAD/default branch and local main verified at that commit. Remote docs tree48703ba452d3fffb50025da81d90d55e762a823e unchanged; local docs histories, logs, credentials, data and build outputs excluded. Frontend production build passed; isolated backend170 passed plus Windows long-path test rerun passed with short workspace basetemp, all171 covered using existing local research fixtures/parser without publishing them. Exact source snapshot hashes passed. Original research branch and local documents retained; evidence var/github-main-sync-result.json. No queued goals.
+
+Explicit user authorization: publish current code excluding docs to GitHub and make main. Prepare isolated snapshot on fetched origin/main, preserve remote docs tree and local dirty/index state, include previously untracked source/examples/tests but exclude logs/generated data/secrets. Verify exact non-doc code snapshot, tests/build and no docs/history leakage, then non-force push main and verify remote/default ref. Keep local research history available.
 
 Seven ETFs/112 frozen entries verified; two real Hermes sessions20261018_084101_5853c8 and20261018_084118_370868,11 completed Optuna trials, RD-adapted trace and development-only feedback. Fixed8% experiment selects20-day control (development20.90%, later63.52%); pure-return comparison including no-stop control selects60-day/no-stop (development22.61%, worst-fund DD39.70%). Trail5 development19.14%/later64.42%, MA25 10.23%/16.13%; no universal optimum. All seven diagnostic ledgers audited; three fresh native510500 finalist accounts match daily NAV exactly; baseline daily cash/NAV parity and source hashes pass.17 targeted tests and171 backend tests passed using workspace basetemp. Preserved initial selection comparator correction and one missing-day valuation limitation with exclusion sensitivity; six funds remain financially unqualified. Report docs/research/multi-etf-exit-rd/REPORT.md, executable scripts/v2_multi_etf_exit_research.py and v2_multi_etf_exit_report.py. No web recipe claimed, no live trade, no queued goals.
 

@@ -7,7 +7,7 @@ type Overview={checked_at:string,offline:Row[],native:Row[],roots:string[],archi
 const range=(r:{start:string|null,end:string|null})=>r.start?`${r.start} → ${r.end}`:'暂无已读取记录';
 export default function DataSources(){
  const [data,setData]=useState<Overview|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[connection,setConnection]=useState('正在检查'),[connectedAt,setConnectedAt]=useState('');
- async function refresh(){setBusy(true);setError('');try{const response=await fetch('/api/v2/data/overview');if(!response.ok)throw Error('读取数据概览失败');setData(await response.json());}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
+ async function refresh(){setBusy(true);setError('');try{const response=await fetch('/api/v2/data/overview');if(!response.ok)throw Error(response.status===404?'数据概览接口不存在，请重启 QuantRadar2 后端加载当前版本':`读取数据概览失败（HTTP ${response.status}）`);setData(await response.json());}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
  async function health(){try{const response=await fetch('/api/v2/data/health');setConnection(response.ok?'连接正常':'连接不可用');}catch{setConnection('连接不可用');}finally{setConnectedAt(new Date().toLocaleString());}}
  useEffect(()=>{void refresh();void health();},[]);
  const columns=[{title:'数据类型',dataIndex:'type'},{title:'实际记录起止日期',render:(_:unknown,r:Row)=>range(r)},{title:'读取情况',render:(_:unknown,r:Row)=>r.files!==undefined?`发现 ${r.files} 个文件 / 已解析 ${r.parsed_files} 个样本文件`:r.details.length?`${r.details.length} 只证券`: `${r.records??0} 条记录`}];
