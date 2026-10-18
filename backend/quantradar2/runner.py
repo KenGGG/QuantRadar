@@ -38,7 +38,7 @@ def execute(run_dir:Path,runtime:Runtime):
         raise ValueError('所有回测必须先缓存数据；在线执行模式已禁用，请重新提交预准备任务')
     reference=request.get("reference_date",date.today().isoformat())
     date.fromisoformat(reference)
-    frozen_request={k:v for k,v in request.items() if k not in {"data_mode","frozen_source_run_id"}}
+    frozen_request={k:v for k,v in request.items() if k not in {"data_mode","frozen_source_run_id","data_check"}}
     from bullet_trade.utils.env_loader import get_live_trade_config
     market=get_live_trade_config()
     engine_policy={"strict_data":True,"market_buy_price_percent":float(market.get("market_buy_price_percent",.00246/2)),
@@ -50,6 +50,17 @@ def execute(run_dir:Path,runtime:Runtime):
         "dependencies":environment["dependency_versions"],"reference_date":reference}
     if mode=="replay":
         original=runtime.run_dir(request["frozen_source_run_id"])
+        # One audited compatibility bridge: the previous runner's numerical
+        # paths are unchanged; this revision only adds read-only eligibility.
+        prior=json.loads((original/'environment.json').read_text(encoding='utf-8'))
+        baseline='43f0bae77c0da2848da4196caf6827929556b931148f0315b7a81fa85270dd75'
+        numerical=hashlib.sha256()
+        for name in ['provider.py','prepared.py','compat_engine.py','frozen.py']:
+            numerical.update(name.encode());numerical.update((Path(__file__).parent/name).read_bytes())
+        if (prior.get('adapter_fingerprint')==baseline and
+            numerical.hexdigest()=='c0df5476e0907a7b22c0bd498d412992386c2588aeaee1ba645a3eac1b6febc7' and all(prior.get(k)==environment.get(k) for k in
+            ['source_fingerprint','native_config_fingerprint','dependency_versions','engine_sha256'])):
+            identity['adapter_fingerprint']=baseline
         if (original/'prepared'/'dataset-manifest.json').exists():
             from .prepared import PreparedProvider
             provider=PreparedProvider(original/'prepared',identity)
@@ -60,6 +71,8 @@ def execute(run_dir:Path,runtime:Runtime):
         from .prepared import prepare,requirements,PreparedProvider
         from .auto_plan import resolve_requirements
         plan,origin=resolve_requirements(source,request.get('data_requirements'),request.get('extras'),request.get('benchmark'))
+        from .research_check import assess,require
+        require(assess(source,request,plan))
         write_json(run_dir/'data_plan.json',dict(plan,origin=request.get('data_requirements_origin',origin)))
         print('[DATA] System data plan: '+json.dumps(plan),flush=True)
         live=[]
@@ -97,6 +110,11 @@ def execute(run_dir:Path,runtime:Runtime):
         except BaseException:
             provider._connection.close();raise
     try:
+        if mode=='prepared':
+            from .research_check import prepared_check,require
+            checked=prepared_check(provider.dataset,request,plan)
+            write_json(run_dir/'data_health.json',checked)
+            require(checked)
         set_data_provider(provider)
         from .compat_engine import JoinQuantBacktestEngine as BacktestEngine
         from bullet_trade.core.settings import get_settings

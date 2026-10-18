@@ -11,3 +11,8 @@ var/
 .env
 .env.*
 *.log
+# Local planning, development evidence and personal research are not published.
+docs/*
+!docs/QUANTRADAR2_RUNBOOK.md
+research/
+native/qmt-reader/target/

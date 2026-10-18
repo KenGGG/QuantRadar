@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 from fastapi import FastAPI,HTTPException,Query
 from fastapi.responses import FileResponse,JSONResponse,HTMLResponse
-from pydantic import BaseModel,Field,model_validator
+from pydantic import BaseModel,Field,model_validator,ValidationError
 from .runtime import Runtime,ROOT,engine_identity
 from .storage import Store
 from .manager import Manager
@@ -13,6 +13,45 @@ from .manager import Manager
 class StrategyInput(BaseModel):
     name:str=Field(min_length=1,max_length=200)
     source:str=Field(max_length=500000)
+
+class StudyInput(BaseModel):
+    title:str=Field(min_length=1,max_length=200)
+    question:str=Field(min_length=1,max_length=10000)
+    hypothesis:str=Field(min_length=1,max_length=10000)
+    revision_id:str=Field(pattern=r'^[0-9a-f]{32}$')
+    run_config:dict
+
+class ExperimentInput(BaseModel):
+    label:str=Field(min_length=1,max_length=200)
+    reason:str=Field(min_length=1,max_length=10000)
+    parameters:dict=Field(default_factory=dict)
+    submission_key:str=Field(min_length=1,max_length=200)
+
+class NoteInput(BaseModel):
+    conclusion:str=Field(min_length=1,max_length=20000)
+    next_step:str=Field(default='',max_length=20000)
+    experiment_ids:list[str]=Field(default_factory=list,max_length=100)
+    author:str=Field(default='human',pattern=r'^(human|hermes)$')
+
+class ResearchJobInput(BaseModel):
+    kind:str=Field(default='analysis',pattern=r'^(analysis|auto)$')
+    max_experiments:int=Field(default=3,ge=1,le=10)
+    max_seconds:int=Field(default=1800,ge=30,le=7200)
+    allowed_parameters:dict=Field(default_factory=lambda:{'allocation':[.99,.9,.8,.7,.5]})
+    criteria:dict=Field(default_factory=dict)
+    submission_key:str=Field(min_length=1,max_length=200)
+
+class StudyTextInput(BaseModel):
+    title:str=Field(min_length=1,max_length=200)
+    question:str=Field(min_length=1,max_length=10000)
+    hypothesis:str=Field(min_length=1,max_length=10000)
+
+class PatternSessionInput(BaseModel):
+    config:dict=Field(default_factory=dict)
+    submission_key:str=Field(min_length=1,max_length=200)
+
+class AttachRunInput(BaseModel):
+    run_id:str=Field(pattern=r'^[0-9a-f]{32}$')
 
 class RunInput(BaseModel):
     revision_id:str=Field(pattern=r"^[0-9a-f]{32}$")
@@ -24,6 +63,7 @@ class RunInput(BaseModel):
     extras:dict=Field(default_factory=dict)
     data_mode:str=Field(default="prepared",pattern=r"^(auto|live|record|prepared)$")
     data_requirements:dict|None=None
+    research_requirements:list[str]=Field(default_factory=list,max_length=20)
     refresh_data:bool=False
     reference_date:date=Field(default_factory=date.today)
     @model_validator(mode="after")
@@ -31,17 +71,30 @@ class RunInput(BaseModel):
         if self.end_date<self.start_date:raise ValueError("End date precedes start date")
         return self
 
+class DataCheckInput(BaseModel):
+    securities:list[str]=Field(default_factory=lambda:['600519.XSHG','000001.XSHE','510300.XSHG','000300.XSHG'],min_length=1,max_length=100)
+    start_date:date|None=None
+    end_date:date|None=None
+    scope:str=Field(default='explicit',max_length=100)
+
 
 def create_app(runtime=None,worker=True):
     runtime=runtime or Runtime.from_env()
     store=Store(runtime.root/"metadata.sqlite3")
     manager=Manager(store,runtime)
+    from .research import Research
+    research=Research(store,runtime)
     @asynccontextmanager
     async def lifespan(app):
-        if worker:manager.start()
+        if worker:
+            automation.start()
+            manager.start()
         try:yield
         finally:
-            if worker:manager.close()
+            if worker:
+                pattern_automation.close()
+                automation.close()
+                manager.close()
     app=FastAPI(title="QuantRadar2 research",lifespan=lifespan)
     app.state.store=store;app.state.manager=manager
     @app.exception_handler(KeyError)
@@ -87,9 +140,8 @@ def create_app(runtime=None,worker=True):
     @app.get("/api/v2/runs")
     def runs(limit:int=Query(default=100,ge=1,le=1000),strategy_id:str|None=None):
         if strategy_id:store.strategy(strategy_id)
-        return store.runs(limit,strategy_id)
-    @app.post("/api/v2/runs",status_code=202)
-    def run_create(body:RunInput):
+        return store.runs(limit,strategy_id,summary=True)
+    def prepare_request(body:RunInput):
         revision=store.revision(body.revision_id)
         if not revision['source'].strip():raise ValueError('Write strategy code before running a backtest')
         from .run_config import data_mode
@@ -105,7 +157,99 @@ def create_app(runtime=None,worker=True):
             request['requested_data_mode']=body.data_mode
             request['data_mode_reason']=reason
         request["strategy_name"]=strategy["name"]
-        return store.create_run(body.revision_id,request)
+        from .research_check import assess,require
+        request['data_check']=require(assess(revision['source'],request,plan))
+        return request
+    @app.post("/api/v2/runs",status_code=202)
+    def run_create(body:RunInput):
+        return store.create_run(body.revision_id,prepare_request(body))
+
+    from .autoresearch import AutoResearch
+    def prepare_research_request(config):
+        try:body=RunInput.model_validate(config)
+        except ValidationError as error:raise ValueError('Invalid research run configuration: '+str(error)) from error
+        return prepare_request(body)
+    automation=AutoResearch(research,prepare_research_request,manager)
+    from .pattern_research.service import PatternResearch
+    pattern_automation=PatternResearch(store,runtime,prepare_research_request,manager)
+    app.state.pattern_automation=pattern_automation
+    @app.get('/api/v2/pattern-research')
+    def pattern_sessions():return pattern_automation.sessions()
+    @app.post('/api/v2/pattern-research',status_code=201)
+    def pattern_create(body:PatternSessionInput):return pattern_automation.create(body.config,body.submission_key)
+    @app.get('/api/v2/pattern-research/securities')
+    def pattern_securities(q:str=Query(default='',max_length=60)):return pattern_automation.catalog.search(q)
+    @app.get('/api/v2/pattern-research/{identity}')
+    def pattern_get(identity:str):return pattern_automation.get(identity)
+    @app.get('/api/v2/pattern-research/{identity}/view')
+    def pattern_view(identity:str):return pattern_automation.view(identity)
+    @app.get('/api/v2/pattern-research/{identity}/export')
+    def pattern_export(identity:str):
+        return FileResponse(pattern_automation.export(identity),media_type='application/zip',filename='research-'+identity[:8]+'.zip')
+    @app.post('/api/v2/pattern-research/{identity}/start',status_code=202)
+    def pattern_start(identity:str):return pattern_automation.start(identity)
+    @app.post('/api/v2/pattern-research/{identity}/stop')
+    def pattern_stop(identity:str):return pattern_automation.stop(identity)
+    app.state.research=research;app.state.automation=automation
+
+    @app.get('/api/v2/research/{study_id}/jobs')
+    def research_jobs(study_id:str):return automation.jobs(study_id)
+    @app.post('/api/v2/research/{study_id}/jobs',status_code=202)
+    def research_job(study_id:str,body:ResearchJobInput):return automation.submit(study_id,**body.model_dump())
+    @app.get('/api/v2/research/jobs/{job_id}')
+    def get_research_job(job_id:str):return automation.job(job_id)
+    @app.post('/api/v2/research/jobs/{job_id}/stop')
+    def stop_research_job(job_id:str):return automation.cancel(job_id)
+    @app.get('/api/v2/research/hermes/status')
+    def hermes_status():
+        from .hermes import executable
+        try:return {'available':True,'command':str(executable())}
+        except ValueError as error:return {'available':False,'error':str(error)}
+
+    @app.get('/api/v2/research')
+    def studies():return research.studies()
+    @app.post('/api/v2/research',status_code=201)
+    def create_study(body:StudyInput):
+        if body.run_config.get('refresh_data'):raise ValueError('Research comparisons must reuse prepared data; refresh data before creating a study')
+        # Validate without queuing; retain the exact effective request.
+        try:validated=RunInput.model_validate(dict(body.run_config,revision_id=body.revision_id))
+        except ValidationError as error:raise ValueError('Invalid research run configuration: '+str(error)) from error
+        from .research_check import assess
+        draft=validated.model_dump(mode='json',exclude={'revision_id'})
+        checked=assess(store.revision(body.revision_id)['source'],draft)
+        # Keep an insufficient research question as a draft; only execution is
+        # blocked. This lets Hermes read the exact missing conditions.
+        config=dict(draft,data_check=checked) if checked['status'] in {'pending','blocked'} else prepare_research_request(dict(body.run_config,revision_id=body.revision_id))
+        return research.create_study(body.title,body.question,body.hypothesis,body.revision_id,config)
+    @app.get('/api/v2/research/{study_id}')
+    def study(study_id:str):return research.study(study_id)
+    @app.get('/api/v2/research/{study_id}/data-check')
+    def study_check(study_id:str):
+        from .research_check import assess
+        study=research.study(study_id)
+        return assess(store.revision(study['revision_id'])['source'],study['run_config'])
+    @app.patch('/api/v2/research/{study_id}')
+    def update_study_text(study_id:str,body:StudyTextInput):return research.update_text(study_id,**body.model_dump())
+    @app.post('/api/v2/research/experiments/{experiment_id}/attach')
+    def attach_research_run(experiment_id:str,body:AttachRunInput):return research.attach(experiment_id,body.run_id)
+    @app.post('/api/v2/research/{study_id}/experiments',status_code=201)
+    def create_experiment(study_id:str,body:ExperimentInput):
+        return research.create_experiment(study_id,**body.model_dump())
+    @app.post('/api/v2/research/experiments/{experiment_id}/run',status_code=202)
+    def research_run(experiment_id:str):
+        return research.start(experiment_id,prepare_research_request)
+    @app.get('/api/v2/research/experiments/{experiment_id}/result')
+    def research_result(experiment_id:str):return research.result(experiment_id)
+    @app.post('/api/v2/research/{study_id}/notes')
+    def research_note(study_id:str,body:NoteInput):return research.add_note(study_id,**body.model_dump())
+    @app.get('/api/v2/research/{study_id}/report')
+    def research_report(study_id:str):
+        from fastapi.responses import PlainTextResponse
+        return PlainTextResponse(research.report(study_id),media_type='text/markdown')
+    @app.post('/api/v2/research/{study_id}/export')
+    def research_export(study_id:str):
+        research.export(study_id)
+        return {'report_url':f'/api/v2/research/{study_id}/report'}
     @app.get("/api/v2/runs/{run_id}")
     def run(run_id:str):return store.run(run_id)
     @app.post("/api/v2/runs/{run_id}/stop")
@@ -154,8 +298,39 @@ def create_app(runtime=None,worker=True):
             content=re.sub(r"(<body[^>]*>)",lambda match:match.group(1)+note,content,count=1,flags=re.I)
         return HTMLResponse(content,headers={"Content-Security-Policy":"sandbox allow-scripts; default-src 'self' data: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com"})
 
+    @app.get('/api/v2/data/overview')
+    def data_overview():
+        from .data_overview import overview
+        return overview(runtime)
+
     @app.get("/api/v2/data/capabilities")
     def capabilities():return {"source":"big_qmt","trading":False,"periods":["day","minute"],"historical_limits":"native engine estimate","historical_constituents":"unqualified","financial_point_in_time":"unqualified","tick":"unqualified"}
+    @app.get('/api/v2/data/check')
+    def last_data_check():
+        path=runtime.root/'data-health'/'latest.json'
+        return json.loads(path.read_text(encoding='utf-8')) if path.exists() else {'status':'unchecked'}
+    @app.post('/api/v2/data/check')
+    def check_data(body:DataCheckInput):
+        from .data_health import check
+        return check(runtime,body.securities,str(body.start_date) if body.start_date else None,
+                     str(body.end_date) if body.end_date else None,body.scope)
+    @app.post('/api/v2/data/research-check')
+    def check_research_request(body:RunInput):
+        from .research_check import assess
+        return assess(store.revision(body.revision_id)['source'],body.model_dump(mode='json'))
+    @app.get('/api/v2/data/offline-preview')
+    def offline_preview(security:str=Query(pattern=r'^[0-9]{6}\.(XSHG|XSHE)$'),start:date=Query(),end:date=Query(),frequency:str=Query(default='daily',pattern=r'^(daily|minute)$')):
+        from .qmt_files import read_file,provenance
+        from .data_health import qmt_roots,normalize
+        if end<start or (end-start).days>(366 if frequency=='daily' else 0):raise ValueError('Offline preview is limited to one daily year or one minute day')
+        code,market=normalize(security).split('.')
+        paths=[root/market/('86400' if frequency=='daily' else '60')/(code+'.DAT') for root in qmt_roots()]
+        matches=[(p,read_file(p,'daily' if frequency=='daily' else 'minute')) for p in paths if p.is_file()]
+        if not matches:raise ValueError('No local daily file for '+security)
+        path,rows=max(matches,key=lambda pair:pair[1][-1]['date'] if pair[1] else '')
+        rows=[r for r in rows if str(start)<=r['date']<=str(end)]
+        return {'security':security,'parser':provenance(),'file':str(path),'count':len(rows),'records':rows,
+                'adjustment':'none','suspension':'unverified','usage':'raw preview only; existing backtest pricing unchanged'}
     @app.get("/api/v2/data/health")
     def data_health():
         from dotenv import dotenv_values
