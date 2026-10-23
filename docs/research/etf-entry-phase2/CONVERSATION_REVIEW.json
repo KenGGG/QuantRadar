@@ -1,0 +1,11 @@
+{
+  "researcher": "current Codex conversation; no Hermes call",
+  "user_instruction": "2026-10-23: complete remaining research in this conversation without Hermes",
+  "hypothesis": "Entry thresholds or direction can improve return with controlled drawdown.",
+  "development_feedback": "20-day window retained;1.5x improves mean return but raises drawdown/exposure;down signals and40-80 cooldown look promising in development.",
+  "review_feedback": "Both frozen candidates underperform original in historical review; conditional rolling tests inconsistent. No stable entry improvement established.",
+  "decision": "retain original20/2/60/any for exit research; preserve two failed candidates",
+  "selection_limit": "Conservative rejection uses already observed historical review; no claim of pristine out-of-sample selection. Do not search additional entries to rescue results.",
+  "next_hypothesis": "With original entries fixed, shorter holding or protective/trailing exits may reduce drawdown without more than2pp annual return loss; test families separately.",
+  "formal_qualified": false
+}

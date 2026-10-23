@@ -1,0 +1,512 @@
+[
+  {
+    "family": "window",
+    "parent_config": {
+      "window": 20,
+      "multiple": 2,
+      "cooldown": 60,
+      "direction": "any",
+      "above_ma20": false
+    },
+    "candidates": [
+      {
+        "key": "bbfe0be38c56",
+        "config": {
+          "window": 10,
+          "multiple": 2,
+          "cooldown": 60,
+          "direction": "any",
+          "above_ma20": false
+        },
+        "annual_return": 0.005618622977372272,
+        "drawdown": -0.2500377786430788,
+        "exposure": 0.3612580834803057,
+        "closed_trades": 49,
+        "covered_funds": 7
+      },
+      {
+        "key": "a22e6618a53a",
+        "config": {
+          "window": 20,
+          "multiple": 2,
+          "cooldown": 60,
+          "direction": "any",
+          "above_ma20": false
+        },
+        "annual_return": 0.040870615726436785,
+        "drawdown": -0.2512028465632651,
+        "exposure": 0.38168724279835387,
+        "closed_trades": 54,
+        "covered_funds": 7
+      },
+      {
+        "key": "816a4e019785",
+        "config": {
+          "window": 30,
+          "multiple": 2,
+          "cooldown": 60,
+          "direction": "any",
+          "above_ma20": false
+        },
+        "annual_return": 0.002041623887545014,
+        "drawdown": -0.27691041237319997,
+        "exposure": 0.3708112874779541,
+        "closed_trades": 54,
+        "covered_funds": 7
+      },
+      {
+        "key": "a22e6618a53a",
+        "config": {
+          "window": 20,
+          "multiple": 2,
+          "cooldown": 60,
+          "direction": "any",
+          "above_ma20": false
+        },
+        "annual_return": 0.040870615726436785,
+        "drawdown": -0.2512028465632651,
+        "exposure": 0.38168724279835387,
+        "closed_trades": 54,
+        "covered_funds": 7
+      },
+      {
+        "key": "a22e6618a53a",
+        "config": {
+          "window": 20,
+          "multiple": 2,
+          "cooldown": 60,
+          "direction": "any",
+          "above_ma20": false
+        },
+        "annual_return": 0.040870615726436785,
+        "drawdown": -0.2512028465632651,
+        "exposure": 0.38168724279835387,
+        "closed_trades": 54,
+        "covered_funds": 7
+      }
+    ],
+    "selected_config": {
+      "window": 20,
+      "multiple": 2,
+      "cooldown": 60,
+      "direction": "any",
+      "above_ma20": false
+    },
+    "selection": "provisional development-only numerical ranking, requires stability/model/native review; no success claim",
+    "hypothesis": "A shorter or longer turnover reference can change event quality; retain only development-supported stable changes."
+  },
+  {
+    "family": "multiple",
+    "parent_config": {
+      "window": 20,
+      "multiple": 2,
+      "cooldown": 60,
+      "direction": "any",
+      "above_ma20": false
+    },
+    "candidates": [
+      {
+        "key": "26686f095ec3",
+        "config": {
+          "window": 20,
+          "multiple": 1.5,
+          "cooldown": 60,
+          "direction": "any",
+          "above_ma20": false
+        },
+        "annual_return": 0.08161435694119491,
+        "drawdown": -0.2933883902167639,
+        "exposure": 0.5981775426219871,
+        "closed_trades": 82,
+        "covered_funds": 7
+      },
+      {
+        "key": "a22e6618a53a",
+        "config": {
+          "window": 20,
+          "multiple": 2,
+          "cooldown": 60,
+          "direction": "any",
+          "above_ma20": false
+        },
+        "annual_return": 0.040870615726436785,
+        "drawdown": -0.2512028465632651,
+        "exposure": 0.38168724279835387,
+        "closed_trades": 54,
+        "covered_funds": 7
+      },
+      {
+        "key": "90a4e983a565",
+        "config": {
+          "window": 20,
+          "multiple": 2.5,
+          "cooldown": 60,
+          "direction": "any",
+          "above_ma20": false
+        },
+        "annual_return": -0.006676456605172576,
+        "drawdown": -0.22448454493440792,
+        "exposure": 0.23544973544973544,
+        "closed_trades": 33,
+        "covered_funds": 7
+      },
+      {
+        "key": "bf12bcf055a2",
+        "config": {
+          "window": 20,
+          "multiple": 3,
+          "cooldown": 60,
+          "direction": "any",
+          "above_ma20": false
+        },
+        "annual_return": 0.003543132432416694,
+        "drawdown": -0.1530315372512481,
+        "exposure": 0.130217519106408,
+        "closed_trades": 17,
+        "covered_funds": 4
+      },
+      {
+        "key": "a22e6618a53a",
+        "config": {
+          "window": 20,
+          "multiple": 2,
+          "cooldown": 60,
+          "direction": "any",
+          "above_ma20": false
+        },
+        "annual_return": 0.040870615726436785,
+        "drawdown": -0.2512028465632651,
+        "exposure": 0.38168724279835387,
+        "closed_trades": 54,
+        "covered_funds": 7
+      },
+      {
+        "key": "a22e6618a53a",
+        "config": {
+          "window": 20,
+          "multiple": 2,
+          "cooldown": 60,
+          "direction": "any",
+          "above_ma20": false
+        },
+        "annual_return": 0.040870615726436785,
+        "drawdown": -0.2512028465632651,
+        "exposure": 0.38168724279835387,
+        "closed_trades": 54,
+        "covered_funds": 7
+      }
+    ],
+    "selected_config": {
+      "window": 20,
+      "multiple": 1.5,
+      "cooldown": 60,
+      "direction": "any",
+      "above_ma20": false
+    },
+    "selection": "provisional development-only numerical ranking, requires stability/model/native review; no success claim",
+    "hypothesis": "Stronger turnover may improve quality but reduce opportunity and exposure."
+  },
+  {
+    "family": "direction",
+    "parent_config": {
+      "window": 20,
+      "multiple": 1.5,
+      "cooldown": 60,
+      "direction": "any",
+      "above_ma20": false
+    },
+    "candidates": [
+      {
+        "key": "26686f095ec3",
+        "config": {
+          "window": 20,
+          "multiple": 1.5,
+          "cooldown": 60,
+          "direction": "any",
+          "above_ma20": false
+        },
+        "annual_return": 0.08161435694119491,
+        "drawdown": -0.2933883902167639,
+        "exposure": 0.5981775426219871,
+        "closed_trades": 82,
+        "covered_funds": 7
+      },
+      {
+        "key": "87eecad41c31",
+        "config": {
+          "window": 20,
+          "multiple": 1.5,
+          "cooldown": 60,
+          "direction": "up",
+          "above_ma20": false
+        },
+        "annual_return": 0.07743539126834653,
+        "drawdown": -0.27634475377964896,
+        "exposure": 0.5567313345091123,
+        "closed_trades": 70,
+        "covered_funds": 7
+      },
+      {
+        "key": "269a5529288e",
+        "config": {
+          "window": 20,
+          "multiple": 1.5,
+          "cooldown": 60,
+          "direction": "down",
+          "above_ma20": false
+        },
+        "annual_return": 0.08912536347299195,
+        "drawdown": -0.2604455311384601,
+        "exposure": 0.5054379776601999,
+        "closed_trades": 69,
+        "covered_funds": 7
+      },
+      {
+        "key": "a22e6618a53a",
+        "config": {
+          "window": 20,
+          "multiple": 2,
+          "cooldown": 60,
+          "direction": "any",
+          "above_ma20": false
+        },
+        "annual_return": 0.040870615726436785,
+        "drawdown": -0.2512028465632651,
+        "exposure": 0.38168724279835387,
+        "closed_trades": 54,
+        "covered_funds": 7
+      },
+      {
+        "key": "26686f095ec3",
+        "config": {
+          "window": 20,
+          "multiple": 1.5,
+          "cooldown": 60,
+          "direction": "any",
+          "above_ma20": false
+        },
+        "annual_return": 0.08161435694119491,
+        "drawdown": -0.2933883902167639,
+        "exposure": 0.5981775426219871,
+        "closed_trades": 82,
+        "covered_funds": 7
+      }
+    ],
+    "selected_config": {
+      "window": 20,
+      "multiple": 1.5,
+      "cooldown": 60,
+      "direction": "down",
+      "above_ma20": false
+    },
+    "selection": "provisional development-only numerical ranking, requires stability/model/native review; no success claim",
+    "hypothesis": "Up and down turnover events may represent distinct continuation/reversal mechanisms; no direction assumed superior."
+  },
+  {
+    "family": "above_ma20",
+    "parent_config": {
+      "window": 20,
+      "multiple": 1.5,
+      "cooldown": 60,
+      "direction": "down",
+      "above_ma20": false
+    },
+    "candidates": [
+      {
+        "key": "269a5529288e",
+        "config": {
+          "window": 20,
+          "multiple": 1.5,
+          "cooldown": 60,
+          "direction": "down",
+          "above_ma20": false
+        },
+        "annual_return": 0.08912536347299195,
+        "drawdown": -0.2604455311384601,
+        "exposure": 0.5054379776601999,
+        "closed_trades": 69,
+        "covered_funds": 7
+      },
+      {
+        "key": "5a87a32b4917",
+        "config": {
+          "window": 20,
+          "multiple": 1.5,
+          "cooldown": 60,
+          "direction": "down",
+          "above_ma20": true
+        },
+        "annual_return": 0.05632919595537093,
+        "drawdown": -0.22651889360388133,
+        "exposure": 0.3161375661375661,
+        "closed_trades": 39,
+        "covered_funds": 7
+      },
+      {
+        "key": "a22e6618a53a",
+        "config": {
+          "window": 20,
+          "multiple": 2,
+          "cooldown": 60,
+          "direction": "any",
+          "above_ma20": false
+        },
+        "annual_return": 0.040870615726436785,
+        "drawdown": -0.2512028465632651,
+        "exposure": 0.38168724279835387,
+        "closed_trades": 54,
+        "covered_funds": 7
+      },
+      {
+        "key": "269a5529288e",
+        "config": {
+          "window": 20,
+          "multiple": 1.5,
+          "cooldown": 60,
+          "direction": "down",
+          "above_ma20": false
+        },
+        "annual_return": 0.08912536347299195,
+        "drawdown": -0.2604455311384601,
+        "exposure": 0.5054379776601999,
+        "closed_trades": 69,
+        "covered_funds": 7
+      }
+    ],
+    "selected_config": {
+      "window": 20,
+      "multiple": 1.5,
+      "cooldown": 60,
+      "direction": "down",
+      "above_ma20": false
+    },
+    "selection": "provisional development-only numerical ranking, requires stability/model/native review; no success claim",
+    "hypothesis": "Trend conditioning may reduce weak-regime entries while losing reversal opportunities."
+  },
+  {
+    "family": "cooldown_local",
+    "parent_config": {
+      "window": 20,
+      "multiple": 1.5,
+      "cooldown": 60,
+      "direction": "down",
+      "above_ma20": false
+    },
+    "candidates": [
+      {
+        "key": "5520c6a8f96b",
+        "config": {
+          "window": 20,
+          "multiple": 1.5,
+          "cooldown": 40,
+          "direction": "down",
+          "above_ma20": false
+        },
+        "annual_return": 0.11697434663435298,
+        "drawdown": -0.25682335921142224,
+        "exposure": 0.4807466196355085,
+        "closed_trades": 65,
+        "covered_funds": 7
+      },
+      {
+        "key": "65f6627dd47b",
+        "config": {
+          "window": 20,
+          "multiple": 1.5,
+          "cooldown": 50,
+          "direction": "down",
+          "above_ma20": false
+        },
+        "annual_return": 0.10455089634263813,
+        "drawdown": -0.22980138379105955,
+        "exposure": 0.4905937683715461,
+        "closed_trades": 64,
+        "covered_funds": 7
+      },
+      {
+        "key": "269a5529288e",
+        "config": {
+          "window": 20,
+          "multiple": 1.5,
+          "cooldown": 60,
+          "direction": "down",
+          "above_ma20": false
+        },
+        "annual_return": 0.08912536347299195,
+        "drawdown": -0.2604455311384601,
+        "exposure": 0.5054379776601999,
+        "closed_trades": 69,
+        "covered_funds": 7
+      },
+      {
+        "key": "59cd37e1a960",
+        "config": {
+          "window": 20,
+          "multiple": 1.5,
+          "cooldown": 70,
+          "direction": "down",
+          "above_ma20": false
+        },
+        "annual_return": 0.09687941123272374,
+        "drawdown": -0.23345465112903177,
+        "exposure": 0.45355673133450913,
+        "closed_trades": 65,
+        "covered_funds": 7
+      },
+      {
+        "key": "2561e02bb324",
+        "config": {
+          "window": 20,
+          "multiple": 1.5,
+          "cooldown": 80,
+          "direction": "down",
+          "above_ma20": false
+        },
+        "annual_return": 0.09204304394284306,
+        "drawdown": -0.2257146827138027,
+        "exposure": 0.4372427983539095,
+        "closed_trades": 60,
+        "covered_funds": 7
+      },
+      {
+        "key": "a22e6618a53a",
+        "config": {
+          "window": 20,
+          "multiple": 2,
+          "cooldown": 60,
+          "direction": "any",
+          "above_ma20": false
+        },
+        "annual_return": 0.040870615726436785,
+        "drawdown": -0.2512028465632651,
+        "exposure": 0.38168724279835387,
+        "closed_trades": 54,
+        "covered_funds": 7
+      },
+      {
+        "key": "269a5529288e",
+        "config": {
+          "window": 20,
+          "multiple": 1.5,
+          "cooldown": 60,
+          "direction": "down",
+          "above_ma20": false
+        },
+        "annual_return": 0.08912536347299195,
+        "drawdown": -0.2604455311384601,
+        "exposure": 0.5054379776601999,
+        "closed_trades": 69,
+        "covered_funds": 7
+      }
+    ],
+    "selected_config": {
+      "window": 20,
+      "multiple": 1.5,
+      "cooldown": 40,
+      "direction": "down",
+      "above_ma20": false
+    },
+    "selection": "provisional development-only numerical ranking, requires stability/model/native review; no success claim",
+    "hypothesis": "A broad stable neighborhood is more credible than an isolated maximum."
+  }
+]

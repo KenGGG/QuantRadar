@@ -1,0 +1,12 @@
+{
+  "accepted": true,
+  "local_checks": "passed",
+  "validation_accounts": 126,
+  "native_candidates": 2,
+  "original_baseline_parity": true,
+  "pending": [],
+  "formal_qualified": false,
+  "conditional_rolling_sensitivity": "completed; not nested blind validation",
+  "researcher": "current conversation per explicit user instruction",
+  "scope": "research completeness only; no stable entry improvement"
+}

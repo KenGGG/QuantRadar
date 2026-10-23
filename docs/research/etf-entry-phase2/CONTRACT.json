@@ -1,0 +1,73 @@
+{
+  "stage": 2,
+  "status": "registered_not_run",
+  "baseline": {
+    "window": 20,
+    "multiple": 2,
+    "cooldown": 60,
+    "direction": "any",
+    "above_ma20": false
+  },
+  "exit": {
+    "rule": "hold_60",
+    "stop": 0.08
+  },
+  "sequence": [
+    {
+      "family": "window",
+      "values": [
+        10,
+        20,
+        30
+      ]
+    },
+    {
+      "family": "multiple",
+      "values": [
+        1.5,
+        2,
+        2.5,
+        3
+      ]
+    },
+    {
+      "family": "direction",
+      "values": [
+        "any",
+        "up",
+        "down"
+      ]
+    },
+    {
+      "family": "above_ma20",
+      "values": [
+        false,
+        true
+      ]
+    },
+    {
+      "family": "cooldown_local",
+      "values": [
+        40,
+        50,
+        60,
+        70,
+        80
+      ]
+    }
+  ],
+  "hypotheses": {
+    "window": "A shorter or longer turnover reference can change event quality; retain only development-supported stable changes.",
+    "multiple": "Stronger turnover may improve quality but reduce opportunity and exposure.",
+    "direction": "Up and down turnover events may represent distinct continuation/reversal mechanisms; no direction assumed superior.",
+    "above_ma20": "Trend conditioning may reduce weak-regime entries while losing reversal opportunities.",
+    "cooldown_local": "A broad stable neighborhood is more credible than an isolated maximum."
+  },
+  "protocol": "One factor at a time, original baseline always present, sequential development-only selection; up to2 final candidates for registered combinations",
+  "budget": {
+    "max_configurations": 30,
+    "max_model_feedback_rounds": 3
+  },
+  "historical_review_not_for_selection": true,
+  "formal_qualified": false
+}

@@ -1,0 +1,26 @@
+{
+  "status": "provisional_development_freeze_requires_model_native_review",
+  "return_candidate": {
+    "window": 20,
+    "multiple": 1.5,
+    "cooldown": 40,
+    "direction": "down",
+    "above_ma20": false
+  },
+  "risk_candidate": {
+    "window": 20,
+    "multiple": 1.5,
+    "cooldown": 80,
+    "direction": "down",
+    "above_ma20": false
+  },
+  "baseline": {
+    "window": 20,
+    "multiple": 2,
+    "cooldown": 60,
+    "direction": "any",
+    "above_ma20": false
+  },
+  "used_historical_review": false,
+  "formal_qualified": false
+}

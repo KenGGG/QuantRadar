@@ -33,3 +33,19 @@ def test_reject_unordered_or_duplicate_records():
     for index in [['b','a'],['a','a']]:
         with pytest.raises(ValueError):
             turnover_signals(pd.DataFrame({'amount':[1,2]},index=index))
+
+
+def test_direction_condition_precedes_cooldown_anchor():
+    f=pd.DataFrame({'amount':[1.,2.,4.,8.], 'close':[10.,9.,10.,11.]},index=list('abcd'))
+    up=turnover_signals(f,window=1,cooldown=2,start='a',direction='up')
+    assert [r['signal_date'] for r in up if r['accepted']]==['c']
+    down=turnover_signals(f,window=1,cooldown=2,start='a',direction='down')
+    assert [r['signal_date'] for r in down if r['accepted']]==['b']
+
+
+def test_ma_condition_requires_mature_history_and_is_causal():
+    f=pd.DataFrame({'amount':[2.**i for i in range(22)],'close':range(22)},index=[f'{i:02d}' for i in range(22)])
+    rows=turnover_signals(f,window=1,cooldown=0,start='00',above_ma20=True)
+    assert rows[0]['signal_date']=='19'
+    f.loc['21','close']=-999
+    assert turnover_signals(f,window=1,cooldown=0,start='00',above_ma20=True)==rows[:-1]

@@ -1,0 +1,173 @@
+[
+  {
+    "config_key": "2561e02bb324",
+    "period": "development",
+    "funds_return_improved": 5,
+    "funds_drawdown_improved": 4,
+    "min_annual_return": -0.0322020518159377,
+    "median_annual_return": 0.141875682207109,
+    "worst_fund_drawdown": -0.321456234792982,
+    "exposure_ratio": 1.1455525606469006,
+    "per_fund_return_difference": {
+      "510050.XSHG": -0.016639492704090802,
+      "510300.XSHG": 0.0933404386653051,
+      "510500.XSHG": 0.0010265070156303957,
+      "512100.XSHG": 0.1191467911302617,
+      "588000.XSHG": -0.024153638797572,
+      "159915.XSHE": 0.169730666117103,
+      "159949.XSHE": 0.01575572608820658
+    }
+  },
+  {
+    "config_key": "5520c6a8f96b",
+    "period": "development",
+    "funds_return_improved": 6,
+    "funds_drawdown_improved": 4,
+    "min_annual_return": 0.0022972908043996,
+    "median_annual_return": 0.0607309998484348,
+    "worst_fund_drawdown": -0.3545665382787393,
+    "exposure_ratio": 1.2595302271852138,
+    "per_fund_return_difference": {
+      "510050.XSHG": 0.0458014399368871,
+      "510300.XSHG": 0.0500641311999398,
+      "510500.XSHG": -0.0995701954298891,
+      "512100.XSHG": 0.2075832943453255,
+      "588000.XSHG": 0.0103457038227653,
+      "159915.XSHE": 0.1404551039574455,
+      "159949.XSHE": 0.17804663852293887
+    }
+  },
+  {
+    "config_key": "a22e6618a53a",
+    "period": "development",
+    "funds_return_improved": 0,
+    "funds_drawdown_improved": 0,
+    "min_annual_return": -0.046398192511162,
+    "median_annual_return": 0.0261962508661617,
+    "worst_fund_drawdown": -0.3442734923512256,
+    "exposure_ratio": 1.0,
+    "per_fund_return_difference": {
+      "510050.XSHG": 0.0,
+      "510300.XSHG": 0.0,
+      "510500.XSHG": 0.0,
+      "512100.XSHG": 0.0,
+      "588000.XSHG": 0.0,
+      "159915.XSHE": 0.0,
+      "159949.XSHE": 0.0
+    }
+  },
+  {
+    "config_key": "2561e02bb324",
+    "period": "historical_review",
+    "funds_return_improved": 2,
+    "funds_drawdown_improved": 2,
+    "min_annual_return": -0.0752825661103036,
+    "median_annual_return": -0.0341363910007187,
+    "worst_fund_drawdown": -0.4367418260557725,
+    "exposure_ratio": 0.8501661129568104,
+    "per_fund_return_difference": {
+      "510050.XSHG": 0.0276594513345318,
+      "510300.XSHG": -0.0544162883730854,
+      "510500.XSHG": -0.2869096263284931,
+      "512100.XSHG": -0.2197901329023376,
+      "588000.XSHG": -0.2508131517968677,
+      "159915.XSHE": 0.13004285004904712,
+      "159949.XSHE": -0.2314077979462748
+    }
+  },
+  {
+    "config_key": "5520c6a8f96b",
+    "period": "historical_review",
+    "funds_return_improved": 1,
+    "funds_drawdown_improved": 2,
+    "min_annual_return": -0.0237773835108562,
+    "median_annual_return": 0.0452554060939116,
+    "worst_fund_drawdown": -0.3479691099704478,
+    "exposure_ratio": 1.0385382059800663,
+    "per_fund_return_difference": {
+      "510050.XSHG": -0.0247025753325259,
+      "510300.XSHG": -0.025988691070157402,
+      "510500.XSHG": -0.1663716541242779,
+      "512100.XSHG": -0.158802628744507,
+      "588000.XSHG": -0.1413493576193259,
+      "159915.XSHE": 0.0710936097285661,
+      "159949.XSHE": -0.035609805353528284
+    }
+  },
+  {
+    "config_key": "a22e6618a53a",
+    "period": "historical_review",
+    "funds_return_improved": 0,
+    "funds_drawdown_improved": 0,
+    "min_annual_return": 0.0009251918216697,
+    "median_annual_return": 0.1774750766709998,
+    "worst_fund_drawdown": -0.2665291281269019,
+    "exposure_ratio": 1.0,
+    "per_fund_return_difference": {
+      "510050.XSHG": 0.0,
+      "510300.XSHG": 0.0,
+      "510500.XSHG": 0.0,
+      "512100.XSHG": 0.0,
+      "588000.XSHG": 0.0,
+      "159915.XSHE": 0.0,
+      "159949.XSHE": 0.0
+    }
+  },
+  {
+    "config_key": "2561e02bb324",
+    "period": "full",
+    "funds_return_improved": 3,
+    "funds_drawdown_improved": 3,
+    "min_annual_return": -0.0433949117085218,
+    "median_annual_return": 0.0309243051949008,
+    "worst_fund_drawdown": -0.474325214043775,
+    "exposure_ratio": 0.9805550645218314,
+    "per_fund_return_difference": {
+      "510050.XSHG": 0.004297004583761799,
+      "510300.XSHG": 0.022098478698455,
+      "510500.XSHG": -0.15283027066657628,
+      "512100.XSHG": -0.044440598076324694,
+      "588000.XSHG": -0.1218367045184088,
+      "159915.XSHE": 0.1507153899340274,
+      "159949.XSHE": -0.1084092481818319
+    }
+  },
+  {
+    "config_key": "5520c6a8f96b",
+    "period": "full",
+    "funds_return_improved": 5,
+    "funds_drawdown_improved": 2,
+    "min_annual_return": 0.0063495101801969,
+    "median_annual_return": 0.055520799090398,
+    "worst_fund_drawdown": -0.4313694261613718,
+    "exposure_ratio": 1.1347003712214956,
+    "per_fund_return_difference": {
+      "510050.XSHG": 0.011147677226982,
+      "510300.XSHG": 0.0213057214175447,
+      "510500.XSHG": -0.12823377677107908,
+      "512100.XSHG": 0.029856644784474598,
+      "588000.XSHG": -0.0503577909618427,
+      "159915.XSHE": 0.106979036035336,
+      "159949.XSHE": 0.0720460262383642
+    }
+  },
+  {
+    "config_key": "a22e6618a53a",
+    "period": "full",
+    "funds_return_improved": 0,
+    "funds_drawdown_improved": 0,
+    "min_annual_return": -0.0149562112373478,
+    "median_annual_return": 0.078441792809887,
+    "worst_fund_drawdown": -0.4011549169921548,
+    "exposure_ratio": 1.0,
+    "per_fund_return_difference": {
+      "510050.XSHG": 0.0,
+      "510300.XSHG": 0.0,
+      "510500.XSHG": 0.0,
+      "512100.XSHG": 0.0,
+      "588000.XSHG": 0.0,
+      "159915.XSHE": 0.0,
+      "159949.XSHE": 0.0
+    }
+  }
+]

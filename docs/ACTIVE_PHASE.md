@@ -1,10 +1,20 @@
 # Active milestone: ETF-VOLUME-RESEARCH-3ROUNDS
 
-Updated: 2026-10-23. Status: ACTIVE. User explicitly approved sending minimized development aggregates to the existing configured Hermes model service; feedback invocation resumed.
+Updated: 2026-10-23. Status: ACTIVE.
+Sole active goal: EXIT-RULES-AND-DELIVERY (Goal3). Goal1 accepted/committed917527b; Goal2 accepted with no stable entry improvement, commit pending.
+User explicitly replaces Hermes with researcher reasoning in this conversation for remaining stages; no further Hermes/data egress. Save hypotheses/feedback/decisions locally and identify provenance honestly.
+Plan: docs/ETF_VOLUME_RESEARCH_PLAN.md, amended by this instruction. Stage3 retains original20/2/60/any entries, fixed original costs, and tests holding10/20/40/60, stop6/8/10%, trailing5/8/10%. Preserve all failed entry candidates.
+Remaining: stage3 diagnostics/native/cost/time/cross-ETF evidence, final three-way recommendations or no qualified improvement, all-stage UI and browser verification, local commits. No live trading, push or formal qualification claims.
+
+Historical context follows; this header supersedes earlier status/queue text.
+
+# Active milestone: ETF-VOLUME-RESEARCH-3ROUNDS
+
+Updated: 2026-10-23. Status: BLOCKED. Stage1 approved feedback completed; automatic review requires separate explicit authorization for stage2/3 development aggregates. Stage2 local comparisons/native/cost/stability/conditional rolling evidence completed; real feedback pending.
 Sole active goal: ENTRY-RULES (Goal 2). Goal1 research completeness accepted2026-10-23; formal qualification remains false.
 Plan and acceptance: docs/ETF_VOLUME_RESEARCH_PLAN.md.
 
-User authorizes sequential three-stage research with auditable automatic loops. This supersedes earlier instruction to stop after phase1. Queue: 1) COOLDOWN-MECHANISM; 2) ENTRY-RULES; 3) EXIT-RULES-AND-DELIVERY. Only Goal 1 is active. On each acceptance, update this file, locally commit only owned changes, then activate the next goal without asking. No push, live trading or original-artifact overwrite.
+User authorizes sequential three-stage research with auditable automatic loops. This supersedes earlier instruction to stop after phase1. Queue: 1) COOLDOWN-MECHANISM; 2) ENTRY-RULES; 3) EXIT-RULES-AND-DELIVERY. Only Goal 2 is active. On each acceptance, update this file, locally commit only owned changes, then activate the next goal without asking. No push, live trading or original-artifact overwrite.
 
 Current evidence: raw signals reproduce112 frozen entries;84 diagnostic accounts, six native510500 daily parity checks, temporal/event/attribution artifacts and source audit completed. First-stage report remains NOT accepted: real development-only model feedback completed in session20261023_090849_c8f087 after explicit approval; final acceptance and Goal commit outstanding. Read-only API/UI sources include84 accounts,42 curves,646 trades; browser acceptance and full rolling validation remain pending. Minimized model evidence prepared locally at docs/research/etf-cooldown-phase1/models/phase1-review/MINIMIZED_EVIDENCE.json, sent with explicit user approval on2026-10-23. Six ETF qualification limitations remain explicit. No optimized strategy claim.
 
