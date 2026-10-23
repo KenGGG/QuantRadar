@@ -1,0 +1,57 @@
+{
+  "evidence_checks": "passed",
+  "counts": [
+    84,
+    126,
+    84
+  ],
+  "native_accounts": 9,
+  "formal_qualified": false,
+  "outcome": "No demonstrated stable improvement; retain original and six-percent observation candidate",
+  "limitations": [
+    "retrospective already-viewed histories",
+    "six funds unqualified",
+    "conditional rolling/cross-fund validation, not unseen proof"
+  ],
+  "source_hashes": {
+    "scripts\\v2_etf_cooldown_attribution.py": "89752ec4604988638316b0fb0405cc9f2ff536cec9adbb7e52b3b6ec66bdfed4",
+    "scripts\\v2_etf_cooldown_model.py": "1e229e72872a65a3f8b69a499e299202e482bbd835d32b73bd3acb4c8deb6d17",
+    "scripts\\v2_etf_cooldown_native.py": "def3a4a1e3b5edbaacc890d2174d718087643afc414f28189e468cbf1b3dc3aa",
+    "scripts\\v2_etf_cooldown_native_batch.py": "f2ffb76793cd5bc1bf0e3bb71d2b62e21e72739ea496afb9075e0fdec0dea38c",
+    "scripts\\v2_etf_cooldown_research.py": "5bee49babd0ece7f6aaf5f6b41f5d243f160a9d3da94125cb9b3fb0a1644c8e1",
+    "scripts\\v2_etf_cooldown_temporal.py": "cbd6f4cb7ee475079765ace9236c5a86093298811fa34fb100c604fed29b35da",
+    "scripts\\v2_etf_cooldown_verify.py": "99ae71d456b97db3b3e6e9e74fe0f6707d3e8f1a7a37ef0a79e34669b1f77397",
+    "scripts\\v2_etf_entry_model.py": "f8c5893d21ae557a5dc25c5e1f5a458466c692f80e8f690f86a73206470de7fc",
+    "scripts\\v2_etf_entry_research.py": "bb23ad4d2b32c102e4f77fba0220b6483b711bd4e21e572e92c2119490579156",
+    "scripts\\v2_etf_entry_rolling.py": "cfd1930378f88bb481a29a568fb8ad6fc31fe291ba867337c5ad7a3246330baa",
+    "scripts\\v2_etf_entry_stability.py": "a61a29bc485e66e5c5728b61b92fe7580ddc9a532962cfa8441cfc357476ffa7",
+    "scripts\\v2_etf_entry_validate.py": "ff7da6bb523368b3c226876d9d35d289e923cc35cf29d1d18c7c6e56036616ac",
+    "scripts\\v2_etf_evidence.py": "ca101e488898225f2e97c9c44990913e1b8db4a6fab7be6021ce4216b9d958a3",
+    "scripts\\v2_etf_evidence_report.py": "3b3e448244646b885d1367efe03c8c76e8ac1f58dde4eaaf31920697efc115c5",
+    "scripts\\v2_etf_evidence_ui_check.py": "c8d4e26820150394786159cba9597ab77fcd8a467fdb3187e431eb32a3ffc1a5",
+    "scripts\\v2_etf_exit_demo.py": "9d62cf9f4646b2ed68472283ec5e484a455879fdb1e055baa8164374dc7c61c6",
+    "scripts\\v2_etf_exit_phase3.py": "bbbf45646c3fb37e6eca11ddba0ad39a59920b9bff0cd7d34cce3c5287aad961",
+    "scripts\\v2_etf_exit_phase3_native.py": "5207ca11ae3e3089b55893dcb754aa59eb46d06f920a1356e3f36681cf406a67",
+    "scripts\\v2_etf_exit_phase3_stability.py": "cda600678e9957d668d06ed90f6747b89acbd2e4fba060bcab28e4b2f0063c10",
+    "scripts\\v2_etf_exit_phase3_validate.py": "3004934310b1cc60bc61ad21cf4c2c926f8a69b86bc6582e83dda5844e4ea374",
+    "scripts\\v2_etf_three_round_verify.py": "6749fa5cd4f73b5743fbc558eb160d11998159ce3bc4fd024320fb92c9debd78",
+    "backend\\quantradar2\\etf_entry_research.py": "13c565167ce8cf4be2912ad67df2f94b3c3ae405067b0d7047bcfc21704654d8",
+    "backend\\quantradar2\\etf_exit_research.py": "ea0b9fbc7c3305ff49c83b293aff697797fa73e427893b73ab8ba00fa423ed3c",
+    "backend\\quantradar2\\etf_research_view.py": "38a71478558fc2f4222e282d885b69345f2e050c6a986ee63b69f2769fad5ac4",
+    "frontend\\src\\v2\\EtfVolumeResearch.tsx": "744a8e12c0113e359d7ea3ef27e21dc10db2e670492c7f61175842548fb56927",
+    "backend\\quantradar2\\api.py": "84157f80f7331272f57ddcf9c02fee13f3a831d3f8a0c6ae8595c649b3b32247",
+    "docs\\research\\etf-exit-phase3-close\\ACCEPTANCE.json": "a264aefc21aa63d54bf5aa187b93b2c3a32c1a66040838494e11f2b5a7a1213f",
+    "docs\\research\\etf-exit-phase3-close\\CANDIDATE_FREEZE.json": "a01b37e6988b11e25d36c53410231312b19afb9f54813ea6b5d7a1416acec93f",
+    "docs\\research\\etf-exit-phase3-close\\CONTRACT.json": "84ed7a97f37e46edcd059cd0f896ba289eaa42a760930bccd05b43e7f176bcc6",
+    "docs\\research\\etf-exit-phase3-close\\CROSS_FUND.json": "5c501ebea3ae0c266fa5253985a886ae11e28215135255c26ab411865dc7c337",
+    "docs\\research\\etf-exit-phase3-close\\ROLLING_DEVELOPMENT.json": "d77a0789a9d74e05bfd29f15d36fd32f794a963a38d35cf2e80a0e19ee76c0b6",
+    "docs\\research\\etf-exit-phase3-close\\SOURCE_MANIFEST.json": "268c8968081a204eea0984938799ef4363e851e30a0954f1c4302f797f76296e",
+    "docs\\research\\etf-exit-phase3-close\\UI_ACCEPTANCE.json": "e816b4f30eaed5b86020ff0a573f5b6553286423c4e321684ee6766d2c2f9d62",
+    "docs\\research\\etf-exit-phase3-close\\DEVELOPMENT.csv": "f46fb53b1cb0455c51253393d059a327d14e42107494cc45851fe53d1c13304b",
+    "docs\\research\\etf-exit-phase3-close\\VALIDATION.csv": "7fa126925e95a1297fd93cfd33078e55363690b63fba99c1cffcd45c077654ca",
+    "docs\\research\\etf-exit-phase3-close\\YEARLY.csv": "10337dd144a8309969d0970739889b8b4ee935183c6685eced27662fbf8bb24e"
+  },
+  "remaining": [
+    "final local goal commit"
+  ]
+}

@@ -1,0 +1,50 @@
+[
+  {
+    "train_end": "2020-12-31",
+    "test_start": "2021-01-01",
+    "test_end": "2021-12-31",
+    "outcomes": [
+      {
+        "config": {
+          "family": "protection",
+          "rule": "hold_60",
+          "stop": 0.1
+        },
+        "annual_return": -0.03350259438370308
+      },
+      {
+        "config": {
+          "family": "holding",
+          "rule": "hold_60",
+          "stop": 0.08
+        },
+        "annual_return": -0.026723096801247403
+      }
+    ],
+    "limitation": "Retrospective temporal sensitivity; histories previously viewed; train inventory marked at cutoff, validation restarted cash. No unseen claim."
+  },
+  {
+    "train_end": "2021-12-31",
+    "test_start": "2022-01-01",
+    "test_end": "2022-12-30",
+    "outcomes": [
+      {
+        "config": {
+          "family": "protection",
+          "rule": "hold_60",
+          "stop": 0.1
+        },
+        "annual_return": -0.006884420225623855
+      },
+      {
+        "config": {
+          "family": "holding",
+          "rule": "hold_60",
+          "stop": 0.08
+        },
+        "annual_return": 0.017931887374860542
+      }
+    ],
+    "limitation": "Retrospective temporal sensitivity; histories previously viewed; train inventory marked at cutoff, validation restarted cash. No unseen claim."
+  }
+]

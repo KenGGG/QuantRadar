@@ -1,0 +1,65 @@
+{
+  "status": "registered_before_run",
+  "entries": "original112;prior20/2x/accepted-signal gap>60",
+  "candidates": [
+    {
+      "family": "holding",
+      "rule": "hold_10",
+      "stop": 0.08
+    },
+    {
+      "family": "holding",
+      "rule": "hold_20",
+      "stop": 0.08
+    },
+    {
+      "family": "holding",
+      "rule": "hold_40",
+      "stop": 0.08
+    },
+    {
+      "family": "holding",
+      "rule": "hold_60",
+      "stop": 0.08
+    },
+    {
+      "family": "protection",
+      "rule": "hold_60",
+      "stop": 0.06
+    },
+    {
+      "family": "protection",
+      "rule": "hold_60",
+      "stop": 0.08
+    },
+    {
+      "family": "protection",
+      "rule": "hold_60",
+      "stop": 0.1
+    },
+    {
+      "family": "trailing",
+      "rule": "trailclose_0.05",
+      "stop": 0.08
+    },
+    {
+      "family": "trailing",
+      "rule": "trailclose_0.08",
+      "stop": 0.08
+    },
+    {
+      "family": "trailing",
+      "rule": "trailclose_0.1",
+      "stop": 0.08
+    }
+  ],
+  "reasoner": "current conversation, no Hermes",
+  "hypotheses": {
+    "holding": "Shorter holding may avoid late reversals but lose trend profit.",
+    "protection": "Tighter protection may reduce drawdown but incur gap/whipsaw costs.",
+    "trailing": "Causal trailing may preserve trend and limit giveback; compare against unchanged original baseline."
+  },
+  "execution": "Fixed expiry original close; close-confirmed stop/trailing next executable open; never guarantee threshold price.",
+  "selection": "development only, at least20 closed trades and4 funds with2 each, exposure>=80% original; tolerate at most2pp annual return loss for risk ranking",
+  "formal_qualified": false
+}

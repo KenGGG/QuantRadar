@@ -35,6 +35,7 @@ def run():
                     audit(d,f,e);s.update(symbol=symbol,config_key=key(config),period=period,cost_multiplier=cost);results.append(s)
                     target=OUT/'validation'/key(config)/period/f'cost{cost}'/symbol;target.mkdir(parents=True,exist_ok=True)
                     d.to_csv(target/'daily.csv',index=False);f.to_csv(target/'fills.csv',index=False)
+                    (target/'trades.json').write_text(json.dumps(t,indent=2),encoding='utf-8')
     pd.DataFrame(results).to_csv(OUT/'VALIDATION.csv',index=False)
     print(json.dumps(freeze));print(pd.DataFrame(results).groupby(['config_key','period','cost_multiplier']).annual_return.mean().to_string())
 

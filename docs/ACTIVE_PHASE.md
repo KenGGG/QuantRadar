@@ -1,3 +1,12 @@
+# ETF-VOLUME-RESEARCH-3ROUNDS ? COMPLETE
+
+Updated: 2026-10-23. Current goal: NONE. No queued goals.
+Three research stages accepted. Goal1 commit917527b, Goal2 commita64ed18; final Goal3 commit follows this state update.
+Outcome: no demonstrated stable improvement. Original20/2/60 entry and8% protection retained;60-day/6% protection is an observation candidate shared by the three development rankings, not a universally qualified upgrade. Six ETF qualifications remain false; historical review is retrospective.
+Evidence: docs/research/ETF_THREE_ROUND_REPORT.md and etf-exit-phase3-close/FINAL_AUDIT.json.84/126/84 validation accounts,9 native control/candidate accounts,184 backend tests, production build and real browser detail/export checks passed. Live verified read-only research UI: http://127.0.0.1:5174/;7242 remains older backend. Current-conversation research replaces Hermes per explicit user instruction. No live trade, no push, no overwritten original studies.
+
+Historical context below; this completion header supersedes earlier states.
+
 # Active milestone: ETF-VOLUME-RESEARCH-3ROUNDS
 
 Updated: 2026-10-23. Status: ACTIVE.

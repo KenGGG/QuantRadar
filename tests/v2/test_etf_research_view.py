@@ -1,6 +1,8 @@
 import json
 import pandas as pd
 from quantradar2.etf_research_view import phase1_view
+from quantradar2.etf_research_view import account_view
+import pytest
 
 
 def test_missing_artifacts_never_look_successful(tmp_path):
@@ -24,3 +26,16 @@ def test_actual_unaccepted_accounts_and_curve_are_preserved(tmp_path):
     assert view['trades'][0]['net_profit']==-10
     assert view['trades'][0]['cooldown']==60
     assert view['first_divergences'][0]['first_nav_divergence']=='2020-01-02'
+
+
+def test_account_view_only_resolves_registered_accounts(tmp_path):
+    root=tmp_path/'etf-entry-phase2';root.mkdir()
+    pd.DataFrame([dict(config_key='abc',period='full',cost_multiplier=1,symbol='510500.XSHG')]).to_csv(root/'VALIDATION.csv',index=False)
+    target=root/'validation/abc/full/cost1/510500.XSHG';target.mkdir(parents=True)
+    pd.DataFrame([dict(date='2020-01-02',total_value=500000)]).to_csv(target/'daily.csv',index=False)
+    pd.DataFrame([dict(date='2020-01-02',quantity=100,price=5,fee=5)]).to_csv(target/'fills.csv',index=False)
+    view=account_view(tmp_path/'etf-cooldown-phase1',2,'abc','full',1,'510500.XSHG')
+    assert view['fills'][0]['quantity']==100
+    assert view['daily'][0]['total_value']==500000
+    with pytest.raises(ValueError):
+        account_view(tmp_path/'etf-cooldown-phase1',2,'../abc','full',1,'510500.XSHG')

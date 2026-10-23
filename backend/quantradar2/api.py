@@ -178,6 +178,20 @@ def create_app(runtime=None,worker=True):
         from .etf_research_view import phase1_view
         return phase1_view(ROOT/'docs/research/etf-cooldown-phase1')
 
+    @app.get('/api/v2/etf-volume-research/export')
+    def etf_volume_research_export():
+        from .etf_research_view import phase1_view
+        return JSONResponse(phase1_view(ROOT/'docs/research/etf-cooldown-phase1'),
+            headers={'Content-Disposition':'attachment; filename="etf-volume-research.json"'})
+
+    @app.get('/api/v2/etf-volume-research/account')
+    def etf_volume_account(stage:int, identity:str, period:str, cost:int, symbol:str):
+        from .etf_research_view import account_view
+        try:
+            return account_view(ROOT/'docs/research/etf-cooldown-phase1',stage,identity,period,cost,symbol)
+        except (ValueError,FileNotFoundError):
+            raise HTTPException(404,'Unknown research account')
+
     @app.get('/api/v2/pattern-research')
     def pattern_sessions():return pattern_automation.sessions()
     @app.post('/api/v2/pattern-research',status_code=201)
