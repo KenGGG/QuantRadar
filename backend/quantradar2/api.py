@@ -173,6 +173,11 @@ def create_app(runtime=None,worker=True):
     from .pattern_research.service import PatternResearch
     pattern_automation=PatternResearch(store,runtime,prepare_research_request,manager)
     app.state.pattern_automation=pattern_automation
+    @app.get('/api/v2/etf-volume-research')
+    def etf_volume_research():
+        from .etf_research_view import phase1_view
+        return phase1_view(ROOT/'docs/research/etf-cooldown-phase1')
+
     @app.get('/api/v2/pattern-research')
     def pattern_sessions():return pattern_automation.sessions()
     @app.post('/api/v2/pattern-research',status_code=201)

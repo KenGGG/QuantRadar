@@ -1,3 +1,19 @@
+# Active milestone: ETF-VOLUME-RESEARCH-3ROUNDS
+
+Updated: 2026-10-23. Status: ACTIVE. User explicitly approved sending minimized development aggregates to the existing configured Hermes model service; feedback invocation resumed.
+Sole active goal: ENTRY-RULES (Goal 2). Goal1 research completeness accepted2026-10-23; formal qualification remains false.
+Plan and acceptance: docs/ETF_VOLUME_RESEARCH_PLAN.md.
+
+User authorizes sequential three-stage research with auditable automatic loops. This supersedes earlier instruction to stop after phase1. Queue: 1) COOLDOWN-MECHANISM; 2) ENTRY-RULES; 3) EXIT-RULES-AND-DELIVERY. Only Goal 1 is active. On each acceptance, update this file, locally commit only owned changes, then activate the next goal without asking. No push, live trading or original-artifact overwrite.
+
+Current evidence: raw signals reproduce112 frozen entries;84 diagnostic accounts, six native510500 daily parity checks, temporal/event/attribution artifacts and source audit completed. First-stage report remains NOT accepted: real development-only model feedback completed in session20261023_090849_c8f087 after explicit approval; final acceptance and Goal commit outstanding. Read-only API/UI sources include84 accounts,42 curves,646 trades; browser acceptance and full rolling validation remain pending. Minimized model evidence prepared locally at docs/research/etf-cooldown-phase1/models/phase1-review/MINIMIZED_EVIDENCE.json, sent with explicit user approval on2026-10-23. Six ETF qualification limitations remain explicit. No optimized strategy claim.
+
+Historical context below is superseded by the milestone and active goal above.
+
+# Active Goal: ETF-COOLDOWN-PHASE1
+
+Status: ACTIVE (2026-10-22). Rebuild raw signals; compare 0/20/40/60/80/100 with inherited hold60/8% stop and unchanged costs. Preserve old artifacts. Diagnose event versus account effects, costs and stability; stop after phase1. Six funds remain unqualified; do not invent formal results.
+
 # QuantRadar2 Active Phase
 
 ## Active milestone AUTO-RESEARCH-V2 (2026-10-17)
