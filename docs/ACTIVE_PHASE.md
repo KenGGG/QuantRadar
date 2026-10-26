@@ -1,3 +1,19 @@
+# Active milestone: KRONOS-REAL-REPRODUCTION
+
+Updated: 2026-10-26. Status: ACTIVE.
+Sole active goal: KRONOS-LOCAL-INSTALL-AND-REPRODUCE. Remaining acceptance: qualified historical constituent/adjustment panel and actual full tokenizer/predictor training plus evaluation. Current installation, original PDF, real baseline and rolling-unfinetuned experiments, independent audits and result UI are delivered; full milestone is not marked complete. Obtain report, freeze its experimental protocol, install highest publicly available Kronos locally with CUDA when supported, execute actual predictions and causal timing backtests, expose genuine artifacts in the reproduction column. Preserve existing work. Acceptance requires source/weight/data provenance, executable CLI, numerical/causality tests, actual predictions/accounts, API/UI/export and build/browser validation. No live orders or push. Model installation and local compute authorized by user. No queued goals.
+
+Historical context follows.
+
+# Active milestone: KRONOS-REPRODUCTION-COLUMN
+
+Updated: 2026-10-26. Status: COMPLETE. Current goal: NONE. No queued goals.
+Completed goal: KRONOS-COLUMN. Add a dedicated report reproduction column seeded with the supplied Kronos A-share timing report, source links, methodology, evidence requirements and honest pending state. Acceptance: navigation, responsive rendering, export and production build. No model/account results are implied by the column. No queued goals.
+
+Acceptance: TypeScript and production build passed; real Edge desktop1440/mobile390 navigation, search, tabs, pending-state and JSON export checks passed with empty metadata API fixtures, no API mutations. Preview http://127.0.0.1:5176/v2.html. Evidence var/kronos/browser.json and screenshots. Original PDF retrieval failed; no local model, training or backtest execution claimed. Existing CURRENT_STATE.md user changes preserved.
+
+Historical context below is superseded by this header.
+
 # ETF-VOLUME-RESEARCH-3ROUNDS - COMPLETE
 
 Updated: 2026-10-23. Current goal: NONE. No queued goals.

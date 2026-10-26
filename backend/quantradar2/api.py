@@ -108,7 +108,7 @@ def create_app(runtime=None,worker=True):
         if origin:
             from urllib.parse import urlparse
             url=urlparse(origin)
-            if url.hostname not in {"127.0.0.1","localhost"} or url.port not in {7242,5174}:
+            if url.hostname not in {"127.0.0.1","localhost"} or url.port not in {7242,5174,request.url.port}:
                 return JSONResponse(status_code=403,content={"detail":"Local research origin required"})
         response=await call_next(request)
         response.headers["X-Content-Type-Options"]="nosniff"
@@ -173,6 +173,44 @@ def create_app(runtime=None,worker=True):
     from .pattern_research.service import PatternResearch
     pattern_automation=PatternResearch(store,runtime,prepare_research_request,manager)
     app.state.pattern_automation=pattern_automation
+    @app.get('/api/v2/report-reproduction/kronos')
+    def kronos_reproduction():
+        from .kronos_research import research_view
+        directory=ROOT/'var/kronos/reproduction'
+        result=research_view(directory)
+        for filename,key in [('independent-audit.json','audit'),('hardware-benchmark.json','hardware_benchmark'),
+                             ('offline-inspection.json','offline_inspection'),('qmt-membership-audit.json','qmt_membership')]:
+            evidence=directory/filename
+            if evidence.exists():result[key]=json.loads(evidence.read_text(encoding='utf-8'))
+        return result
+
+    @app.get('/api/v2/report-reproduction/kronos/source')
+    def kronos_source():
+        path=ROOT/'var/kronos/source.pdf'
+        if not path.is_file():raise HTTPException(404,'Source report unavailable')
+        return FileResponse(path,media_type='application/pdf',filename='kronos-a-share-timing.pdf')
+
+    @app.get('/api/v2/report-reproduction/kronos/export')
+    def kronos_export():
+        import io
+        import zipfile
+        from fastapi.responses import Response
+        directory=ROOT/'var/kronos/reproduction'
+        if not (directory/'result.json').is_file():
+            raise HTTPException(404,'No completed Kronos results')
+        buffer=io.BytesIO()
+        with zipfile.ZipFile(buffer,'w',compression=zipfile.ZIP_DEFLATED) as archive:
+            for path in sorted(directory.rglob('*')):
+                if path.is_file() and path.suffix in {'.csv','.json','.md'} and not path.is_symlink():
+                    archive.write(path,path.relative_to(directory).as_posix())
+            archive.write(ROOT/'scripts/v2_kronos_reproduce.py','code/v2_kronos_reproduce.py')
+            archive.write(ROOT/'backend/quantradar2/kronos_research.py','code/kronos_research.py')
+            for name in ['v2_kronos_install.py','v2_kronos_finetune.py','v2_kronos_audit.py']:
+                path=ROOT/'scripts'/name
+                if path.exists():archive.write(path,'code/'+name)
+        return Response(buffer.getvalue(),media_type='application/zip',
+            headers={'Content-Disposition':'attachment; filename="kronos-reproduction.zip"'})
+
     @app.get('/api/v2/etf-volume-research')
     def etf_volume_research():
         from .etf_research_view import phase1_view

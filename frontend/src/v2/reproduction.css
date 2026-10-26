@@ -1,0 +1,8 @@
+.reproduction-column{max-width:1240px;margin:0 auto;padding:12px 0 32px;overflow-wrap:anywhere}
+.reproduction-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:20px}
+.reproduction-heading h2{margin:6px 0!important}
+.reproduction-heading p{color:#64748b;margin:0}
+.reproduction-column .ant-card{border-top:3px solid #2563eb}
+.reproduction-column .ant-tabs{margin-top:20px}
+.reproduction-column li{margin-bottom:8px}
+@media(max-width:640px){.reproduction-heading{align-items:flex-start;flex-direction:column}.reproduction-column .ant-card-body{padding:16px}.reproduction-column h3{font-size:20px}}
