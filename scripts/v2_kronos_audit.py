@@ -25,9 +25,11 @@ def main():
             block=data[(data.horizon==5)&data.signal_date.str.startswith(prior)&(data.target_date<selection['cutoff'])]
             assert len(block)==candidate['observations']
             actual=block.target_date.map(bars.close)
-            assert abs(spearmanr(block.predicted_close,actual).statistic-candidate['score'])<1e-12
+            computed=spearmanr(block.predicted_close,actual).statistic
+            if candidate['score'] is None:assert not np.isfinite(computed)
+            else:assert abs(computed-candidate['score'])<1e-12
             checked+=1
-        best=sorted(selection['grid'],key=lambda row:(-row['score'],row['key']))[0]
+        best=sorted([r for r in selection['grid'] if r['score'] is not None],key=lambda row:(-row['score'],row['key']))[0]
         assert selection['winner']==best
         assert selection['validation_max_target']<selection['cutoff']
         chosen=pd.read_csv(OUT/'predictions'/('rolling-'+selection['month']+'.csv'))
@@ -35,7 +37,7 @@ def main():
             assert np.allclose(chosen[field],best['config'][field])
     ledgers=0
     for variant in result['variants']:
-        name='base' if variant['id']=='base' else 'rolling-base'
+        name=variant['id']
         forecasts=pd.read_csv(OUT/'predictions'/(name+'.csv'))
         assert not forecasts.duplicated(['signal_date','horizon']).any()
         assert len(forecasts)==184*5

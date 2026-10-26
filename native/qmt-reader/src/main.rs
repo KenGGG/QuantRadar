@@ -12,6 +12,29 @@ fn parse(request: &Value) -> Result<Value, Box<dyn std::error::Error>> {
                          "daily_metadata_sentinel":"0x7ffffffffffffffe"}));
     }
     let path = Path::new(request["path"].as_str().ok_or("Missing path")?);
+    if operation == "dividend_snapshot" {
+        // LevelDB can acquire locks/write recovery files. Only permit a copy
+        // inside this task's workspace, never the running QMT directory.
+        let allowed = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../var/kronos/dividend-snapshots").canonicalize()?;
+        let resolved = path.canonicalize()?;
+        if !resolved.starts_with(&allowed) {return Err("Dividend DB requires an isolated workspace snapshot".into());}
+        let mut db = qmt_parser::dividend::DividendDb::new(&resolved)?;
+        let symbols = request["symbols"].as_array().ok_or("Missing symbols")?;
+        let mut output = Vec::new();
+        for value in symbols {
+            let symbol = value.as_str().ok_or("Invalid symbol")?;
+            let (code, market) = symbol.split_once('.').ok_or("Invalid symbol")?;
+            if code.len() != 6 || !code.chars().all(|c|c.is_ascii_digit()) || !["SH","SZ","BJ"].contains(&market) {return Err("Invalid symbol".into());}
+            let records = db.query(market, code)?;
+            output.push(json!({"symbol":symbol,"events":records.iter().map(|r| json!({
+                "date":r.ex_dividend_date.to_string(),"record_date":r.record_date.map(|d|d.to_string()),
+                "interest":r.interest,"stock_bonus":r.stock_bonus,"stock_gift":r.stock_gift,
+                "allot_num":r.allot_num,"allot_price":r.allot_price,"gugai":r.gugai,
+                "unknown64_raw":r.unknown64_raw,"adjust_factor":r.adjust_factor,"timestamp_raw":r.timestamp_raw
+            })).collect::<Vec<_>>()}));
+        }
+        return Ok(json!({"source":"qmt-parser isolated dividend snapshot","qmt_parser_revision":REV,"operation":operation,"rows":output}));
+    }
     let size = fs::metadata(path)?.len();
     let rows: Vec<Value> = match operation {
         "daily" => {

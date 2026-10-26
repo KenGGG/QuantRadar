@@ -27,7 +27,8 @@ def main():
         expect(page.get_by_role('heading',name='本地预测与回测',exact=True)).to_be_visible()
         if result.get('parser_repair',{}).get('passed'):
             expect(page.get_by_text('002605解析问题已修复，原始文件未被手工改写',exact=True)).to_be_visible()
-            expect(page.get_by_text('尚未复现研报33.9%收益与9%年化超额',exact=True)).to_be_visible()
+            if not result.get('training',{}).get('config'):
+                expect(page.get_by_text('尚未复现研报33.9%收益与9%年化超额',exact=True)).to_be_visible()
             assert result['offline_inspection']['readable']==1000
         expect(page.get_by_text(f'{expected*100:.2f}%',exact=True).first).to_be_visible()
         expect(page.get_by_role('img',name='Kronos真实回测净值')).to_be_visible()
@@ -45,6 +46,10 @@ def main():
             assert not any(name.endswith(('.env','.safetensors','.pdf')) for name in archive.namelist())
             bars=archive.read('bars.csv')
             assert hashlib.sha256(bars).hexdigest()==result['data']['bars_sha256']
+            if result.get('full_pipeline_executed'):
+                assert result['trained_audit']['passed']
+                assert 'finetuned/predictions/finetuned-rolling.csv' in archive.namelist()
+                assert 'training/finetune-v2/predictor-selection.json' in archive.namelist()
         page.get_by_role('tab',name='净值与逐日账户',exact=True).click()
         if len(result['variants'])>1:
             page.get_by_text(result['variants'][0]['label'],exact=True).click()

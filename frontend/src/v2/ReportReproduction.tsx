@@ -43,7 +43,7 @@ export default function ReportReproduction(){
           <Descriptions bordered column={1} size="small" items={[
             {key:'target',label:'研究对象',children:'中证1000 · 日频 · 未来5个交易日预测'},
             {key:'model',label:'模型机制',children:'Kronos 将 K 线编码为离散 token，再由自回归模型预测后续序列。开源项目提供预训练推理与微调示例。'},
-            {key:'compare',label:'对照设计',children:'原始预训练 → 微调 → 滚动微调/推理调整；同一数据与交易成本口径。基础版与未微调滚动搜参使用实际输出；成分股微调的数据缺口单独披露。'},
+            {key:'compare',label:'对照设计',children:'原始预训练 → 成分股全参数微调 → 月度验证选参；测试指数快照与交易成本一致。下方展示真实训练进度、选模证据及已完成的预测账户。'},
             {key:'provenance',label:'来源核对',children:<span>已下载并核对原始22页PDF；<a href="https://www.scribd.com/document/958498186/3-大模型系列-5-大语言时序模型Kronos的A股择时应用" target="_blank" rel="noopener noreferrer">同名研报公开文本</a>仅作为备用阅读入口。</span>},
           ]}/>
           <Typography.Title level={4}>待核对参数</Typography.Title><ul>{protocol.unresolved.map(item=><li key={item}>{item}</li>)}</ul>

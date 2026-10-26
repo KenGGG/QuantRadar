@@ -183,7 +183,8 @@ def create_app(runtime=None,worker=True):
                              ('002605-parser-repair.json','parser_repair'),('replication-status.json','replication_status')]:
             evidence=directory/filename
             if evidence.exists():result[key]=json.loads(evidence.read_text(encoding='utf-8'))
-        return result
+        from .kronos_training_view import extend_result
+        return extend_result(result,ROOT/'var/kronos')
 
     @app.get('/api/v2/report-reproduction/kronos/source')
     def kronos_source():
@@ -206,9 +207,19 @@ def create_app(runtime=None,worker=True):
                     archive.write(path,path.relative_to(directory).as_posix())
             archive.write(ROOT/'scripts/v2_kronos_reproduce.py','code/v2_kronos_reproduce.py')
             archive.write(ROOT/'backend/quantradar2/kronos_research.py','code/kronos_research.py')
-            for name in ['v2_kronos_install.py','v2_kronos_finetune.py','v2_kronos_audit.py']:
+            for name in ['v2_kronos_install.py','v2_kronos_finetune.py','v2_kronos_audit.py','v2_kronos_snapshot_qmt.py','v2_kronos_prepare_panel.py','v2_kronos_audit_panel.py','v2_kronos_train_full.py','v2_kronos_evaluate_finetuned.py','v2_kronos_audit_finetuned.py']:
                 path=ROOT/'scripts'/name
                 if path.exists():archive.write(path,'code/'+name)
+            for name in ['kronos_panel.py','kronos_training_view.py']:
+                path=ROOT/'backend/quantradar2'/name
+                if path.is_file():archive.write(path,'code/'+name)
+            for folder in ['finetune-v2','panel/qualified-v1','dividend-snapshots']:
+                source=ROOT/'var/kronos'/folder
+                for name in (['manifest.json','membership.csv','coverage.json','audit.json','invalid-ohlc.json','membership-count-audit.json','implementation-identity.json','adjustment-implementation.py'] if folder=='panel/qualified-v1' else
+                             ['manifest.json','adjustment-parity.json'] if folder=='dividend-snapshots' else
+                             ['config.json','progress.json','evidence.json','sampling-check.json','tokenizer-selection.json','predictor-selection.json','tokenizer-complete.json','predictor-complete.json']):
+                    path=source/name
+                    if path.is_file():archive.write(path,'training/'+folder+'/'+name)
         return Response(buffer.getvalue(),media_type='application/zip',
             headers={'Content-Disposition':'attachment; filename="kronos-reproduction.zip"'})
 
