@@ -21,7 +21,7 @@ def main():
         assert result['variants'] and result['full_reproduction'] is False
         if result.get('full_pipeline_executed'):
             assert result['variants'][0]['id']=='finetuned-rolling'
-            assert {v['id'] for v in result['variants']}=={'finetuned-fixed','finetuned-rolling','base','rolling-base'}
+            assert {v['id'] for v in result['variants']}>={'finetuned-fixed','finetuned-rolling','base','rolling-base'}
             assert len(result['training']['evidence']['epochs'])==20
         source=page.request.get(args.url+'/api/v2/report-reproduction/kronos/source')
         assert source.status==200 and hashlib.sha256(source.body()).hexdigest()==result['protocol']['report_sha256']
@@ -50,6 +50,11 @@ def main():
             assert 'predictions/base.csv' in archive.namelist()
             assert 'accounts/base/cost0/daily.csv' in archive.namelist()
             assert not any(name.endswith(('.env','.safetensors','.pdf')) for name in archive.namelist())
+            assert not any('/cache/' in name for name in archive.namelist())
+            if result.get('revision')=='canonical-v3':
+                assert 'legacy/finetuned/predictions/finetuned-rolling.csv' in archive.namelist()
+                assert 'repair/independent-audit.json' in archive.namelist() and 'REPAIR.md' in archive.namelist()
+                assert 'stability/seed-20251015/predictions/finetuned-rolling.csv' in archive.namelist()
             bars=archive.read('bars.csv')
             assert hashlib.sha256(bars).hexdigest()==result['data']['bars_sha256']
             if result.get('full_pipeline_executed'):

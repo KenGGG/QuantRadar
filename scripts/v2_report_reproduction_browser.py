@@ -13,9 +13,10 @@ def main():
         response=page.request.get(args.url+'/api/v2/report-reproduction');assert response.status==200
         records=response.json()['items'];item=next(r for r in records if r['id']=='kronos-a-share-timing')
         detail=page.request.get(args.url+'/api/v2/report-reproduction/reports/'+item['id']).json()
-        assert len(detail['steps'])==10 and detail['status']=='result_differs'
-        assert detail['audit_passed'] and detail['actual_return']<0 and detail['reported_return']==.339
-        assert all(not s['cause_confirmed'] for s in detail['steps'])
+        assert len(detail['steps'])==11 and detail['status'] in {'result_differs','repair_in_progress'}
+        assert detail['audit_passed'] and isinstance(detail['actual_return'],(int,float)) and detail['reported_return']==.339
+        assert all(not s.get('return_cause_confirmed',False) for s in detail['steps'])
+        assert next(s for s in detail['steps'] if s['id']=='randomness')['cause_confirmed']
         page.goto(args.url,wait_until='domcontentloaded');page.get_by_role('menuitem',name='研报复现',exact=True).click()
         expect(page.get_by_role('heading',name='本地预测与回测',exact=True)).to_have_count(0)
         card=page.locator('.report-list-card').filter(has_text=item['title']);expect(card).to_be_visible()
@@ -46,7 +47,7 @@ def main():
         page.screenshot(path=str(OUT/'mobile-comparison.png'))
         page.get_by_role('button',name='返回研报列表',exact=True).click();expect(page.locator('.report-list-card')).to_be_visible();assert page.evaluate('document.documentElement.scrollWidth<=window.innerWidth')
         assert not errors,errors
-        (OUT/'result.json').write_text(json.dumps(dict(passed=True,url=args.url,real_api=True,no_fixtures=True,no_mutations=True,reports=len(records),steps=10,monthly_candidates=432,list_before_detail=True,desktop_left_right=True,mobile_stacked=True,search=True,history_and_deep_link=True,uncertainty_separated_from_audit=True,page_errors=errors),indent=2),encoding='utf-8')
+        (OUT/'result.json').write_text(json.dumps(dict(passed=True,url=args.url,real_api=True,no_fixtures=True,no_mutations=True,reports=len(records),steps=11,monthly_candidates=432,list_before_detail=True,desktop_left_right=True,mobile_stacked=True,search=True,history_and_deep_link=True,uncertainty_separated_from_audit=True,page_errors=errors),indent=2),encoding='utf-8')
         browser.close();print('Real report catalog, comparison, history, monthly candidates and mobile acceptance passed.')
 
 

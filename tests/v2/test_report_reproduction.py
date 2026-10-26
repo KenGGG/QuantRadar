@@ -19,7 +19,7 @@ def test_multiple_reports_remain_pending_without_artifacts(tmp_path):
     rows=catalog(tmp_path)['items']
     assert len(rows)==2 and all(r['status']=='not_run' and r['actual_return'] is None for r in rows)
     report=detail(tmp_path,'kronos-a-share-timing')
-    assert len(report['steps'])==10
+    assert len(report['steps'])==11
     assert all(s['status']=='pending' and not s['verified'] for s in report['steps'])
     assert detail(tmp_path,'second-report')['steps'][0]['local']==['尚未执行，暂无本地证据。']
 
@@ -69,5 +69,5 @@ def test_catalog_detail_api_and_unknown_report(tmp_path,monkeypatch):
     with TestClient(api.create_app(Runtime(tmp_path/'runtime',tmp_path/'none.env'),worker=False)) as client:
         assert len(client.get('/api/v2/report-reproduction').json()['items'])==2
         report=client.get('/api/v2/report-reproduction/reports/kronos-a-share-timing')
-        assert report.status_code==200 and len(report.json()['steps'])==10
+        assert report.status_code==200 and len(report.json()['steps'])==11
         assert client.get('/api/v2/report-reproduction/reports/not-registered').status_code==404

@@ -29,10 +29,12 @@ def extend_result(result,base):
         result['trained_audit']=document(base/'reproduction/finetuned/independent-audit.json')
         result['finetune']=trained.get('finetune')
         result['protocol']=trained.get('protocol',result.get('protocol'))
+    from .kronos_revision import apply_revision
+    result=apply_revision(result,base)
     if training['config']:
         result['baseline_replication_status']=result.get('replication_status')
         result['replication_status']=dict(full_pipeline_executed=result['full_pipeline_executed'],
             reported_return=.339,reported_annual_excess=.09,
-            reason='完整微调、验证选模和滚动回测已执行；原文收益数值未复现。' if result['full_pipeline_executed'] else '历史面板已准备，正式微调与评估进行中。',
+            reason='随机身份缺陷已确认，旧结果保留；修正重跑中。' if result.get('status')=='repair_in_progress' else '完整流程已执行；请按主协议结果核对原文，不以其他配置替代。' if result.get('revision')=='canonical-v3' else '完整微调、验证选模和滚动回测已执行；原文收益数值未复现。' if result['full_pipeline_executed'] else '历史面板已准备，正式微调与评估进行中。',
             comparison_caution='固定参数微调版与月度选参版分开报告；保留数据口径和未披露参数假设，不按测试收益重选模型。')
     return result

@@ -1,3 +1,13 @@
+# Active milestone: KRONOS-CANONICAL-INFERENCE-REPAIR
+
+Updated: 2026-10-27. Status: COMPLETE. Current goal: NONE. No queued goals.
+Completed goal: FIX-PREDICTION-IDENTITY-AND-RERUN. Confirmed legacy task/batch RNG defect:121 matched trained dates,0 equal seeds,12 signal flips; original control14 flips. Canonical per-sample identity/cache excludes task,batch,order,resume andfuture prices. Existing weights/tokenizer checkpoints10/2,training andold artifacts unchanged. All6 frozen runs completed (trained seeds20251011..20251015,original primary20251011). Primary trained fixed30/60/90/250/400 and250-window monthlyT/p diagnostics,naivebaseline,candidate return/bias/trigger andnext-month outcome evidence included; primary priceSpearman/48-grid/0.5% unchanged,neverchoosebest2025seed.
+Accepted evidence:2736 candidate scores,34 cost accounts,85 horizon metrics,3128 sample identities and92 pinned upstream files independently audited;726 same-date/config cross-entry pairs allsame seeds,zero numerical differences/zero flips. Original/trained184-date fresh GPU segmentation/reorder/entry/resume and8 future-price perturbations each pass exactly. Actual interrupted-process/cache resume andCUDA failure/recovery recorded; no failed seed omitted.211 backend tests,production build,13 focused delivery tests and3 real7242 desktop/mobile/numerical/PDF/ZIP/archive/5seed browser suites pass. Formal7242 deployment identity/idle checked;13 visible variants(9 revised/diagnostic+4 old archives),11 report/local comparison steps,seed stability anddownloads verified. No retraining,orders orpush. User-staged CURRENT_STATE andlogs preserved.
+Outcome: primary trained rolling31.3895%(5bp29.3687%),fixed25015.1711%(5bp12.6650%),index27.1454%;5-seed rolling range9.50%..42.63%,median21.34%,sampleSTD12.81%. Original revised fixed11.83%,rolling30.50%. Report33.9%/9% notexactlyreproduced; newprotocolchangesfullRNGstream,notattributableonlytoold12flips.2025alreadyexamined,alladditionaltestsareposthocengineering/diagnostic,notnewuntouchedvalidation. Methodology/data/author-version limitations remain explicit.
+Evidence: docs/KRONOS_CANONICAL_REPAIR.md;docs/KRONOS_CANONICAL_REPAIR.json;docs/KRONOS_REPRODUCTION.md;var/kronos/reproduction-v3;var/kronos/repair-browser/result.json;var/kronos/browser-acceptance/result.json;var/report-reproduction/browser/result.json. URL http://127.0.0.1:7242/?section=reproduction .
+
+Historical context follows.
+
 # Active milestone: REPORT-REPRODUCTION-WORKBENCH
 
 Updated: 2026-10-26. Status: COMPLETE. Current goal: NONE. No queued goals.

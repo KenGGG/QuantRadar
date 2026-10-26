@@ -214,15 +214,22 @@ def create_app(runtime=None,worker=True):
         with zipfile.ZipFile(buffer,'w',compression=zipfile.ZIP_DEFLATED) as archive:
             report=ROOT/'docs/KRONOS_REPRODUCTION.md'
             if report.is_file():archive.write(report,'REPORT.md')
-            for path in sorted(directory.rglob('*')):
-                if path.is_file() and path.suffix in {'.csv','.json','.md'} and not path.is_symlink():
-                    archive.write(path,path.relative_to(directory).as_posix())
+            correction=ROOT/'docs/KRONOS_CANONICAL_REPAIR.md'
+            if correction.is_file():archive.write(correction,'REPAIR.md')
+            from .kronos_revision import evidence_files,export_groups
+            for folder,prefix in export_groups(ROOT/'var/kronos'):
+                for path in evidence_files(folder):
+                    archive.write(path,('/'.join([prefix,path.relative_to(folder).as_posix()])).lstrip('/'))
+            repair=ROOT/'var/kronos/reproduction-v3'
+            if repair.is_dir():
+                for path in repair.iterdir():
+                    if path.is_file() and path.suffix in {'.json','.csv','.md'}:archive.write(path,'repair/'+path.name)
             archive.write(ROOT/'scripts/v2_kronos_reproduce.py','code/v2_kronos_reproduce.py')
             archive.write(ROOT/'backend/quantradar2/kronos_research.py','code/kronos_research.py')
-            for name in ['v2_kronos_install.py','v2_kronos_finetune.py','v2_kronos_audit.py','v2_kronos_snapshot_qmt.py','v2_kronos_prepare_panel.py','v2_kronos_audit_panel.py','v2_kronos_verify_adjustment.py','v2_kronos_train_full.py','v2_kronos_evaluate_finetuned.py','v2_kronos_audit_finetuned.py']:
+            for name in ['v2_kronos_install.py','v2_kronos_finetune.py','v2_kronos_audit.py','v2_kronos_snapshot_qmt.py','v2_kronos_prepare_panel.py','v2_kronos_audit_panel.py','v2_kronos_verify_adjustment.py','v2_kronos_train_full.py','v2_kronos_evaluate_finetuned.py','v2_kronos_audit_finetuned.py','v2_kronos_reproduce_v3.py','v2_kronos_audit_v3.py','v2_kronos_parallel_seed.py','v2_kronos_complete_v3.py']:
                 path=ROOT/'scripts'/name
                 if path.exists():archive.write(path,'code/'+name)
-            for name in ['kronos_panel.py','kronos_training_view.py']:
+            for name in ['kronos_panel.py','kronos_training_view.py','kronos_canonical.py','kronos_revision.py']:
                 path=ROOT/'backend/quantradar2'/name
                 if path.is_file():archive.write(path,'code/'+name)
             for folder in ['finetune-v2','panel/qualified-v1','dividend-snapshots']:
