@@ -12,7 +12,7 @@ export default function KronosTraining({value}:{value?:Training}){
     <p>以各分割期末为固定前复权锚点，使用本地分红、送转及配股事实重建。异常OHLC和零量记录切断训练窗口，不把删掉记录的两侧拼接。</p>
     {panel.coverage.errors.length>0&&<p>明确排除：{panel.coverage.errors.map(e=>e.symbol).join('、')}，权益事实无法通过校验。排除详情可在ZIP查看。</p>}
     <p>股票池采用“训练截止前曾入选成员的历史并集 / 验证期成员并集”。原文未披露成分池快照；该选择作为复现假设公开，不能等同原始Wind数据。训练可用窗口 {config.train_windows.toLocaleString()}，验证 {config.validation_windows.toLocaleString()}。</p></>}
-    {value.adjustment_parity?.passed&&<p><Tag color="green">复权对照通过</Tag>{value.adjustment_parity.checks.map(c=>`${c.symbol}（${c.rows}条）`).join('、')}，OHLC与股数成交量均与QMT原生结果一致。</p>}
+    {value.adjustment_parity?.passed&&<p><Tag color="green">复权对照通过</Tag>{value.adjustment_parity.checks.map(c=>`${c.symbol}（${c.rows}条）`).join('、')}，OHLC与股数成交量均与QMT网关查询一致。原始权益字段及dr系数另行核对；价量对照共用BulletTrade复权实现，属于来源一致性核验。</p>}
     <Descriptions bordered size="small" column={2} items={['tokenizer','predictor'].map(component=>{const selected=value[(component+'-selection') as 'tokenizer-selection'|'predictor-selection'];return {key:component,label:component+' 验证选模',children:selected?`第${selected.epoch}轮 · 损失 ${selected.validation_loss.toFixed(6)}`:'训练中，尚无最佳权重'};})}/>
     <Table<Epoch> rowKey={r=>r.component+r.epoch} size="small" pagination={{pageSize:10}} dataSource={value.evidence?.epochs??[]} columns={[{title:'模型',dataIndex:'component'},{title:'轮次',dataIndex:'epoch'},{title:'训练损失',dataIndex:'train_loss',render:(v:number|null)=>v?.toFixed(6)??'—'},{title:'验证损失',dataIndex:'validation_loss',render:(v:number)=>v.toFixed(6)},{title:'用时（秒）',dataIndex:'seconds',render:(v:number)=>v.toFixed(1)}]}/>
   </section>;

@@ -14,13 +14,14 @@ def extend_result(result,base):
     training['adjustment_parity']=document(base/'dividend-snapshots/adjustment-parity.json')
     training['panel_audit']=document(base/'panel/qualified-v1/audit.json')
     result['training']=training
+    result['evaluation_progress']=document(base/'reproduction/finetuned/progress.json')
     result['full_pipeline_executed']=False
     if training['config']:
         result['status']='finetuning'
     trained=document(base/'reproduction/finetuned/result.json')
     if trained:
         result['status']=trained['status']
-        result['variants']=trained['variants']+result.get('variants',[])
+        result['variants']=sorted(trained['variants'],key=lambda row:row['id']!='finetuned-rolling')+result.get('variants',[])
         result['trained_rolling_selection']=trained.get('rolling_selection',[])
         result['trained_environment']=trained.get('environment')
         result['trained_protocol']=trained.get('protocol')
@@ -28,4 +29,10 @@ def extend_result(result,base):
         result['trained_audit']=document(base/'reproduction/finetuned/independent-audit.json')
         result['finetune']=trained.get('finetune')
         result['protocol']=trained.get('protocol',result.get('protocol'))
+    if training['config']:
+        result['baseline_replication_status']=result.get('replication_status')
+        result['replication_status']=dict(full_pipeline_executed=result['full_pipeline_executed'],
+            reported_return=.339,reported_annual_excess=.09,
+            reason='完整微调、验证选模和滚动回测已执行；原文收益数值未复现。' if result['full_pipeline_executed'] else '历史面板已准备，正式微调与评估进行中。',
+            comparison_caution='固定参数微调版与月度选参版分开报告；保留数据口径和未披露参数假设，不按测试收益重选模型。')
     return result

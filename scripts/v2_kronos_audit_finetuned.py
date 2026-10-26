@@ -1,6 +1,9 @@
 """Independently verify actual trained checkpoints and all persisted accounts."""
 import hashlib,json
 from pathlib import Path
+import numpy as np
+import pandas as pd
+from scipy.stats import spearmanr
 import v2_kronos_audit as accounts
 ROOT=Path(__file__).resolve().parents[1];BASE=ROOT/'var/kronos'
 
@@ -27,9 +30,27 @@ def main():
         assert complete['weights_sha256']==digest(trained/name/'best/model.safetensors')
         selections[name]=choice
     accounts.OUT=output;accounts.main()
+    result=json.loads((output/'result.json').read_text(encoding='utf-8'))
+    close=pd.read_csv(output/'bars.csv').set_index('date').close
+    metrics_checked=0
+    for variant in result['variants']:
+        forecasts=pd.read_csv(output/'predictions'/(variant['id']+'.csv'))
+        eligible=forecasts[(forecasts.signal_date>='2025-01-01')&(forecasts.target_date<='2025-09-30')]
+        for metric in variant['metrics']:
+            rows=eligible[eligible.horizon==metric['horizon']]
+            truth=rows.target_date.map(close).to_numpy();anchor=rows.signal_date.map(close).to_numpy();prediction=rows.predicted_close.to_numpy()
+            pr=prediction/anchor-1;ar=truth/anchor-1
+            assert len(rows)==metric['observations']
+            expected=dict(price_mae=np.mean(np.abs(prediction-truth)),return_mae=np.mean(np.abs(pr-ar)),
+                direction_accuracy=np.mean((pr>0)==(ar>0)),price_spearman=spearmanr(prediction,truth).statistic,
+                return_spearman=spearmanr(pr,ar).statistic)
+            for key,value in expected.items():
+                if metric[key] is None:assert not np.isfinite(value)
+                else:assert abs(metric[key]-value)<1e-9,(variant['id'],key)
+            metrics_checked+=1
     audit=json.loads((output/'independent-audit.json').read_text(encoding='utf-8'))
     audit.update(training_epochs_checked=20,training_samples_per_component=600000,selected_checkpoints=selections,
-        full_pipeline_executed=True,exact_published_return_claim=False)
+        full_pipeline_executed=True,metrics_horizons_checked=metrics_checked,exact_published_return_claim=False)
     (output/'independent-audit.json').write_text(json.dumps(audit,indent=2),encoding='utf-8')
     print(json.dumps(audit),flush=True)
 

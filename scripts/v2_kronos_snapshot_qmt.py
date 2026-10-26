@@ -33,7 +33,7 @@ def main():
         if before!=metadata(after) or any(digest(p)!=hashes[p.name] for p in after):raise ValueError('Dividend source changed while copying')
         manifest=dict(source=str(folder),source_untouched=True,files=hashes,snapshot=str(copy.relative_to(base)))
         (copy/'source-manifest.json').write_text(json.dumps(manifest,indent=2),encoding='utf-8')
-        request=dict(operation='dividend_snapshot',path=str(copy),symbols=symbols)
+        request=dict(operation='dividend_snapshot',path=str(copy),symbols=sorted(set(symbols)|{'600519.SH','000001.SZ','002605.SZ'}))
         response=subprocess.run([str(executable())],input=json.dumps(request).encode('utf-8'),capture_output=True,timeout=180)
         value=json.loads(response.stdout)
         if response.returncode or value.get('error') or value.get('qmt_parser_revision')!=PARSER_REVISION:raise ValueError('Dividend query failed')

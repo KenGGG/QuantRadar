@@ -19,6 +19,10 @@ def main():
         errors=[];page.on('pageerror',lambda error:errors.append(str(error)))
         result=page.request.get(args.url+'/api/v2/report-reproduction/kronos').json()
         assert result['variants'] and result['full_reproduction'] is False
+        if result.get('full_pipeline_executed'):
+            assert result['variants'][0]['id']=='finetuned-rolling'
+            assert {v['id'] for v in result['variants']}=={'finetuned-fixed','finetuned-rolling','base','rolling-base'}
+            assert len(result['training']['evidence']['epochs'])==20
         source=page.request.get(args.url+'/api/v2/report-reproduction/kronos/source')
         assert source.status==200 and hashlib.sha256(source.body()).hexdigest()==result['protocol']['report_sha256']
         expected=result['variants'][0]['accounts'][0]['summary']['total_return']

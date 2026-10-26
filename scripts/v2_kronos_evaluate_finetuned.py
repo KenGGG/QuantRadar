@@ -85,6 +85,18 @@ def main():
         engine.write(OUT/'rolling-selection.json',selections)
     combined=pd.concat(monthly,ignore_index=True);combined.to_csv(OUT/'predictions/finetuned-rolling.csv',index=False)
     result['variants'].append(engine.summarize(bars,combined,'成分股完整微调 + 月度验证选参','finetuned-rolling'))
+    # A new directory forces genuine repeated inference rather than cache reuse.
+    engine.OUT=OUT/'repeat'/str(time.time_ns())
+    repeated=engine.predict_dates(predictor,bars,targets[:4],dict(lookback=250,T=.6,top_p=.9),'finetuned-fixed')
+    engine.OUT=OUT
+    columns=['predicted_'+field for field in engine.FEATURES]
+    expected=fixed[fixed.signal_date.isin(bars.iloc[targets[:4]].date)].sort_values(['signal_date','horizon'])
+    actual=repeated.sort_values(['signal_date','horizon'])
+    difference=np.abs(expected[columns].to_numpy()-actual[columns].to_numpy())
+    repeatability=dict(passed=bool(np.allclose(expected[columns],actual[columns],rtol=1e-12,atol=1e-8)),
+        signal_dates=4,forecast_rows=20,max_abs_close_difference=float(abs(expected.predicted_close.to_numpy()-actual.predicted_close.to_numpy()).max()),
+        max_relative_difference=float((difference/np.maximum(1.,abs(expected[columns].to_numpy()))).max()),weights=identities)
+    engine.write(OUT/'repeatability-check.json',repeatability)
     result.update(status='finetuned_pipeline_complete',full_pipeline_executed=True,rolling_selection=selections,elapsed_seconds=time.monotonic()-start)
     engine.write(OUT/'result.json',result);engine.progress(stage='complete',full_pipeline_executed=True,full_reproduction=False)
     print('FINETUNED_EVALUATION_COMPLETE',flush=True)

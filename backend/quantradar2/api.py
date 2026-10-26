@@ -202,12 +202,14 @@ def create_app(runtime=None,worker=True):
             raise HTTPException(404,'No completed Kronos results')
         buffer=io.BytesIO()
         with zipfile.ZipFile(buffer,'w',compression=zipfile.ZIP_DEFLATED) as archive:
+            report=ROOT/'docs/KRONOS_REPRODUCTION.md'
+            if report.is_file():archive.write(report,'REPORT.md')
             for path in sorted(directory.rglob('*')):
                 if path.is_file() and path.suffix in {'.csv','.json','.md'} and not path.is_symlink():
                     archive.write(path,path.relative_to(directory).as_posix())
             archive.write(ROOT/'scripts/v2_kronos_reproduce.py','code/v2_kronos_reproduce.py')
             archive.write(ROOT/'backend/quantradar2/kronos_research.py','code/kronos_research.py')
-            for name in ['v2_kronos_install.py','v2_kronos_finetune.py','v2_kronos_audit.py','v2_kronos_snapshot_qmt.py','v2_kronos_prepare_panel.py','v2_kronos_audit_panel.py','v2_kronos_train_full.py','v2_kronos_evaluate_finetuned.py','v2_kronos_audit_finetuned.py']:
+            for name in ['v2_kronos_install.py','v2_kronos_finetune.py','v2_kronos_audit.py','v2_kronos_snapshot_qmt.py','v2_kronos_prepare_panel.py','v2_kronos_audit_panel.py','v2_kronos_verify_adjustment.py','v2_kronos_train_full.py','v2_kronos_evaluate_finetuned.py','v2_kronos_audit_finetuned.py']:
                 path=ROOT/'scripts'/name
                 if path.exists():archive.write(path,'code/'+name)
             for name in ['kronos_panel.py','kronos_training_view.py']:
@@ -216,7 +218,7 @@ def create_app(runtime=None,worker=True):
             for folder in ['finetune-v2','panel/qualified-v1','dividend-snapshots']:
                 source=ROOT/'var/kronos'/folder
                 for name in (['manifest.json','membership.csv','coverage.json','audit.json','invalid-ohlc.json','membership-count-audit.json','implementation-identity.json','adjustment-implementation.py'] if folder=='panel/qualified-v1' else
-                             ['manifest.json','adjustment-parity.json'] if folder=='dividend-snapshots' else
+                             ['manifest.json','adjustment-parity.json','native-events.json','sample.json'] if folder=='dividend-snapshots' else
                              ['config.json','progress.json','evidence.json','sampling-check.json','tokenizer-selection.json','predictor-selection.json','tokenizer-complete.json','predictor-complete.json']):
                     path=source/name
                     if path.is_file():archive.write(path,'training/'+folder+'/'+name)
