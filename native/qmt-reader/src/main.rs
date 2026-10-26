@@ -8,14 +8,25 @@ const REV: &str = "0862d09de5bcf6fc489b5d1db75d774139cff06e";
 fn parse(request: &Value) -> Result<Value, Box<dyn std::error::Error>> {
     let operation = request["operation"].as_str().ok_or("Missing operation")?;
     if operation == "version" {
-        return Ok(json!({"bridge":"0.1.0","qmt_parser_revision":REV,"default_features":false}));
+        return Ok(json!({"bridge":"0.2.0","qmt_parser_revision":REV,"default_features":false,
+                         "daily_metadata_sentinel":"0x7ffffffffffffffe"}));
     }
     let path = Path::new(request["path"].as_str().ok_or("Missing path")?);
     let size = fs::metadata(path)?.len();
     let rows: Vec<Value> = match operation {
         "daily" => {
             if size % 64 != 0 && size % 64 != 8 {return Err("Unsupported daily trailer/layout".into());}
-            qmt_parser::parse_daily_file_to_structs(path)?.iter().map(|r| json!({
+            // This exact leading special record is BigQMT metadata, not a quote.
+            // Never skip an arbitrary bad/future-dated market record.
+            let bytes = fs::read(path)?;
+            let metadata = bytes.starts_with(&0x7fff_ffff_ffff_fffe_u64.to_le_bytes());
+            let start = if metadata {
+                if bytes.len() < 64 {return Err("Truncated daily metadata record".into());}
+                64
+            } else { 0 };
+            let records: Result<Vec<_>, _> = qmt_parser::day::DailyReader::new(
+                io::Cursor::new(&bytes[start..]), None, None).collect();
+            records?.iter().map(|r| json!({
                 "timestamp_ms":r.timestamp_ms,"open":r.open,"high":r.high,"low":r.low,"close":r.close,
                 "volume":r.volume,"amount":r.amount,"open_interest":r.open_interest,"file_pre_close":r.file_pre_close
             })).collect()

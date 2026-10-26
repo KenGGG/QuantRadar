@@ -25,6 +25,10 @@ def main():
         page.goto(args.url,wait_until='domcontentloaded')
         page.get_by_role('menuitem',name='研报复现',exact=True).click()
         expect(page.get_by_role('heading',name='本地预测与回测',exact=True)).to_be_visible()
+        if result.get('parser_repair',{}).get('passed'):
+            expect(page.get_by_text('002605解析问题已修复，原始文件未被手工改写',exact=True)).to_be_visible()
+            expect(page.get_by_text('尚未复现研报33.9%收益与9%年化超额',exact=True)).to_be_visible()
+            assert result['offline_inspection']['readable']==1000
         expect(page.get_by_text(f'{expected*100:.2f}%',exact=True).first).to_be_visible()
         expect(page.get_by_role('img',name='Kronos真实回测净值')).to_be_visible()
         page.get_by_role('tab',name='真实预测',exact=True).click()

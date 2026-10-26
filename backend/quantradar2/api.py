@@ -179,7 +179,8 @@ def create_app(runtime=None,worker=True):
         directory=ROOT/'var/kronos/reproduction'
         result=research_view(directory)
         for filename,key in [('independent-audit.json','audit'),('hardware-benchmark.json','hardware_benchmark'),
-                             ('offline-inspection.json','offline_inspection'),('qmt-membership-audit.json','qmt_membership')]:
+                             ('offline-inspection.json','offline_inspection'),('qmt-membership-audit.json','qmt_membership'),
+                             ('002605-parser-repair.json','parser_repair'),('replication-status.json','replication_status')]:
             evidence=directory/filename
             if evidence.exists():result[key]=json.loads(evidence.read_text(encoding='utf-8'))
         return result
