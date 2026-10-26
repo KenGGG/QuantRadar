@@ -1,0 +1,30 @@
+[
+  {
+    "id": "kronos-a-share-timing",
+    "title": "大模型系列（5）：大语言时序模型Kronos的A股择时应用",
+    "institution": "中金公司",
+    "published_date": "2025-10-11",
+    "scope": "中证1000 · 未来5日预测与择时",
+    "adapter": "kronos",
+    "evidence_directory": "kronos/reproduction",
+    "primary_variant": "finetuned-rolling",
+    "source_url": "https://rdfile.gw.com.cn/new/caihui/rsr/FBTD/2025/2025-10/2025-10-16/4EA838F8E94D8821DDA61CACC31A30D3.pdf",
+    "source_api": "/api/v2/report-reproduction/kronos/source",
+    "result_api": "/api/v2/report-reproduction/kronos",
+    "export_api": "/api/v2/report-reproduction/kronos/export",
+    "reported_return": 0.339,
+    "reported_annual_excess": 0.09,
+    "steps": [
+      {"id":"scope","title":"确定研究对象与测试区间","pages":[11,18],"original":["基础预测覆盖六个指数；择时案例使用中证1000（000852.SH）。","测试区间2025-01-01至2025-09-30。33.9%是区间收益，不是全年或年化收益。"],"disclosure":"明确披露"},
+      {"id":"data","title":"准备历史成分股与价量数据","pages":[11,15],"original":["行情来自Wind；以中证1000成分股2010—2022年日度价量训练，2023—2024年验证。","未明确成分名单截面、复权方式、停牌填充和退市样本处理。"],"disclosure":"部分未披露"},
+      {"id":"preprocessing","title":"构造输入字段与训练窗口","pages":[11,16],"original":["输入列出开、高、低、收及成交量；训练历史长度250、预测长度5、最大上下文512。","未明确成交额、归一化细节、代码版本及训练精度。"],"disclosure":"部分未披露"},
+      {"id":"baseline","title":"运行原始模型基础预测","pages":[10,11,17],"original":["使用Kronos-base及配套Tokenizer；过去400条日线预测未来5日。","T=0.6、top_p=0.9、每个时点10条采样。未披露精确权重版本及随机种子。","中证1000第5日价格Spearman为0.732。"],"disclosure":"部分未披露"},
+      {"id":"tokenizer","title":"微调Tokenizer并验证选模","pages":[15,16],"original":["先微调Tokenizer；10轮、每轮60000个样本、batch30。","AdamW参数(0.9,0.95)、权重衰减0.1、学习率0.0002；用2023—2024验证集选择权重。"],"disclosure":"主要参数已披露"},
+      {"id":"predictor","title":"微调Predictor并验证选模","pages":[15,16],"original":["使用微调后的Tokenizer训练Predictor；10轮、每轮60000个样本、batch30。","AdamW参数(0.9,0.95)、权重衰减0.1、学习率0.00001。未披露验证抽样数量和随机种子。"],"disclosure":"部分未披露"},
+      {"id":"fixed","title":"运行仅微调的固定参数对照","pages":[16,17,18],"original":["报告对比仅微调与微调加滚动搜参两个版本。","训练窗口250不等于推理窗口250；仅微调版本的推理窗口未明确交代。"],"disclosure":"推理窗口未披露"},
+      {"id":"rolling","title":"每月使用前月数据选择推理参数","pages":[15,16],"original":["每月搜索T∈{0.3,0.6,0.8,1.0}、top_p∈{0.2,0.4,0.6,0.9}、历史长度∈{30,60,90}，共48组。","前一个月作为验证月，选择Spearman最高组合用于下个月。","未明确Spearman采用第5日价格、多个步长均值还是收益率，也未完整披露月度重训权重流程。"],"disclosure":"评分细节未披露"},
+      {"id":"account","title":"产生交易信号并计算资金账户","pages":[13,14,18],"original":["预测第5日收盘价÷信号日实际收盘价−1>0.5%时，次日开盘满仓做多，固定持有5个交易日；持仓中忽略新信号，不做空。","未明确第五日收盘/第六日开盘退出、月末参数切换、费用及滑点。"],"disclosure":"成交细节未披露"},
+      {"id":"outcome","title":"核对预测指标与最终策略结果","pages":[17,18],"original":["微调加滚动版：2025年前9个月收益33.9%，年化超额9%。","第5日价格Spearman0.856、收益Spearman−0.036；原文称7月以来趋势适应能力改善。","未披露完整净值、逐笔交易、微调权重和年化超额公式。"],"disclosure":"结果与部分口径已披露"}
+    ]
+  }
+]

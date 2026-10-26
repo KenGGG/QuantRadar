@@ -173,6 +173,16 @@ def create_app(runtime=None,worker=True):
     from .pattern_research.service import PatternResearch
     pattern_automation=PatternResearch(store,runtime,prepare_research_request,manager)
     app.state.pattern_automation=pattern_automation
+    @app.get('/api/v2/report-reproduction')
+    def report_catalog():
+        from .report_reproduction import catalog
+        return catalog(ROOT)
+
+    @app.get('/api/v2/report-reproduction/reports/{identity}')
+    def report_comparison(identity:str):
+        from .report_reproduction import detail
+        return detail(ROOT,identity)
+
     @app.get('/api/v2/report-reproduction/kronos')
     def kronos_reproduction():
         from .kronos_research import research_view

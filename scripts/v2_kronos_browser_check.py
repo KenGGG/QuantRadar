@@ -28,6 +28,8 @@ def main():
         expected=result['variants'][0]['accounts'][0]['summary']['total_return']
         page.goto(args.url,wait_until='domcontentloaded')
         page.get_by_role('menuitem',name='研报复现',exact=True).click()
+        page.get_by_role('button',name='查看复现结果与逐步对照',exact=True).click()
+        page.get_by_role('tab',name='预测、回测与训练明细',exact=True).click()
         expect(page.get_by_role('heading',name='本地预测与回测',exact=True)).to_be_visible()
         if result.get('parser_repair',{}).get('passed'):
             expect(page.get_by_text('002605解析问题已修复，原始文件未被手工改写',exact=True)).to_be_visible()

@@ -1,3 +1,11 @@
+# Active milestone: REPORT-REPRODUCTION-WORKBENCH
+
+Updated: 2026-10-26. Status: COMPLETE. Current goal: NONE. No queued goals.
+Completed goal: REPORT-LIST-AND-STEP-COMPARISON. Formal7242 stale API replaced after idle-run/research checks and recorded-process identity verification; original404 now200. Registry-backed list shows actual report results before detail. Ten report/local comparison steps show source pages,method differences,unreported assumptions,evidence verification and unconfirmed causal attribution;432 monthly candidate scores remain inspectable. Existing trained predictions,NAV,trades,20 training epochs,PDF andZIP preserved. Desktop left/right,mobile stacking/no overflow,search/filter,history/deep-link,real numerical/download checks pass on7242. Full204 backend tests andproduction build pass. No retraining,orders orpush. User-staged CURRENT_STATE anduntrackedlogs preserved.
+Evidence: docs/REPORT_REPRODUCTION_WORKBENCH.md;var/report-reproduction/browser/result.json;var/kronos/browser-acceptance/result.json. Primary URL http://127.0.0.1:7242/?section=reproduction . Builtin catalog plus optional local registry supports later reports without a new list/detail page. Numerical reproduction findings unchanged: trained rolling-10.37%,fixed36.37%,reported33.9% not reproduced.
+
+Historical context follows.
+
 # Active milestone: KRONOS-REAL-REPRODUCTION
 
 Updated: 2026-10-26. Status: COMPLETE. Current goal: NONE. No queued goals.
