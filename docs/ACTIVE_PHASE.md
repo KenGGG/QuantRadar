@@ -1,3 +1,17 @@
+# Active milestone: TREND-TURNING-POINT-PAPER-REPRODUCTION
+
+Updated: 2026-11-06. Status: ACTIVE.
+Sole active goal: P01-SOURCE-AND-PROTOCOL-FREEZE. Pin the canonical papers, lawful inputs, target exhibits, trading/statistical conventions and acceptance tolerances.
+
+Queue after acceptance:
+1. P02-REPRODUCE-MOMENTUM-TURNING-POINTS. Reproduce pinned US equity empirical results and dynamic/reference strategies, with independent replay.
+2. P03-REPRODUCE-BREAKING-BAD-TRENDS. Reproduce pinned trend-break diagnostics and dynamic versus static trend attribution, with independent replay.
+3. P04-FIXED-BASELINE-AND-SYNTHESIS. Verify fixed Faber and TSMOM baselines, reconcile the two papers and document reproducibility limits.
+
+Evidence and owner tasks: docs/research/qdii-timing/paper-reproduction/PLAN.md. China ETF adaptation and optimization require a separate post-reproduction milestone.
+
+Historical milestones follow.
+
 # Active milestone: QDII-OBJECTIVE-DRIVEN-DISCOVERY
 
 Updated: 2026-11-06. Status: COMPLETE. Current goal: NONE. No queued goals.
