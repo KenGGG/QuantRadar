@@ -42,3 +42,5 @@ SPX 动态在代理中明显弱于慢速。NDX 有小幅改善，但符合暖机
 ```powershell
 .venv-v2/Scripts/python.exe docs/research/qdii-timing/paper-reproduction/bbt/panel.py <panel.csv> <output-directory>
 ```
+
+原始面板复算后，用 `reconcile.py <output-directory> <comparison.csv>` 逐项对照锁定的图 1–4 和表 E.1 公布值、原单位差值与显示精度容差。数值吻合只表示该格落在容差内，数据来源须独立核验。月度收益面板无法重建合约滚动导致的换手，当前表 E.1 换手格明确标记为缺失。43 路机械测试完成了 17 个对照格的生成，包括两格缺失。机械测试的输入和对照表留在 var，属于接口测试。
