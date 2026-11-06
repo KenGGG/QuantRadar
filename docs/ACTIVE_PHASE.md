@@ -1,12 +1,12 @@
 # Active milestone: TREND-TURNING-POINT-PAPER-REPRODUCTION
 
 Updated: 2026-11-06. Status: ACTIVE.
-Sole active goal: P02-REPRODUCE-MOMENTUM-TURNING-POINTS. Reproduce pinned US equity results and strategy attribution with independent replay.
+Sole active goal: P03-REPRODUCE-BREAKING-BAD-TRENDS. Reproduce trend-break diagnostics and dynamic/static attribution. Original 43-market data remain unverified.
+P02 accepted with discrepancies recorded: original archive, 600 US months, 595/600 author display cells, 85/99 journal Table 2/6 cells, independent checks and byte-identical replay.
 P01 accepted: two complete published PDFs, all nine MTP author files checksum-verified, BBT appendix visually checked, original BBT futures panel unavailable, targets and tolerances frozen.
 
 Queue after acceptance:
-1. P03-REPRODUCE-BREAKING-BAD-TRENDS. Reproduce pinned trend-break diagnostics and dynamic versus static trend attribution, with independent replay.
-2. P04-FIXED-BASELINE-AND-SYNTHESIS. Verify fixed Faber and TSMOM baselines, reconcile the two papers and document reproducibility limits.
+1. P04-FIXED-BASELINE-AND-SYNTHESIS. Verify fixed Faber and TSMOM baselines, reconcile the two papers and document reproducibility limits.
 
 Evidence and owner tasks: docs/research/qdii-timing/paper-reproduction/PLAN.md. China ETF adaptation and optimization require a separate post-reproduction milestone.
 
