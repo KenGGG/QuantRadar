@@ -1,3 +1,12 @@
+# Active milestone: QDII-US-INDEX-TIMING
+
+Updated: 2026-11-06. Status: COMPLETE. Current goal: NONE. No queued goals.
+Completed goal: QDII-RESEARCH-AND-DELIVERY.
+
+Acceptance: 42 full-development hypotheses, 16 expanding folds, 763 corrected validation scenarios and 165,807 daily ledger rows. 248 causal checks, 140 independent account recomputations, six signal tests and five byte-identical replay outputs. Both indexes retained buy-and-hold. All nine QDII ETF timing qualifications remain false because no strategy passed development and point-in-time execution evidence is incomplete. Nov 6 shadow decisions all WAIT. Report, source manifest, audit and execution under docs/research/qdii-timing.
+
+Historical milestones follow.
+
 # Active milestone: KRONOS-CANONICAL-INFERENCE-REPAIR
 
 Updated: 2026-10-27. Status: COMPLETE. Current goal: NONE. No queued goals.

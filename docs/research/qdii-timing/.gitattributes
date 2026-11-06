@@ -1,0 +1,2 @@
+# Keep frozen inputs and executable hashes reproducible across checkouts.
+* -text

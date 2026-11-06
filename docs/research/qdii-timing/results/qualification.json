@@ -1,0 +1,68 @@
+[
+  {
+    "asset": "spx",
+    "spec": "hold",
+    "qualified": false,
+    "reason": "No timing candidate passed development criteria"
+  },
+  {
+    "asset": "ndx",
+    "spec": "hold",
+    "qualified": false,
+    "reason": "No timing candidate passed development criteria"
+  },
+  {
+    "asset": "513500",
+    "spec": "hold",
+    "qualified": false,
+    "reason": "No timing candidate passed development criteria"
+  },
+  {
+    "asset": "159612",
+    "spec": "hold",
+    "qualified": false,
+    "reason": "No timing candidate passed development criteria"
+  },
+  {
+    "asset": "513650",
+    "spec": "hold",
+    "qualified": false,
+    "reason": "No timing candidate passed development criteria"
+  },
+  {
+    "asset": "159655",
+    "spec": "hold",
+    "qualified": false,
+    "reason": "No timing candidate passed development criteria"
+  },
+  {
+    "asset": "513100",
+    "spec": "hold",
+    "qualified": false,
+    "reason": "No timing candidate passed development criteria"
+  },
+  {
+    "asset": "159941",
+    "spec": "hold",
+    "qualified": false,
+    "reason": "No timing candidate passed development criteria"
+  },
+  {
+    "asset": "513300",
+    "spec": "hold",
+    "qualified": false,
+    "reason": "No timing candidate passed development criteria"
+  },
+  {
+    "asset": "159696",
+    "spec": "hold",
+    "qualified": false,
+    "reason": "No timing candidate passed development criteria"
+  },
+  {
+    "asset": "159501",
+    "spec": "hold",
+    "qualified": false,
+    "reason": "No timing candidate passed development criteria"
+  }
+]

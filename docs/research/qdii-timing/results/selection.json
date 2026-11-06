@@ -1,0 +1,51 @@
+{
+  "selected": {
+    "spx": "hold",
+    "ndx": "hold"
+  },
+  "final_start": "2020-01-01",
+  "inputs": {
+    "spx": "7543a1f91b85d1fdc9dc991d05a1db453ed822f0df4f403162b2b16fcdc09a67",
+    "ndx": "d986041923d0678c3a0368fd0988cc6c225b110bd05af1bf47adda2d68540487"
+  },
+  "etfs": {
+    "513500": {
+      "index": "spx",
+      "sha256": "65d6a0da0cd3b8db663d133a73a429eb56f4f561f316105bd24b05a16d9c5fde"
+    },
+    "159612": {
+      "index": "spx",
+      "sha256": "5b891cccad1ea79b79a5f45836c111311e6ce0c668801216ffe3c5b257a48c61"
+    },
+    "513650": {
+      "index": "spx",
+      "sha256": "ed1a0b9ac1c8afbe2b95fbb457bf535823960251fa26c914c4c0b01547c713c9"
+    },
+    "159655": {
+      "index": "spx",
+      "sha256": "84a4d314c6cdcb1ae8bc8635ce6acf82047aae51931eab36a622773e241a4118"
+    },
+    "513100": {
+      "index": "ndx",
+      "sha256": "71a4107900e5dfeaf5a225665622c8f0d51f31f289ea6e8934069981eba948c9"
+    },
+    "159941": {
+      "index": "ndx",
+      "sha256": "b71bed0ecaf4832815ff32f78f851cfb4b3d5573b4fc0750f5c7299a06ae84d8"
+    },
+    "513300": {
+      "index": "ndx",
+      "sha256": "6ef15cc86d219b12a69a24a93faf01a13b780ede5c4e727ffdc0de9d17985c0d"
+    },
+    "159696": {
+      "index": "ndx",
+      "sha256": "24b3a55a4892591d4ae1aec2e06777fbe28f89d09a56fa8b57cbf5c1498453e9"
+    },
+    "159501": {
+      "index": "ndx",
+      "sha256": "550c3bb265f573bc37af4ac78b48d8d5a317fc772b579e452ac57056db33b7f6"
+    }
+  },
+  "code_sha256": "a69d31b959b9082539454e85f938eb7bd3660ef7afebe615763cf17c790fd449",
+  "development_sha256": "99cea903eea223b7f0fc742682c474b05d862774a7bfd7ae08f26090d96777d7"
+}
