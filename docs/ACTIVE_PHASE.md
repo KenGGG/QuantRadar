@@ -1,3 +1,11 @@
+# Active milestone: QDII-MONTHLY-YAHOO-VALIDATION
+
+Updated: 2026-11-06. Status: COMPLETE. Current goal: NONE. No queued goals.
+Completed goal: Compare Yahoo ^GSPC/^NDX month-end 20% rules on 513500 and 513100.
+540 scenario rows, six next-eligible ETF switch dates verified, six replay files byte-identical. Daily control matches prior results. Monthly timing did not stably reduce drawdowns versus hold. Evidence: docs/research/qdii-timing/monthly-yahoo/REPORT.md.
+
+Historical milestones follow.
+
 # Active milestone: QDII-US-INDEX-TIMING
 
 Updated: 2026-11-06. Status: COMPLETE. Current goal: NONE. No queued goals.
