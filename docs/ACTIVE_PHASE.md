@@ -1,3 +1,10 @@
+# Active milestone: QDII-OBJECTIVE-DRIVEN-DISCOVERY
+
+Updated: 2026-11-06. Status: COMPLETE. Current goal: NONE. No queued goals.
+Completed goal: objective-driven SPX/NDX discovery. Frozen prior artifacts preserved. 35,185 input rows, 46 event segments, 10 SPX and 11 NDX strategies over two rounds, 48 validation rows. Both diagnostic candidates matched buy-and-hold in both retrospective partitions. No qualifying candidate and no ETF transfer. Independent audit covered 315 fits, 16 ledgers and 12 bootstrap tests. Evidence: docs/research/qdii-timing/early-turn/discovery/REPORT.md.
+
+Historical milestones follow.
+
 # Active milestone: QDII-EARLY-TURN
 
 Updated: 2026-11-06. Status: COMPLETE. Current goal: NONE. No queued goals.

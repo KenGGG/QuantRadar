@@ -1,0 +1,176 @@
+{
+  "spx": {
+    "rule": "recovery:return:asymmetric",
+    "development_pass": false,
+    "stages": {
+      "forward": {
+        "passed": false,
+        "checks": {
+          "0.001": {
+            "score_vs_control": {
+              "hold": 0.0,
+              "hold50": -0.018639180268883226,
+              "ma200": 0.05241826433982666
+            },
+            "year_wins": 0,
+            "years": 5,
+            "lower_drawdown": false
+          },
+          "0.0025": {
+            "score_vs_control": {
+              "hold": 0.0,
+              "hold50": -0.01880803967413547,
+              "ma200": 0.0796078931062883
+            },
+            "year_wins": 0,
+            "years": 5,
+            "lower_drawdown": false
+          },
+          "0.005": {
+            "score_vs_control": {
+              "hold": 0.0,
+              "hold50": -0.019088489342416998,
+              "ma200": 0.12369825609829513
+            },
+            "year_wins": 0,
+            "years": 5,
+            "lower_drawdown": false
+          }
+        },
+        "pvalues": {
+          "hold": 1.0,
+          "hold50": 0.0255,
+          "ma200": 0.03
+        }
+      },
+      "retrospective": {
+        "passed": false,
+        "checks": {
+          "0.001": {
+            "score_vs_control": {
+              "hold": 0.0,
+              "hold50": -0.07272458242580854,
+              "ma200": -0.02337402003670669
+            },
+            "year_wins": 0,
+            "years": 7,
+            "lower_drawdown": false
+          },
+          "0.0025": {
+            "score_vs_control": {
+              "hold": 0.0,
+              "hold50": -0.07285251361218067,
+              "ma200": 0.00269068332737743
+            },
+            "year_wins": 0,
+            "years": 7,
+            "lower_drawdown": false
+          },
+          "0.005": {
+            "score_vs_control": {
+              "hold": 0.0,
+              "hold50": -0.07306502420764163,
+              "ma200": 0.04485265936866997
+            },
+            "year_wins": 0,
+            "years": 7,
+            "lower_drawdown": false
+          }
+        },
+        "pvalues": {
+          "hold": 1.0,
+          "hold50": 0.0435,
+          "ma200": 0.139
+        }
+      }
+    },
+    "etf_gate_pass": false
+  },
+  "ndx": {
+    "rule": "recovery:return:asymmetric",
+    "development_pass": false,
+    "stages": {
+      "forward": {
+        "passed": false,
+        "checks": {
+          "0.001": {
+            "score_vs_control": {
+              "hold": 0.0,
+              "hold50": 0.0049852869184220105,
+              "ma200": 0.062481724871066124
+            },
+            "year_wins": 0,
+            "years": 5,
+            "lower_drawdown": false
+          },
+          "0.0025": {
+            "score_vs_control": {
+              "hold": 0.0,
+              "hold50": 0.0048037952987226296,
+              "ma200": 0.08663885901688012
+            },
+            "year_wins": 0,
+            "years": 5,
+            "lower_drawdown": false
+          },
+          "0.005": {
+            "score_vs_control": {
+              "hold": 0.0,
+              "hold50": 0.004502353272217957,
+              "ma200": 0.1272229494236703
+            },
+            "year_wins": 0,
+            "years": 5,
+            "lower_drawdown": false
+          }
+        },
+        "pvalues": {
+          "hold": 1.0,
+          "hold50": 0.0025,
+          "ma200": 0.033
+        }
+      },
+      "retrospective": {
+        "passed": false,
+        "checks": {
+          "0.001": {
+            "score_vs_control": {
+              "hold": 0.0,
+              "hold50": -0.025969445068890318,
+              "ma200": -0.07839743347873146
+            },
+            "year_wins": 0,
+            "years": 7,
+            "lower_drawdown": false
+          },
+          "0.0025": {
+            "score_vs_control": {
+              "hold": 0.0,
+              "hold50": -0.02610417570752968,
+              "ma200": -0.0625174654796608
+            },
+            "year_wins": 0,
+            "years": 7,
+            "lower_drawdown": false
+          },
+          "0.005": {
+            "score_vs_control": {
+              "hold": 0.0,
+              "hold50": -0.026327986145703752,
+              "ma200": -0.035317902077742214
+            },
+            "year_wins": 0,
+            "years": 7,
+            "lower_drawdown": false
+          }
+        },
+        "pvalues": {
+          "hold": 1.0,
+          "hold50": 0.0305,
+          "ma200": 0.329
+        }
+      }
+    },
+    "etf_gate_pass": false
+  }
+}
