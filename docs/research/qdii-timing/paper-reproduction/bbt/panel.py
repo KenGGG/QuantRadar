@@ -22,7 +22,16 @@ def load_panel(path):
     assets = frame[["asset", "asset_class"]].drop_duplicates()
     if assets.asset.duplicated().any() or assets.asset_class.value_counts().to_dict() != CLASSES:
         raise ValueError("Expected the 11 equity, 8 bond, 24 commodity universe")
-    if frame.month.max() != pd.Period("2022-12", freq="M"):
+    universe = pd.read_csv(Path(__file__).with_name("universe.csv")).set_index("asset")
+    observed = frame.groupby("asset").agg(asset_class=("asset_class", "first"),
+                                           first_month=("month", "min"))
+    observed["first_month"] = observed.first_month.astype(str)
+    if not observed.sort_index().equals(universe.sort_index()):
+        different = observed.index.symmetric_difference(universe.index).tolist()
+        common = observed.index.intersection(universe.index)
+        different += observed.loc[common].ne(universe.loc[common]).any(axis=1).loc[lambda x: x].index.tolist()
+        raise ValueError(f"Appendix A identity, class or start mismatch: {different}")
+    if not frame.groupby("asset").month.max().eq(pd.Period("2022-12", freq="M")).all():
         raise ValueError("Expected December 2022 endpoint")
     for asset, group in frame.groupby("asset"):
         dates = pd.PeriodIndex(group.month.sort_values(), freq="M")
@@ -115,7 +124,7 @@ def main():
     args = parser.parse_args()
     frame = load_panel(args.panel)
     regression = reproduce(frame, args.output)
-    meta = {"input_sha256": sha(args.panel), "records": len(frame), "asset_classes": CLASSES,
+    meta = {"input_sha256": sha(args.panel), "records": len(frame), "asset_classes": CLASSES, "universe_sha256": sha(Path(__file__).with_name("universe.csv")),
             "input_provenance": "caller-supplied; independently verify Barchart source and vintages",
             "regression_ex_2020": regression}
     (args.output / "manifest.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
