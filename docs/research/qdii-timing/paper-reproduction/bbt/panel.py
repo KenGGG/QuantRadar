@@ -72,6 +72,13 @@ def reproduce(frame, output):
         std = values.strategy_return.std(ddof=1) * np.sqrt(12)
         for key in columns[:3]:
             values[key + "_full_sample_10pct"] = values[key] * .10 / std if std else np.nan
+        # Gross target changes include universe entries/exits and class reweighting.
+        # Initial formation and contract rolls are outside this monthly measure.
+        active = group.groupby(["month", "asset_class"]).asset.transform("size")
+        targets = group.assign(target=group.weight / (len(CLASSES) * active))
+        weights = targets.pivot(index="month", columns="asset", values="target")
+        weights = weights.reindex(values.index).fillna(0)
+        values["target_turnover"] = weights.diff().abs().sum(axis=1, min_count=1)
         portfolio_rows.append(values.assign(fast=fast, variant=variant))
         for period, (start, end) in PERIODS.items():
             subset = values.loc[start:end]
@@ -83,6 +90,7 @@ def reproduce(frame, output):
             wealth = (1 + r).cumprod()
             metrics.append(dict(fast=fast, variant=variant, period=period, months=len(r),
                                 annual_excess=annual, volatility=vol, sharpe=annual / vol if vol else None,
+                                target_turnover_annual=12 * subset.target_turnover.mean(),
                                 drawdown=(1 - wealth / wealth.cummax().clip(lower=1)).max(),
                                 turning_10pct_annual=12 * subset.turning_return_full_sample_10pct.mean(),
                                 agreeing_10pct_annual=12 * subset.agreeing_return_full_sample_10pct.mean()))
