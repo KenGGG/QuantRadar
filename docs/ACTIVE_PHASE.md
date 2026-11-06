@@ -2,6 +2,7 @@
 
 Updated: 2026-11-06. Status: ACTIVE.
 Sole active goal: P03-REPRODUCE-BREAKING-BAD-TRENDS. Reproduce trend-break diagnostics and dynamic/static attribution. Original 43-market data remain unverified.
+P03 progress: verified printed formulas, replayed both proxy branches and built the 43-market intake. Exact published BBT exhibits require the original authorized monthly excess-return panel. P04 fixed benchmark evidence and common-sample comparison are prepared.
 P02 accepted with discrepancies recorded: original archive, 600 US months, 595/600 author display cells, 85/99 journal Table 2/6 cells, independent checks and byte-identical replay.
 P01 accepted: two complete published PDFs, all nine MTP author files checksum-verified, BBT appendix visually checked, original BBT futures panel unavailable, targets and tolerances frozen.
 
