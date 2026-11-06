@@ -1,3 +1,10 @@
+# Active milestone: QDII-EARLY-TURN
+
+Updated: 2026-11-06. Status: COMPLETE. Current goal: NONE. No queued goals.
+Completed goal: identify historical bull phases and validate early-turn rules on QDII ETF prices. 24 raw labels, 21 chart-retained episodes, 216 phase rows, 10 rolling selection years, 240 final scenario rows and 20 independently recomputed accounts. No qualified timing rule; both ETF signals WAIT. Evidence: docs/research/qdii-timing/early-turn/REPORT.md.
+
+Historical milestones follow.
+
 # Active milestone: QDII-MONTHLY-YAHOO-VALIDATION
 
 Updated: 2026-11-06. Status: COMPLETE. Current goal: NONE. No queued goals.
