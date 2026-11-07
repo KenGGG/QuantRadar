@@ -1,7 +1,7 @@
 {
   "goal": "C02-STRICT-REPRODUCTION",
   "accepted": false,
-  "status": "awaiting_external_data",
+  "status": "blocked_external_data_and_author_conventions",
   "strict_reports_passed": 0,
   "etf_qualified": false,
   "diagnostic_account_summaries": 203,
@@ -57,5 +57,7 @@
   "published_target_cells": 592,
   "compared_cells": 512,
   "within_display_tolerance": 82,
-  "technical_default_evidence": "technical-default-progress.json"
+  "technical_default_evidence": "technical-default-progress.json",
+  "blocker_audit": "BLOCKED_AUDIT.json",
+  "author_conventions": "AUTHOR_CONVENTIONS.json"
 }

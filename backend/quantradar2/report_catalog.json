@@ -685,7 +685,7 @@
     "scope": "14技术指标 × 8指数 · 默认/全局/半年滚动对照",
     "adapter": "paper",
     "study": {
-      "status_label": "14种默认规则已实现 · 严格复现未通过",
+      "status_label": "14种默认规则已实现 · 严格复现未通过 · 待原始数据与作者口径",
       "metrics": [
         {
           "label": "默认规则实现（含明确本地约定）",
@@ -839,6 +839,28 @@
         "verified": true,
         "difference": "仍是QMT替代数据；包括样本起点、无效OHLC及指标隐含约定差异，严格复现0/5。",
         "impact": "没有隔离误差贡献，也未启动ETF优化。"
+      },
+      {
+        "id": "optimization-contract",
+        "title": "原报告优化口径需作者澄清",
+        "pages": [
+          21,
+          30,
+          31,
+          32
+        ],
+        "original": [
+          "图表44列RSI参数3/5/9/10/12/14/20/60，图表46多次给出最佳参数6；默认BIAS阈值20也不在所列1..10内。",
+          "图表47三处最佳参数Sharpe低于默认参数；需明确样本、预热、执行和评价口径。"
+        ],
+        "local": [
+          "已核对原PDF图像与抽取文本，三处差异均超出舍入容差。",
+          "尚未执行原口径全局与半年滚动参数实验；原版数据和作者口径仍待接入。"
+        ],
+        "status": "pending",
+        "verified": false,
+        "difference": "原文信息不足以唯一恢复实际搜索与评价合同；详见复现进度与AUTHOR_CONVENTIONS.json。",
+        "impact": "不能靠补参数或反调收益宣称严格复现，也不推断未证实的错误来源。"
       }
     ],
     "source_api": "/api/v2/report-reproduction/reports/technical-timing/source"

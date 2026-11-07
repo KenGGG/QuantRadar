@@ -1,0 +1,70 @@
+{
+  "status": "blocked",
+  "goal": "C02-STRICT-REPRODUCTION",
+  "objective_complete": false,
+  "blocker": "Necessary authorized original data and uniquely specified author conventions are not connected; same blocker persisted through three consecutive goal turns.",
+  "consecutive_goal_turns": 3,
+  "turn_evidence": [
+    {
+      "turn": 1,
+      "commits": [
+        "f38f095",
+        "a116ab8"
+      ],
+      "condition": "Nine original-data groups not connected; user asked for authorized data location."
+    },
+    {
+      "turn": 2,
+      "commit": "6e95d58",
+      "condition": "Defaults and published-table diagnostic progressed, but the same original-data and convention gap remained."
+    },
+    {
+      "turn": 3,
+      "condition": "Fresh local intake still has nine missing groups; printed optimization-contract inconsistencies confirmed in original PDF."
+    }
+  ],
+  "requirements": [
+    {
+      "id": "C01",
+      "status": "accepted",
+      "evidence": "C01_ACCEPTANCE.json"
+    },
+    {
+      "id": "C02",
+      "status": "incomplete",
+      "strict_reports_passed": 0,
+      "evidence": [
+        "C02_PROGRESS.json",
+        "technical-default-comparison.json",
+        "DATA_REQUIREMENTS.json",
+        "AUTHOR_CONVENTIONS.json"
+      ]
+    },
+    {
+      "id": "C03",
+      "status": "not_started",
+      "reason": "Requires strict original reproduction acceptance and point-in-time ETF data."
+    },
+    {
+      "id": "C04",
+      "status": "not_started",
+      "reason": "Requires validated C03 inputs, accounts and frozen research candidates."
+    },
+    {
+      "id": "C05",
+      "status": "not_started",
+      "reason": "No qualified strategy or forward shadow record."
+    }
+  ],
+  "no_live_job_wait_claimed": true,
+  "synthetic_or_proxy_promotion": false,
+  "why_more_proxy_runs_do_not_resolve": "Additional proxy parameter searches cannot supply the original funds/holdings/NAV panel or uniquely recover the undisclosed author evaluation contract; they would remain non-accepting diagnostics.",
+  "resume_inputs": [
+    "Location of authorized offline exports or an accessible authorized data API; no secrets in chat.",
+    "Author code or corrections for ambiguous original lists, formulas and optimization/evaluation conventions."
+  ],
+  "user_files_preserved": [
+    "docs/CURRENT_STATE.md",
+    "logs/"
+  ]
+}

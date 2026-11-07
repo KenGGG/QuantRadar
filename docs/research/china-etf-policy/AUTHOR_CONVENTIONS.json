@@ -1,0 +1,79 @@
+{
+  "source_sha256": "43b749563f2bd01061f2cbe714b0b0514c2eaca4cb4847c74221ae7d476a8d8b",
+  "strict_optimization_contract_resolved": false,
+  "rsi_grid": {
+    "page": 30,
+    "table": 44,
+    "printed_values": [
+      3,
+      5,
+      9,
+      10,
+      12,
+      14,
+      20,
+      60
+    ],
+    "default": 6,
+    "default_in_printed_grid": false,
+    "reported_winners_include_6": true,
+    "winner_page": 31,
+    "winner_table": 46
+  },
+  "bias_grid": {
+    "default_page": 21,
+    "default_n": 10,
+    "default_threshold": 20,
+    "grid_page": 30,
+    "printed_thresholds": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "default_in_printed_grid": false
+  },
+  "dominance_violations": [
+    {
+      "index": "创业板指",
+      "indicator": "BOLL",
+      "reported_best_sharpe": 0.63,
+      "reported_default_sharpe": 0.93,
+      "page": 31,
+      "table": 47,
+      "rounding_can_explain": false
+    },
+    {
+      "index": "创业板指",
+      "indicator": "Aberration",
+      "reported_best_sharpe": 0.63,
+      "reported_default_sharpe": 0.97,
+      "page": 31,
+      "table": 47,
+      "rounding_can_explain": false
+    },
+    {
+      "index": "中证1000",
+      "indicator": "Aberration",
+      "reported_best_sharpe": 1.09,
+      "reported_default_sharpe": 1.11,
+      "page": 31,
+      "table": 47,
+      "rounding_can_explain": false
+    }
+  ],
+  "conditional_invariant": "With identical samples, accounting and objective, a maximum over a pool containing the default cannot be below the default score.",
+  "conclusion": "The visible tables do not establish identical hidden evaluation conventions. Request the actual candidate pool, evaluation sample/warmup, selection objective and author code; do not infer a uniquely correct repair.",
+  "author_questions": [
+    "Actual RSI and BIAS candidate pools: printed grid versus inclusion of defaults?",
+    "Why do the three global-best scores fall below defaults: different windows, warmup, execution, metrics, objective, or table corrections?",
+    "Per-index initial training start/minimum history, ties, parameter-switch positions and signal timing for half-year walk-forward?",
+    "MACD DEA, EMA initialization, KDJ initialization and CCI MD formula/author implementation?"
+  ]
+}
