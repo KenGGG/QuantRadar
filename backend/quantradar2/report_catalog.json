@@ -685,15 +685,15 @@
     "scope": "14技术指标 × 8指数 · 默认/全局/半年滚动对照",
     "adapter": "paper",
     "study": {
-      "status_label": "原件与口径已登记 · 严格复现未通过",
+      "status_label": "5/14指标真实行情诊断 · 严格复现未通过",
       "metrics": [
         {
-          "label": "原报告",
-          "value": "37 页"
+          "label": "本地诊断账户（含基准）",
+          "value": "88 份"
         },
         {
-          "label": "冻结数值目标",
-          "value": "5 项（核心首批）"
+          "label": "原报告默认指标覆盖",
+          "value": "5 / 14"
         },
         {
           "label": "可执行ETF资格",
@@ -791,6 +791,26 @@
         ],
         "status": "pending",
         "verified": false
+      },
+      {
+        "id": "diagnostic",
+        "title": "本地行情的部分方法诊断",
+        "pages": [
+          21,
+          22
+        ],
+        "original": [
+          "原文上证MA20年化24.84%、波动29.68%、Sharpe0.84、回撤幅度36.78%。"
+        ],
+        "local": [
+          "QMT八指数、5个默认指标、0/20bp两成本及持有基准共88份账户；80份指标账户独立核算通过。",
+          "本地上证MA20年化23.7752%、波动29.1043%、Sharpe0.8169、回撤36.7847%；四项仅回撤落入显示精度容差。",
+          "四个指数起点晚于原文；仅实现5/14默认指标，尚未执行全局/半年滚动调参。90份输入/结果/账本/审计文件重放逐字节一致。"
+        ],
+        "status": "different",
+        "verified": true,
+        "difference": "QMT替代输入、样本及次日收盘成交/250日统计约定，不能声称复现通过。",
+        "impact": "尚未隔离差异来源；不调参数贴合原文，不以这些账户证明ETF可执行。"
       }
     ],
     "source_api": "/api/v2/report-reproduction/reports/technical-timing/source"

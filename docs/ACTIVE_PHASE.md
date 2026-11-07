@@ -1,7 +1,9 @@
 # Active milestone: CHINA-POLICY-FLOW-ETF
 
-Updated: 2026-11-07. Status: ACTIVE.
+Updated: 2026-11-07. Status: AWAITING_EXTERNAL_DATA.
 Sole active goal: C02-STRICT-REPRODUCTION. C01 accepted: five PDF hashes/131 pages, initial 21 numerical targets, report catalog and finite research/qualification protocol frozen. Reproduce original methods and numbers; source gaps cannot be replaced with proxy claims.
+C02 progress: 5/14 technical defaults on 8 real QMT indexes; 88 diagnostic accounts including 8 controls; 80 independent cash audits, future-perturbation checks and 90-file byte-identical replay. Strict reproduction 0/5; ETF qualification false. QMT source/start-date/execution/statistics differences recorded; not accepted.
+External dependency: authorized original funds/ETF-share/NAV/holdings/publication-vintage exports and missing author conventions; see DATA_REQUIREMENTS.json and REPORT.md. Source location requested from user. No dependent optimization started.
 Queue: C03-ETF-ADAPTATION -> C04-BOUNDED-DISCOVERY -> C05-EXECUTION-AND-DELIVERY.
 Evidence and acceptance: docs/research/china-etf-policy/PLAN.md; sources.json; specs.json; REPORT.md.
 Prior TREND-TURNING-POINT-PAPER-REPRODUCTION is superseded for scheduling by this user request; P03/P04 evidence remains preserved and unaccepted work is not marked complete. Historical headers below are archival, not additional active goals.

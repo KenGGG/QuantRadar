@@ -1,0 +1,147 @@
+"""Read-only QMT technical-method diagnostic, with frozen report boundaries.
+
+This command never places orders, calls Hermes or modifies a research database.
+It does not claim strict reproduction of five reports from index prices.
+"""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'backend'))
+import numpy as np
+import pandas as pd
+from quantradar2.data_health import qmt_roots
+from quantradar2.qmt_files import read_file, provenance
+from quantradar2.policy_flow import default_price_signals, diagnostic_account
+
+ROOT = Path(__file__).resolve().parents[1]
+INDEXES = [
+    ('000001.SH', '1990-12-20'), ('000300.SH', '2002-01-07'),
+    ('000905.SH', '2005-01-04'), ('000016.SH', '2004-01-02'),
+    ('399006.SZ', '2010-06-01'), ('399001.SZ', '1991-04-04'),
+    ('000688.SH', '2020-01-02'), ('000852.SH', '2005-01-04'),
+]
+
+
+def dump(path, value):
+    path.write_text(json.dumps(value, ensure_ascii=False, indent=2,
+                               allow_nan=False) + '\n', encoding='utf-8')
+
+
+def audit_account(ledger, cost_bps):
+    """Independent scalar cash/unit account at each next-close execution."""
+    cash, units = 1., 0.
+    error = 0.
+    previous_target = 0.
+    signal = ledger.signal.fillna(0).tolist()
+    for i, row in enumerate(ledger.itertuples()):
+        target = signal[i - 1] if i else 0.
+        if target != previous_target:
+            value = cash + units * row.close
+            if target == 1:
+                cash, units = 0., value * (1 - cost_bps / 1e4) / row.close
+            else:
+                cash, units = value * (1 - cost_bps / 1e4), 0.
+        value = cash + units * row.close
+        error = max(error, abs(value - row.nav))
+        previous_target = target
+    return error
+
+
+def run(output):
+    output.mkdir(parents=True, exist_ok=True)
+    inputs = output / 'inputs'
+    ledgers = output / 'ledgers'
+    inputs.mkdir(exist_ok=True)
+    ledgers.mkdir(exist_ok=True)
+    coverage, metrics, audits = [], [], []
+    for security, report_start in INDEXES:
+        code, market = security.split('.')
+        paths = [r / market / '86400' / (code + '.DAT') for r in qmt_roots()]
+        path = next((p for p in paths if p.is_file()), None)
+        if path is None:
+            coverage.append(dict(security=security, status='missing'))
+            continue
+        before = hashlib.sha256(path.read_bytes()).hexdigest()
+        rows = read_file(path)
+        if hashlib.sha256(path.read_bytes()).hexdigest() != before:
+            raise ValueError('QMT source changed during snapshot')
+        frame = pd.DataFrame(rows).set_index('date')
+        frame = frame.loc[(frame.index >= report_start) & (frame.index <= '2021-07-21')]
+        if len(frame) < 30:
+            coverage.append(dict(security=security, status='insufficient_history'))
+            continue
+        close = frame.close.astype(float)
+        frame.to_csv(inputs / (security + '.csv'), float_format='%.15g', lineterminator='\n')
+        coverage.append(dict(security=security, source=str(path), sha256=before,
+            report_start=report_start, actual_start=str(frame.index[0]),
+            actual_end=str(frame.index[-1]), observations=len(frame),
+            start_matches=frame.index[0] == report_start,
+            status='alternative_source_unqualified_calendar',
+            calendar_coverage='not proven by matching first/last dates'))
+        signals = default_price_signals(close, ddof=1)
+        # Future perturbation must not alter any earlier input-derived signal.
+        cut = len(close) * 3 // 4
+        changed = close.copy()
+        changed.iloc[cut:] *= 2
+        causal = signals.iloc[:cut].equals(default_price_signals(changed).iloc[:cut])
+        for name in signals:
+            for cost in (0, 20):
+                result, ledger = diagnostic_account(close, signals[name], cost_bps=cost)
+                error = audit_account(ledger, cost)
+                if error > 1e-8 or not causal:
+                    raise ValueError('Independent cash or causality audit failed')
+                label = f'{security}-{name}-{cost}bp'
+                ledger.to_csv(ledgers / (label + '.csv'), float_format='%.15g', lineterminator='\n')
+                metrics.append(dict(security=security, indicator=name, **result))
+                audits.append(dict(account=label, independent_max_nav_error=error,
+                                   causal_future_perturbation=causal))
+        baseline, ledger = diagnostic_account(close, pd.Series(1., index=close.index))
+        metrics.append(dict(security=security, indicator='BUY_HOLD_NEXT_CLOSE', **baseline))
+    # Only the pre-frozen four MA20 exhibit values are compared here.
+    local = next((r for r in metrics if r['security'] == '000001.SH' and
+                  r['indicator'] == 'MA' and r['cost_bps'] == 0), None)
+    differences = []
+    for key, target, tolerance in [('annual_return', .2484, .00005),
+            ('volatility', .2968, .00005), ('sharpe', .84, .005),
+            ('max_drawdown', .3678, .00005)]:
+        value = local[key] if local else None
+        differences.append(dict(metric=key, target=target, actual=value,
+            tolerance=tolerance, difference=value-target if value is not None else None,
+            within_display_tolerance=abs(value-target)<=tolerance if value is not None else False,
+            strict_reproduced=False))
+    result = dict(status='partial_method_diagnostic', strict_reports_passed=0,
+        etf_qualified=False, implemented_default_indicators=5,
+        required_default_indicators=14, coverage=coverage, metrics=metrics,
+        frozen_target_comparisons=differences, assumptions=dict(source='QMT, not Wind',
+            execution='signal t close -> execute t+1 close -> earns t+1 to t+2',
+            positions='fractional index, 0/1 long-only; warmup cash',
+            std_ddof=1, annual_days=250, risk_free=0,
+            costs='0 and 20bp per side diagnostic, no minimum commission',
+            missing_conventions='not resolved from source; not tuned to fit exhibit'))
+    dump(output / 'result.json', result)
+    dump(output / 'audit.json', dict(passed=True, account_audits=audits,
+         parser=provenance(), no_orders=True, external_model_calls=0,
+         caveat='Method audit only; not five-report acceptance or ETF qualification'))
+    return result
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--output', type=Path, default=ROOT / 'var/china-etf-policy/diagnostic')
+    parser.add_argument('--check-inputs', type=Path,
+                        help='Inspect external CSV export folder only; does not run diagnostics')
+    args = parser.parse_args()
+    if args.check_inputs is not None:
+        from quantradar2.policy_intake import inspect_inputs
+        args.output.mkdir(parents=True, exist_ok=True)
+        gate = inspect_inputs(args.check_inputs)
+        dump(args.output / 'data-gate.json', gate)
+        print(json.dumps(dict(status=gate['status'], optimization_allowed=False,
+                             datasets={r['dataset']: r['status'] for r in gate['datasets']})))
+        sys.exit(2)
+    result = run(args.output)
+    print(json.dumps(dict(status=result['status'], accounts=len(result['metrics']),
+        strict_reports_passed=0, etf_qualified=False)))

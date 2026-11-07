@@ -1,0 +1,47 @@
+{
+  "goal": "C02-STRICT-REPRODUCTION",
+  "accepted": false,
+  "status": "awaiting_external_data",
+  "strict_reports_passed": 0,
+  "etf_qualified": false,
+  "diagnostic_account_summaries": 88,
+  "independent_indicator_accounts": 80,
+  "max_nav_error": 9.208633855450898e-12,
+  "replay_files": 90,
+  "replay_byte_identical": true,
+  "focused_tests_passed": 15,
+  "production_build_passed": true,
+  "browser_isolated": {
+    "passed": true,
+    "reports": 5,
+    "source_hashes_verified": 5,
+    "evidence_downloads": 20,
+    "real_api": true,
+    "isolated_database": true,
+    "worker": false,
+    "desktop": true,
+    "mobile": true,
+    "no_strategy_results_implied": true,
+    "page_errors": []
+  },
+  "browser_formal": {
+    "passed": true,
+    "reports": 5,
+    "source_hashes_verified": 5,
+    "evidence_downloads": 20,
+    "real_api": true,
+    "isolated_database": false,
+    "worker": "existing-service",
+    "url": "http://127.0.0.1:7242",
+    "desktop": true,
+    "mobile": true,
+    "no_strategy_results_implied": true,
+    "page_errors": []
+  },
+  "outstanding": [
+    "Original authorized dataset intake and author conventions",
+    "Remaining nine technical defaults and all original report experiments",
+    "Full per-exhibit numerical reconciliation",
+    "C03-C05 not started"
+  ]
+}
