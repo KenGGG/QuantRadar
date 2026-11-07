@@ -4,12 +4,12 @@
   "status": "awaiting_external_data",
   "strict_reports_passed": 0,
   "etf_qualified": false,
-  "diagnostic_account_summaries": 88,
-  "independent_indicator_accounts": 80,
-  "max_nav_error": 9.208633855450898e-12,
-  "replay_files": 90,
+  "diagnostic_account_summaries": 203,
+  "independent_indicator_accounts": 196,
+  "max_nav_error": 2.3874235921539366e-12,
+  "replay_files": 207,
   "replay_byte_identical": true,
-  "focused_tests_passed": 15,
+  "focused_tests_passed": 17,
   "production_build_passed": true,
   "browser_isolated": {
     "passed": true,
@@ -40,8 +40,22 @@
   },
   "outstanding": [
     "Original authorized dataset intake and author conventions",
-    "Remaining nine technical defaults and all original report experiments",
-    "Full per-exhibit numerical reconciliation",
+    "Global parameter grid and half-year walk-forward experiments",
+    "All original experiments for other four reports",
+    "Strict per-exhibit numerical/source parity acceptance",
     "C03-C05 not started"
-  ]
+  ],
+  "previous_five_indicator_diagnostic": {
+    "diagnostic_account_summaries": 88,
+    "independent_indicator_accounts": 80,
+    "max_nav_error": 9.208633855450898e-12,
+    "replay_files": 90,
+    "replay_byte_identical": true
+  },
+  "implemented_default_indicators": 14,
+  "complete_ohlc_indexes": 7,
+  "published_target_cells": 592,
+  "compared_cells": 512,
+  "within_display_tolerance": 82,
+  "technical_default_evidence": "technical-default-progress.json"
 }

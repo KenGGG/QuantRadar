@@ -112,3 +112,33 @@ def test_input_preflight_never_promotes_empty_or_schema_only_data(tmp_path):
         '2020-01-01,2020-01-01T18:00:00+08:00,A,1,fixture,1\n')
     row = next(r for r in inspect_inputs(tmp_path)['datasets'] if r['dataset'] == 'index_wind')
     assert row['status'] == 'schema_checked_unqualified' and not row['qualified']
+
+
+def test_all_technical_defaults_are_causal_and_keep_original_five():
+    close = pd.Series(100 + np.arange(240) / 15 + 15 * np.sin(np.arange(240) / 9))
+    frame = pd.DataFrame(dict(close=close, high=close+2, low=close-2))
+    options = dict(macd_dea='sma', cci_deviation='absolute')
+    signals = pf.default_technical_signals(frame, **options)
+    assert len(signals.columns) == 14
+    pd.testing.assert_frame_equal(signals[list(pf.default_price_signals(close))],
+                                  pf.default_price_signals(close))
+    changed = frame.copy()
+    changed.iloc[180:] *= 3
+    pd.testing.assert_frame_equal(signals.iloc[:180],
+        pf.default_technical_signals(changed, **options).iloc[:180])
+    assert signals.iloc[100:].notna().all().all()
+    assert set(signals.stack().unique()) <= {0., 1.}
+
+
+def test_technical_momentum_and_ohlc_failure_conventions():
+    close = pd.Series(np.arange(1., 121.))
+    frame = pd.DataFrame(dict(close=close, high=close+1, low=close-.5))
+    signals = pf.default_technical_signals(frame, macd_dea='ema', cci_deviation='absolute')
+    # Strictly rising price: rolling RSI=100 and CMO=100; both must be long.
+    assert signals.RSI.iloc[-1] == signals.CMO.iloc[-1] == 1
+    assert signals.DMA.iloc[-1] == 0  # constant MA difference is not increasing
+    frame.loc[25, 'high'] = frame.loc[25, 'close'] - 1
+    with pytest.raises(ValueError, match='Inconsistent OHLC'):
+        pf.default_technical_signals(frame, macd_dea='ema', cci_deviation='absolute')
+    with pytest.raises(ValueError, match='Explicit'):
+        pf.default_technical_signals(frame, macd_dea='unspecified', cci_deviation='absolute')

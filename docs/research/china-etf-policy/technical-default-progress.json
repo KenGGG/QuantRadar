@@ -1,0 +1,168 @@
+{
+  "accepted": false,
+  "strict_reports_passed": 0,
+  "etf_qualified": false,
+  "implemented_default_indicators": 14,
+  "required_default_indicators": 14,
+  "complete_ohlc_index_accounts": 7,
+  "account_summaries": 203,
+  "independently_audited_accounts": 196,
+  "max_nav_error": 2.3874235921539366e-12,
+  "coverage": [
+    {
+      "security": "000001.SH",
+      "source": "D:\\国信iQuant策略交易平台\\datadir\\SH\\86400\\000001.DAT",
+      "sha256": "79a73cffdeb9882a4624567ee58f95b53bab6e22397a64d0f7ebe80c0809ea8e",
+      "report_start": "1990-12-20",
+      "actual_start": "1990-12-20",
+      "actual_end": "2021-07-21",
+      "observations": 7475,
+      "start_matches": true,
+      "status": "rejected_inconsistent_ohlc",
+      "calendar_coverage": "not proven by matching first/last dates",
+      "invalid_rows": 9,
+      "invalid_dates": [
+        "1991-05-09",
+        "1991-06-06",
+        "1992-02-13",
+        "1992-03-04",
+        "1992-05-11",
+        "1992-06-16",
+        "1993-04-08",
+        "1994-02-18",
+        "2014-02-18"
+      ]
+    },
+    {
+      "security": "000300.SH",
+      "source": "D:\\国信iQuant策略交易平台\\datadir\\SH\\86400\\000300.DAT",
+      "sha256": "d72b78c3c95361d375432b428717263981a7286b65582ef371267683b7ed0143",
+      "report_start": "2002-01-07",
+      "actual_start": "2002-01-07",
+      "actual_end": "2021-07-21",
+      "observations": 4742,
+      "start_matches": true,
+      "status": "alternative_source_unqualified_calendar",
+      "calendar_coverage": "not proven by matching first/last dates"
+    },
+    {
+      "security": "000905.SH",
+      "source": "D:\\国信iQuant策略交易平台\\datadir\\SH\\86400\\000905.DAT",
+      "sha256": "8ecbecd94643e5054276466c1ad504945d296a06168cf316be3a1fd97174d19b",
+      "report_start": "2005-01-04",
+      "actual_start": "2007-01-16",
+      "actual_end": "2021-07-21",
+      "observations": 3531,
+      "start_matches": false,
+      "status": "alternative_source_unqualified_calendar",
+      "calendar_coverage": "not proven by matching first/last dates"
+    },
+    {
+      "security": "000016.SH",
+      "source": "D:\\国信iQuant策略交易平台\\datadir\\SH\\86400\\000016.DAT",
+      "sha256": "5dede78521990bbb26087f60a4f971017ce7d142e041701c16e444211f7edd89",
+      "report_start": "2004-01-02",
+      "actual_start": "2004-01-05",
+      "actual_end": "2021-07-21",
+      "observations": 4264,
+      "start_matches": false,
+      "status": "alternative_source_unqualified_calendar",
+      "calendar_coverage": "not proven by matching first/last dates"
+    },
+    {
+      "security": "399006.SZ",
+      "source": "D:\\国信iQuant策略交易平台\\datadir\\SZ\\86400\\399006.DAT",
+      "sha256": "fa724558508fa28eca134e065e82d518206f11956f6783727d30d32aa81c9a02",
+      "report_start": "2010-06-01",
+      "actual_start": "2010-06-02",
+      "actual_end": "2021-07-21",
+      "observations": 2707,
+      "start_matches": false,
+      "status": "alternative_source_unqualified_calendar",
+      "calendar_coverage": "not proven by matching first/last dates"
+    },
+    {
+      "security": "399001.SZ",
+      "source": "D:\\国信iQuant策略交易平台\\datadir\\SZ\\86400\\399001.DAT",
+      "sha256": "15f81221d52997e7a06c1aa025a69604f9842456b5fb53c3cc2b17e5d75cb18f",
+      "report_start": "1991-04-04",
+      "actual_start": "1991-04-04",
+      "actual_end": "2021-07-21",
+      "observations": 7418,
+      "start_matches": true,
+      "status": "alternative_source_unqualified_calendar",
+      "calendar_coverage": "not proven by matching first/last dates"
+    },
+    {
+      "security": "000688.SH",
+      "source": "D:\\国信iQuant策略交易平台\\datadir\\SH\\86400\\000688.DAT",
+      "sha256": "5aeb684702077f87c2191d41e0fcd10f124c8b235de0fa45e7cab9483d6ce2df",
+      "report_start": "2020-01-02",
+      "actual_start": "2020-01-02",
+      "actual_end": "2021-07-21",
+      "observations": 376,
+      "start_matches": true,
+      "status": "alternative_source_unqualified_calendar",
+      "calendar_coverage": "not proven by matching first/last dates"
+    },
+    {
+      "security": "000852.SH",
+      "source": "D:\\国信iQuant策略交易平台\\datadir\\SH\\86400\\000852.DAT",
+      "sha256": "74348043241374a2dd894340ca096a5bdd415e51f214b332b50905595d707e82",
+      "report_start": "2005-01-04",
+      "actual_start": "2009-02-23",
+      "actual_end": "2021-07-21",
+      "observations": 3021,
+      "start_matches": false,
+      "status": "alternative_source_unqualified_calendar",
+      "calendar_coverage": "not proven by matching first/last dates"
+    }
+  ],
+  "assumptions": {
+    "source": "QMT, not Wind",
+    "execution": "signal t close -> execute t+1 close -> earns t+1 to t+2",
+    "positions": "fractional index, 0/1 long-only; warmup cash",
+    "std_ddof": 1,
+    "annual_days": 250,
+    "risk_free": 0,
+    "costs": "0 and 20bp per side diagnostic, no minimum commission",
+    "missing_conventions": "not resolved from source; not tuned to fit exhibit",
+    "macd_dea": "sma",
+    "cci_deviation": "absolute",
+    "ema": "adjust=False; first value seed; full-window min_periods",
+    "kdj": "seed K=D=50; flat range RSV=50; smoothing alpha=1/3",
+    "dma": "both lines positive/negative and same-day increasing/decreasing",
+    "cci": "TP=close, strict crossings at -100/+100; ties hold"
+  },
+  "replay_files": 207,
+  "replay_byte_identical": true,
+  "methods_remaining": [
+    "Global parameter-grid exhibit diagnostics",
+    "Half-year expanding walk-forward parameter selection",
+    "Original-data and author-convention acceptance"
+  ],
+  "frozen_output": "var\\china-etf-policy\\technical-defaults-v2",
+  "implementation_sha256": {
+    "scripts\\v2_china_policy_reproduce.py": "b3a3e63da62b040863971de6033fd576a59c6d652e3c449da8a419ebdcfbca85",
+    "backend\\quantradar2\\policy_flow.py": "a2bdd4334b4d7d87fcb5c096a87b468530e304abdbd5459b54fe4df5bc5a552a"
+  },
+  "libraries": {
+    "numpy": "2.5.3",
+    "pandas": "2.3.3"
+  },
+  "focused_tests_passed": 17,
+  "formal_browser": {
+    "passed": true,
+    "reports": 5,
+    "source_hashes_verified": 5,
+    "evidence_downloads": 20,
+    "real_api": true,
+    "isolated_database": false,
+    "worker": "existing-service",
+    "url": "http://127.0.0.1:7242",
+    "desktop": true,
+    "mobile": true,
+    "no_strategy_results_implied": true,
+    "page_errors": []
+  }
+}

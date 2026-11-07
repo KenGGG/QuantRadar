@@ -2,7 +2,7 @@
 
 Updated: 2026-11-07. Status: AWAITING_EXTERNAL_DATA.
 Sole active goal: C02-STRICT-REPRODUCTION. C01 accepted: five PDF hashes/131 pages, initial 21 numerical targets, report catalog and finite research/qualification protocol frozen. Reproduce original methods and numbers; source gaps cannot be replaced with proxy claims.
-C02 progress: 5/14 technical defaults on 8 real QMT indexes; 88 diagnostic accounts including 8 controls; 80 independent cash audits, future-perturbation checks and 90-file byte-identical replay. Strict reproduction 0/5; ETF qualification false. QMT source/start-date/execution/statistics differences recorded; not accepted.
+C02 progress: all 14 technical defaults implemented with explicit unresolved conventions; 7/8 indexes pass OHLC intake, 203 account summaries/196 independent cash audits and 207-file byte-identical replay. Eight original default tables/592 numerical cells extracted and visually checked; 512 comparable cells, 82 within display tolerance, no strict acceptance. Prior five-indicator/8-index/88-summary diagnostic preserved. Nine inconsistent early Shanghai OHLC rows rejected without repair. Strict reproduction 0/5; ETF qualification false. Global-grid and half-year walk-forward experiments remain outstanding.
 External dependency: authorized original funds/ETF-share/NAV/holdings/publication-vintage exports and missing author conventions; see DATA_REQUIREMENTS.json and REPORT.md. Source location requested from user. No dependent optimization started.
 Queue: C03-ETF-ADAPTATION -> C04-BOUNDED-DISCOVERY -> C05-EXECUTION-AND-DELIVERY.
 Evidence and acceptance: docs/research/china-etf-policy/PLAN.md; sources.json; specs.json; REPORT.md.

@@ -14,7 +14,7 @@ import numpy as np
 import pandas as pd
 from quantradar2.data_health import qmt_roots
 from quantradar2.qmt_files import read_file, provenance
-from quantradar2.policy_flow import default_price_signals, diagnostic_account
+from quantradar2.policy_flow import default_price_signals, default_technical_signals, diagnostic_account
 
 ROOT = Path(__file__).resolve().parents[1]
 INDEXES = [
@@ -50,7 +50,9 @@ def audit_account(ledger, cost_bps):
     return error
 
 
-def run(output):
+def run(output, all_defaults=False, macd_dea=None, cci_deviation=None):
+    if all_defaults and (macd_dea is None or cci_deviation is None):
+        raise ValueError('All-default diagnostics require explicit MACD DEA and CCI conventions')
     output.mkdir(parents=True, exist_ok=True)
     inputs = output / 'inputs'
     ledgers = output / 'ledgers'
@@ -81,12 +83,23 @@ def run(output):
             start_matches=frame.index[0] == report_start,
             status='alternative_source_unqualified_calendar',
             calendar_coverage='not proven by matching first/last dates'))
-        signals = default_price_signals(close, ddof=1)
+        if all_defaults:
+            bad = frame[(frame.high < frame.close) | (frame.low > frame.close) |
+                        (frame.high < frame.low) | (frame.low <= 0)]
+            if not bad.empty:
+                coverage[-1].update(status='rejected_inconsistent_ohlc',
+                    invalid_rows=len(bad), invalid_dates=list(bad.index))
+                bad.to_csv(inputs / (security + '-rejected-ohlc.csv'),
+                           float_format='%.15g', lineterminator='\n')
+                continue
+        compute = (lambda data: default_technical_signals(data, macd_dea=macd_dea,
+            cci_deviation=cci_deviation)) if all_defaults else (lambda data: default_price_signals(data.close))
+        signals = compute(frame)
         # Future perturbation must not alter any earlier input-derived signal.
         cut = len(close) * 3 // 4
-        changed = close.copy()
-        changed.iloc[cut:] *= 2
-        causal = signals.iloc[:cut].equals(default_price_signals(changed).iloc[:cut])
+        changed = frame.copy()
+        changed.loc[changed.index[cut:], ['close', 'high', 'low']] *= 2
+        causal = signals.iloc[:cut].equals(compute(changed).iloc[:cut])
         for name in signals:
             for cost in (0, 20):
                 result, ledger = diagnostic_account(close, signals[name], cost_bps=cost)
@@ -113,7 +126,7 @@ def run(output):
             within_display_tolerance=abs(value-target)<=tolerance if value is not None else False,
             strict_reproduced=False))
     result = dict(status='partial_method_diagnostic', strict_reports_passed=0,
-        etf_qualified=False, implemented_default_indicators=5,
+        etf_qualified=False, implemented_default_indicators=14 if all_defaults else 5,
         required_default_indicators=14, coverage=coverage, metrics=metrics,
         frozen_target_comparisons=differences, assumptions=dict(source='QMT, not Wind',
             execution='signal t close -> execute t+1 close -> earns t+1 to t+2',
@@ -121,9 +134,18 @@ def run(output):
             std_ddof=1, annual_days=250, risk_free=0,
             costs='0 and 20bp per side diagnostic, no minimum commission',
             missing_conventions='not resolved from source; not tuned to fit exhibit'))
+    if all_defaults:
+        result['assumptions'].update(macd_dea=macd_dea, cci_deviation=cci_deviation,
+            ema='adjust=False; first value seed; full-window min_periods',
+            kdj='seed K=D=50; flat range RSV=50; smoothing alpha=1/3',
+            dma='both lines positive/negative and same-day increasing/decreasing',
+            cci='TP=close, strict crossings at -100/+100; ties hold')
     dump(output / 'result.json', result)
     dump(output / 'audit.json', dict(passed=True, account_audits=audits,
          parser=provenance(), no_orders=True, external_model_calls=0,
+         implementation_sha256={str(path.relative_to(ROOT)): hashlib.sha256(path.read_bytes()).hexdigest()
+            for path in [Path(__file__).resolve(), ROOT/'backend/quantradar2/policy_flow.py']},
+         libraries=dict(numpy=np.__version__, pandas=pd.__version__),
          caveat='Method audit only; not five-report acceptance or ETF qualification'))
     return result
 
@@ -133,6 +155,9 @@ if __name__ == '__main__':
     parser.add_argument('--output', type=Path, default=ROOT / 'var/china-etf-policy/diagnostic')
     parser.add_argument('--check-inputs', type=Path,
                         help='Inspect external CSV export folder only; does not run diagnostics')
+    parser.add_argument('--all-defaults', action='store_true')
+    parser.add_argument('--macd-dea', choices=['sma', 'ema'])
+    parser.add_argument('--cci-deviation', choices=['absolute', 'printed_signed'])
     args = parser.parse_args()
     if args.check_inputs is not None:
         from quantradar2.policy_intake import inspect_inputs
@@ -142,6 +167,8 @@ if __name__ == '__main__':
         print(json.dumps(dict(status=gate['status'], optimization_allowed=False,
                              datasets={r['dataset']: r['status'] for r in gate['datasets']})))
         sys.exit(2)
-    result = run(args.output)
+    if args.all_defaults and args.output.resolve() == (ROOT / 'var/china-etf-policy/diagnostic').resolve():
+        parser.error('Use a new --output directory to preserve the frozen five-indicator run')
+    result = run(args.output, args.all_defaults, args.macd_dea, args.cci_deviation)
     print(json.dumps(dict(status=result['status'], accounts=len(result['metrics']),
         strict_reports_passed=0, etf_qualified=False)))

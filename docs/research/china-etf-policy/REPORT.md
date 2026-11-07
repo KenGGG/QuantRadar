@@ -51,3 +51,19 @@ C02保持未验收，C03-C05排队。当前没有严格复现通过的报告，�
 隔离API和正式7242两次真实Edge验收均通过：5份报告详情、5份原件下载SHA256、20份证据下载、搜索、桌面和390px手机布局，无pageerror。正式7242在确认无RUNNING/QUEUED回测、研究job和pattern session均终态后，使用记录PID/创建时间/命令身份校验停止旧API并重新加载；数据服务和QMT未重启，未提交策略或订单。正式入口 http://127.0.0.1:7242/?section=reproduction 。证据 var/china-etf-policy/browser-live/result.json。
 
 C01提交f38f095；本次C02仅提交部分实现和诊断证据，不能视作C02通过或整个里程碑完成。
+
+## C02 默认技术指标补全（后续进展，保留前述冻结诊断）
+
+14种默认规则现已全部实现。新增Aberration、BIAS、MACD、TRIX、DMA、RSI、CMO、KDJ与CCI；未执行参数优化。MACD的DEA采用明确的SMA分支；EMA为adjust=False、首值初始化和满窗口预热；KDJ初始K=D=50、平价区间RSV=50；DMA取两线同日增减；这些未披露细节仍是本地约定。CCI按原文收盘价替代TP；第13页图像确认印刷MD为有符号MA-TP，代码另保留printed_signed分支，而本轮事先指定absolute分支。未通过挑选更贴近原文的分支验收。
+
+完整OHLC检查发现上证9行close不在[low,high]内，记录在var/china-etf-policy/technical-defaults-v1/inputs/000001.SH-rejected-ohlc.csv，拒绝该指数的14指标分支；没有改写high/low或填充价格。其余7指数运行14规则×2成本，共196份指标账户；另7份持有基准摘要，共203份结果。独立逐日现金/份额核算、未来价格扰动和207份文件字节级重放均通过。原先5指标×8指数的90文件诊断不覆盖，仍可用于收盘价方法对照。
+
+technical-default-targets.json由原件SHA256核验后直接抽取图表29/31/33/35/37/39/41/43：112行指标、8行指数自身、592个原始展示值；每格保留印刷字符串、数值、由小数精度确定的半单位容差、表号和页码。八表渲染后已目视核查，包括负收益/负Sharpe/负回撤。该目标矩阵扩充首批21个目标，不替代其他报告全部实验。
+
+technical-default-comparison.json逐格记录原值、本地值、差值和状态。592格中512格有定义的本地统计，82格在显示容差内；缺失80格包括未运行的上证74格及6格无收益波动因而无定义的Sharpe。容差内不代表原版数值复现，样本、源数据、执行与公式约定仍未对齐。统计差异也没有被证实只由某一因素造成。全局参数池和每年6/12月重估实验尚未执行。
+
+运行命令：`.venv-v2/Scripts/python.exe scripts/v2_china_policy_reproduce.py --all-defaults --macd-dea sma --cci-deviation absolute --output var/china-etf-policy/technical-defaults-v1`。输出必须使用新目录，以免覆盖原五指标证据。完整默认规则仍为方法诊断，C02未通过，C03-C05未启动。
+
+补充约定：printed_signed分支将每个历史时点的MA_t-TP_t再滚动平均；若印刷式中的MA理解为同一个当日MA，则与该窗口TP均值之差恒为0。印刷公式不足以确定作者实现，两个分支均不能自动算严格对齐。新增全部默认规则后，研报/公式/时点预检共17项测试通过；原有15项结果属于前次冻结验收。
+
+本轮最终冻结输出为var/china-etf-policy/technical-defaults-v2（v1保留），audit.json附本地方法模块与执行脚本SHA256及NumPy/pandas版本。v2与v1的result.json逐字节相同；v2独立重放207文件逐字节相同，代码哈希与当前文件核对一致。正式7242真实Edge五报告/PDF哈希/20份证据/桌面与手机检查再次通过，未重启服务或启动研究任务。详见technical-default-progress.json。

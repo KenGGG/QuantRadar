@@ -136,6 +136,98 @@ def default_price_signals(close, ddof=1):
     })
 
 
+def default_technical_signals(frame, *, macd_dea, cci_deviation, kdj_seed=50., ddof=1):
+    """All 14 Huatai defaults, projected to long/cash for diagnostics.
+
+    Caller must name ambiguous DEA/CCI conventions. EMA uses adjust=False,
+    first-observation initialization, full-window warmup. KDJ starts at the
+    declared seed; a zero high-low range uses RSV=50. These are local
+    assumptions, not evidence that the author's hidden implementation agrees.
+    CCI uses close as TP, as the report explicitly states on p13.
+    """
+    if macd_dea not in {'sma', 'ema'} or cci_deviation not in {'absolute', 'printed_signed'}:
+        raise ValueError('Explicit DEA and CCI conventions required')
+    if not math.isfinite(kdj_seed) or not 0 <= kdj_seed <= 100:
+        raise ValueError('KDJ seed must be in [0,100]')
+    if not {'close', 'high', 'low'} <= set(frame):
+        raise ValueError('OHLC fields required')
+    x, high, low = (series(frame[name]) for name in ('close', 'high', 'low'))
+    if frame[['close', 'high', 'low']].isna().any().any() or (low <= 0).any():
+        raise ValueError('Complete positive OHLC required')
+    if ((high < x) | (low > x) | (high < low)).any():
+        raise ValueError('Inconsistent OHLC')
+    signals = default_price_signals(x, ddof)
+
+    def ema(values, n):
+        return values.ewm(span=n, adjust=False, min_periods=n).mean()
+
+    def events(buy, sell, valid):
+        changes = pd.Series(np.nan, index=x.index)
+        changes.loc[valid & buy] = 1.
+        changes.loc[valid & sell] = 0.
+        return changes.ffill().fillna(0).where(valid)
+
+    # p19: upper-band entry, middle-band exit; -1 signals project to cash.
+    mean = x.rolling(20).mean()
+    upper = mean + 2 * x.rolling(20).std(ddof=ddof)
+    signals['Aberration'] = threshold_state(x, upper, mean)
+    bias = (x / x.rolling(10).mean() - 1) * 100
+    signals['BIAS'] = threshold_state(bias, 20, -20)
+
+    dif = ema(x, 12) - ema(x, 26)
+    dea = dif.rolling(9).mean() if macd_dea == 'sma' else ema(dif, 9)
+    signals['MACD'] = threshold_state(2 * (dif - dea), 0, 0)
+    triple = ema(ema(ema(x, 12), 12), 12)
+    trix = (triple / triple.shift(1) - 1) * 100
+    signals['TRIX'] = threshold_state(trix, trix.rolling(9).mean(), trix.rolling(9).mean())
+
+    dma = x.rolling(10).mean() - x.rolling(50).mean()
+    ama = dma.rolling(10).mean()
+    signals['DMA'] = events((dma > 0) & (ama > 0) & (dma.diff() > 0) & (ama.diff() > 0),
+                            (dma < 0) & (ama < 0) & (dma.diff() < 0) & (ama.diff() < 0),
+                            dma.notna() & ama.notna() & ama.shift(1).notna())
+
+    delta = x.diff()
+    up6 = delta.clip(lower=0).rolling(6).sum()
+    down6 = (-delta.clip(upper=0)).rolling(6).sum()
+    rsi = 100 * up6 / (up6 + down6).replace(0, np.nan)
+    signals['RSI'] = threshold_state(rsi, 80, 20)
+    up12 = delta.clip(lower=0).rolling(12).sum()
+    down12 = (-delta.clip(upper=0)).rolling(12).sum()
+    cmo = 100 * (up12 - down12) / (up12 + down12).replace(0, np.nan)
+    signals['CMO'] = threshold_state(cmo, 0, 0)
+
+    floor, ceiling = low.rolling(9).min(), high.rolling(9).max()
+    span = ceiling - floor
+    rsv = 100 * (x - floor) / span.replace(0, np.nan)
+    rsv = rsv.mask(span == 0, 50.)
+    k, d = pd.Series(np.nan, index=x.index), pd.Series(np.nan, index=x.index)
+    previous_k = previous_d = float(kdj_seed)
+    for i, value in enumerate(rsv):
+        if pd.notna(value):
+            previous_k = previous_k * 2 / 3 + value / 3
+            previous_d = previous_d * 2 / 3 + previous_k / 3
+            k.iloc[i], d.iloc[i] = previous_k, previous_d
+    signals['KDJ'] = threshold_state(k - d, 0, 0)
+
+    ma = x.rolling(14).mean()
+    if cci_deviation == 'absolute':
+        md = x.rolling(14).apply(lambda y: np.abs(y - y.mean()).mean(), raw=True)
+    else:
+        # One reading of p13: each historical MA_t minus TP_t is averaged.
+        # Holding today's MA fixed across TP history instead gives identically
+        # zero MD; the printing does not resolve this ambiguity.
+        md = (ma - x).rolling(14).mean()
+    cci = (x - ma) / (.015 * md.replace(0, np.nan))
+    buy = pd.Series(False, index=x.index)
+    sell = buy.copy()
+    for level in (-100, 100):
+        buy |= (cci > level) & (cci.shift(1) <= level)
+        sell |= (cci < level) & (cci.shift(1) >= level)
+    signals['CCI'] = events(buy, sell, cci.notna() & cci.shift(1).notna())
+    return signals
+
+
 def diagnostic_account(close, signal, annual_days=250, cost_bps=0):
     """Fractional index account: t close signal, t+1 close execution.
 
