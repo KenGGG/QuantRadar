@@ -183,6 +183,17 @@ def create_app(runtime=None,worker=True):
         from .report_reproduction import detail
         return detail(ROOT,identity)
 
+    @app.get('/api/v2/report-reproduction/reports/{identity}/evidence/{key}')
+    def paper_evidence(identity: str, key: int):
+        from .report_reproduction import evidence_path
+        try:
+            path = evidence_path(ROOT, identity, key)
+        except KeyError:
+            raise HTTPException(404, 'Unknown report evidence') from None
+        if not path.is_file():
+            raise HTTPException(404, 'Report evidence unavailable')
+        return FileResponse(path, filename=path.name)
+
     @app.get('/api/v2/report-reproduction/kronos')
     def kronos_reproduction():
         from .kronos_research import research_view

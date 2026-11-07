@@ -33,7 +33,29 @@ def registry(root):
     return list(records.values())
 
 
+PAPER_EVIDENCE = {
+    'momentum-turning-points': {
+        '研究过程报告': 'mtp/REPORT.md',
+        '期刊数值差异 CSV': 'mtp/results/paper_differences.csv',
+    },
+    'breaking-bad-trends': {
+        '研究过程报告': 'bbt/REPORT.md',
+        '匹配月份的代理指标 CSV': 'bbt/results/matched-metrics.csv',
+        '固定基准复算': 'baselines/README.md',
+    },
+}
+
+
+def evidence_path(root, identity, key):
+    files = [*PAPER_EVIDENCE.get(identity, {}).values(), 'AUDIT.md'] if identity in PAPER_EVIDENCE else []
+    if not 0 <= key < len(files):
+        raise KeyError(identity)
+    return root / 'docs/research/qdii-timing/paper-reproduction' / files[key]
+
+
 def result_for(root,report):
+    if report.get('adapter') == 'paper':
+        return {}
     base=(root/'var').resolve()
     directory=(base/report.get('evidence_directory','report-reproduction/reports/'+report['id'])).resolve()
     if not directory.is_relative_to(base):raise ValueError('Report evidence must stay in workspace var')
@@ -47,6 +69,7 @@ def result_for(root,report):
 
 
 def summary(report,result):
+    study = report.get("study") if report.get("adapter") == "paper" else None
     variants=result.get('variants',[])
     primary=next((v for v in variants if v['id']==report.get('primary_variant')),None)
     account=next((a for a in (primary or {}).get('accounts',[]) if a['summary']['cost_bps_each_side']==0),None)
@@ -55,7 +78,7 @@ def summary(report,result):
     complete=bool(result.get('full_pipeline_executed'))
     status='repair_in_progress' if result.get('status')=='repair_in_progress' else 'result_differs' if complete and reported is not None and actual is not None and abs(actual-reported)>1e-8 else 'executed' if complete else 'in_progress' if variants or (result.get('training') or {}).get('config') else 'not_run'
     return {k:report.get(k) for k in ['id','title','institution','published_date','scope','adapter','source_url','source_api','result_api','export_api']}|dict(
-        status=status,status_label={'repair_in_progress':'已确认随机身份问题 · 修正重跑中','result_differs':'流程已完成 · 结果不一致','executed':'已执行 · 待核对原文结果','in_progress':'复现进行中','not_run':'待复现'}[status],
+        study=study, status='paper_review' if study else status,status_label=study['status_label'] if study else {'repair_in_progress':'已确认随机身份问题 · 修正重跑中','result_differs':'流程已完成 · 结果不一致','executed':'已执行 · 待核对原文结果','in_progress':'复现进行中','not_run':'待复现'}[status],
         reported_return=reported,actual_return=actual,difference_pp=(actual-reported)*100 if actual is not None and reported is not None else None,
         variant_count=len(variants),primary_label=(primary or {}).get('label'),audit_passed=bool((result.get('trained_audit') or {}).get('passed')))
 
@@ -119,6 +142,12 @@ def detail(root,identity):
     if report is None:raise KeyError(identity)
     result=result_for(root,report)
     steps=kronos_steps(root,report,result) if report.get('adapter')=='kronos' else [s|dict(status=s.get('status','pending'),local=s.get('local',['尚未执行，暂无本地证据。']),verified=s.get('verified',False),cause_confirmed=False) for s in report.get('steps',[])]
-    return summary(report,result)|dict(steps=steps,monthly_selection=result.get('trained_rolling_selection',[]),seed_stability=result.get('seed_stability'),naive_baseline=result.get('naive_baseline'),inference_repair=result.get('inference_repair'),repair_progress=result.get('repair_progress'),
+    links = PAPER_EVIDENCE.get(identity)
+    evidence_files = [
+        dict(label=label, url=f'/api/v2/report-reproduction/reports/{identity}/evidence/{i}')
+        for i, label in enumerate([*links, '独立审查'])
+        if evidence_path(root, identity, i).is_file()
+    ] if links else []
+    return summary(report,result)|dict(steps=steps,evidence_files=evidence_files,monthly_selection=result.get('trained_rolling_selection',[]),seed_stability=result.get('seed_stability'),naive_baseline=result.get('naive_baseline'),inference_repair=result.get('inference_repair'),repair_progress=result.get('repair_progress'),
         causality_note='已确认的方法差异和结果不一致，不等于已经证明误差来源。核算通过表示本地计算可核对，不表示复现了作者结论。',
         result_variants=[dict(id=v['id'],label=v['label'],accounts=[a['summary'] for a in v['accounts']],metrics=v.get('metrics',[])) for v in result.get('variants',[])])

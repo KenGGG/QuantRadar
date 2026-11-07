@@ -165,5 +165,204 @@
         "disclosure": "结果与部分口径已披露"
       }
     ]
+  },
+  {
+    "id": "momentum-turning-points",
+    "title": "Momentum Turning Points",
+    "institution": "Journal of Financial Economics",
+    "published_date": "2023-09-01",
+    "scope": "月度快慢动量 · 四种市场状态 · 作者原档复算",
+    "source_url": "https://people.duke.edu/~charvey/Research/Published_Papers/P158_Momentum_turning_points.pdf",
+    "adapter": "paper",
+    "study": {
+      "status_label": "作者原档已复算 · 差异已记录",
+      "metrics": [
+        {
+          "label": "美国核心样本",
+          "value": "600 个月"
+        },
+        {
+          "label": "作者工作表达到显示精度",
+          "value": "595 / 600"
+        },
+        {
+          "label": "期刊表 2、6 达到显示精度",
+          "value": "85 / 99"
+        }
+      ]
+    },
+    "steps": [
+      {
+        "id": "sources",
+        "title": "版本和数据冻结",
+        "original": [
+          "期刊版使用美国市值加权股票市场月度超额收益，并提供作者复现包。"
+        ],
+        "local": [
+          "冻结 Mendeley V1，逐项校验九个原文件的 SHA-256。"
+        ],
+        "status": "aligned",
+        "difference": null,
+        "verified": true
+      },
+      {
+        "id": "states",
+        "title": "快慢动量与四种状态",
+        "original": [
+          "用过去 12 月与 1 月超额收益方向区分牛市、回调、熊市、反弹，上一月信号用于下一月收益。"
+        ],
+        "local": [
+          "复算 1969-01 至 2018-12 的 600 个月，并检查 24 项时序扰动。"
+        ],
+        "status": "aligned",
+        "difference": null,
+        "verified": true
+      },
+      {
+        "id": "static",
+        "title": "静态策略和状态归因",
+        "original": [
+          "比较市场、慢速、快速和三种固定混合，分解状态收益与波动。"
+        ],
+        "local": [
+          "期刊表 2 年化收益、波动、Sharpe、最大回撤吻合。期刊表 3B 的协方差贡献与作者 notebook 的条件方差拆分分别计算。"
+        ],
+        "status": "different",
+        "difference": "表 2 另有三个相差 0.01 显示单位的数值。",
+        "verified": true
+      },
+      {
+        "id": "dynamic",
+        "title": "动态速度与事后上界",
+        "original": [
+          "用训练期条件矩估计回调与反弹权重，并和事后最优 Sharpe 上界对照。"
+        ],
+        "local": [
+          "逐个复算八个固定训练截止。PDF 排版确认公式使用牛熊合并二阶矩。独立核验八组事后最优权重网格。"
+        ],
+        "status": "different",
+        "difference": "表 6 动态 Sharpe 最大差 0.001，速度最大差 0.01，效率最大差 0.002。",
+        "verified": true
+      },
+      {
+        "id": "audit",
+        "title": "重放、国际样本和验收",
+        "original": [
+          "正文与附录包含国际市场及稳健性扩展。"
+        ],
+        "local": [
+          "复算表 1–9 和附录 C.1，16 份输出重放一致。"
+        ],
+        "status": "different",
+        "difference": "作者工作表五个差异集中在表 7 的牛市行，最大差 0.4 个百分点。",
+        "verified": true
+      }
+    ]
+  },
+  {
+    "id": "breaking-bad-trends",
+    "title": "Breaking Bad Trends",
+    "institution": "Financial Analysts Journal",
+    "published_date": "2024",
+    "scope": "趋势转折频率 · 动态与静态趋势 · 43 市场原值待验收",
+    "source_url": "https://people.duke.edu/~charvey/Research/Published_Papers/P167_Breaking_bad_trends.pdf",
+    "adapter": "paper",
+    "study": {
+      "status_label": "方法已复算 · 原始数据待补",
+      "metrics": [
+        {
+          "label": "期刊期货市场",
+          "value": "43 个"
+        },
+        {
+          "label": "按附录边界核对",
+          "value": "1,258 个资产年"
+        },
+        {
+          "label": "真实价格代理",
+          "value": "SPX 与 NDX"
+        }
+      ]
+    },
+    "steps": [
+      {
+        "id": "sources",
+        "title": "期刊版本和原始期货面板",
+        "original": [
+          "论文使用 43 个 Barchart 期货市场，评估 1990–2022 年，按到期月月初滚动近月。"
+        ],
+        "local": [
+          "按附录 A 锁定市场、类别、起始月和终点，独立核对 1,258 个完整资产年。"
+        ],
+        "status": "different",
+        "difference": "原版月度期货超额收益面板尚未取得。",
+        "verified": true
+      },
+      {
+        "id": "frequency",
+        "title": "分歧频率与静态趋势",
+        "original": [
+          "图 1–3 比较 12 月与 1 月信号的分歧频率和静态趋势绩效。"
+        ],
+        "local": [
+          "两指数价格和滞后短债利率代理下，排除 2020 年的 32 年回归斜率为 −4.56 个百分点，R² 为 0.371。"
+        ],
+        "status": "different",
+        "difference": "代理包含两个股指，原图使用跨资产期货。",
+        "verified": true
+      },
+      {
+        "id": "dynamic",
+        "title": "动态权重与公式分支",
+        "original": [
+          "主动态策略用 12 月与 2 月信号，每 30 个月重估，每状态至少 12 个已实现月。"
+        ],
+        "local": [
+          "核对附录排版，分别计算期刊印刷式与只改变反弹符号的敏感性分支。检查 100 个拟合窗口。"
+        ],
+        "status": "different",
+        "difference": "附录反弹项的印刷符号与正文叙述方向不同。",
+        "verified": true
+      },
+      {
+        "id": "outcome",
+        "title": "匹配月份的代理对照",
+        "original": [
+          "在相同月份比较静态慢速与动态趋势。"
+        ],
+        "local": [
+          "SPX 静态与印刷式动态年化算术超额分别为 5.44% 和 1.65%，共 396 月。NDX 分别为 7.39% 和 7.97%，共 241 月。七份代理输出重放一致。"
+        ],
+        "status": "different",
+        "difference": "代理结果不支持原论文 43 市场的数值验收。",
+        "verified": true
+      },
+      {
+        "id": "baselines",
+        "title": "固定趋势基准",
+        "original": [
+          "以 Faber 10 月均线与经典 12 月时间序列动量作为外部参照。"
+        ],
+        "local": [
+          "Faber 在广义美股总收益代理的年化为 10.05%、回撤为 24.38%。AQR 原论文公开 TSMOM 聚合因子 300 个月的年化波动为 12.33%。"
+        ],
+        "status": "different",
+        "difference": "Faber 缺 GFD 同版输入；TSMOM 聚合核验缺 58 个底层合约。",
+        "verified": true
+      },
+      {
+        "id": "pending",
+        "title": "原始面板验收与后续",
+        "original": [
+          "以论文原始期货收益逐图核验收益、回撤及换手。"
+        ],
+        "local": [
+          "已准备面板接入和 17 项公开统计量对账。中国 QDII ETF 本地化排在论文验收之后。"
+        ],
+        "status": "pending",
+        "difference": "需要获授权的原版月度面板及合约展期记录。",
+        "verified": false
+      }
+    ]
   }
 ]

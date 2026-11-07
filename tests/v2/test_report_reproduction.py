@@ -8,7 +8,7 @@ SOURCE=Path(__file__).resolve().parents[2]/'backend/quantradar2/report_catalog.j
 
 def setup_catalog(root):
     path=root/'backend/quantradar2';path.mkdir(parents=True)
-    records=json.loads(SOURCE.read_text(encoding='utf-8'))
+    records=[row for row in json.loads(SOURCE.read_text(encoding='utf-8')) if row['adapter']=='kronos']
     records.append(dict(id='second-report',title='Another report',institution='Test',steps=[dict(id='data',title='Prepare data',original=['Use frozen prices.'])]))
     (path/'report_catalog.json').write_text(json.dumps(records),encoding='utf-8')
     return records
@@ -71,3 +71,19 @@ def test_catalog_detail_api_and_unknown_report(tmp_path,monkeypatch):
         report=client.get('/api/v2/report-reproduction/reports/kronos-a-share-timing')
         assert report.status_code==200 and len(report.json()['steps'])==11
         assert client.get('/api/v2/report-reproduction/reports/not-registered').status_code==404
+
+
+def test_builtin_papers_expose_distinct_reproduction_evidence():
+    from quantradar2.report_reproduction import evidence_path
+    root=SOURCE.parents[2]
+    reports={row['id']: row for row in catalog(root)['items']}
+    for identity, status in [('momentum-turning-points', '作者原档已复算'),
+                             ('breaking-bad-trends', '原始数据待补')]:
+        row=reports[identity]
+        assert row['status']=='paper_review' and status in row['status_label']
+        assert row['actual_return'] is None and len(row['study']['metrics'])==3
+        paper=detail(root,identity)
+        assert len(paper['steps'])>=5 and paper['evidence_files']
+        assert evidence_path(root,identity,0).name=='REPORT.md'
+        with pytest.raises(KeyError):
+            evidence_path(root,identity,-1)
