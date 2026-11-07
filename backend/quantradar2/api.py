@@ -194,6 +194,14 @@ def create_app(runtime=None,worker=True):
             raise HTTPException(404, 'Report evidence unavailable')
         return FileResponse(path, filename=path.name)
 
+    @app.get('/api/v2/report-reproduction/reports/{identity}/source')
+    def supplied_report_source(identity:str):
+        from .report_reproduction import source_path
+        try:path=source_path(ROOT,identity)
+        except KeyError:raise HTTPException(404,'Unknown supplied report')
+        except ValueError as error:raise HTTPException(409,str(error))
+        return FileResponse(path,media_type='application/pdf',filename=path.name)
+
     @app.get('/api/v2/report-reproduction/kronos')
     def kronos_reproduction():
         from .kronos_research import research_view

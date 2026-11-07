@@ -1,3 +1,14 @@
+# Active milestone: CHINA-POLICY-FLOW-ETF
+
+Updated: 2026-11-07. Status: ACTIVE.
+Sole active goal: C02-STRICT-REPRODUCTION. C01 accepted: five PDF hashes/131 pages, initial 21 numerical targets, report catalog and finite research/qualification protocol frozen. Reproduce original methods and numbers; source gaps cannot be replaced with proxy claims.
+Queue: C03-ETF-ADAPTATION -> C04-BOUNDED-DISCOVERY -> C05-EXECUTION-AND-DELIVERY.
+Evidence and acceptance: docs/research/china-etf-policy/PLAN.md; sources.json; specs.json; REPORT.md.
+Prior TREND-TURNING-POINT-PAPER-REPRODUCTION is superseded for scheduling by this user request; P03/P04 evidence remains preserved and unaccepted work is not marked complete. Historical headers below are archival, not additional active goals.
+No orders, push, data purchase or external model data submission authorized by this protocol.
+
+Historical context follows.
+
 # Active milestone: TREND-TURNING-POINT-PAPER-REPRODUCTION
 
 Updated: 2026-11-06. Status: ACTIVE.

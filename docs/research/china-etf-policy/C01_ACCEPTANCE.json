@@ -1,0 +1,13 @@
+{
+  "goal": "C01-SOURCE-AND-PROTOCOL",
+  "passed": true,
+  "pdf_files": 5,
+  "pages": 131,
+  "source_hashes_verified": true,
+  "method_pages_rendered": true,
+  "frozen_initial_numerical_targets": 21,
+  "strict_reports_passed": 0,
+  "etf_qualified": false,
+  "protocol": "PLAN.md",
+  "tests": "14 focused tests passed; API tests outside sandbox for Windows socketpair; one existing deprecation warning"
+}

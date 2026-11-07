@@ -1,6 +1,7 @@
 """Report registry and evidence-backed method comparisons, without model execution."""
 import json
 import re
+import hashlib
 from pathlib import Path
 from .kronos_research import research_view
 from .kronos_training_view import extend_result
@@ -45,8 +46,31 @@ PAPER_EVIDENCE = {
     },
 }
 
+CHINA_REPORT_IDS = frozenset({'boc-national-team', 'funding-timing',
+    'ubs-national-team', 'technical-timing', 'etf-sector-flow'})
+CHINA_EVIDENCE = {'复现进度与数据缺口': 'REPORT.md', '目标及退出条件': 'PLAN.md',
+                  '原口径与数值目标': 'specs.json', '原件校验清单': 'sources.json'}
+
+
+def source_path(root, identity):
+    if identity not in CHINA_REPORT_IDS:
+        raise KeyError(identity)
+    rows = read(root / 'docs/research/china-etf-policy/sources.json', [])
+    entry = next((r for r in rows if r['id'] == identity), None)
+    if entry is None:
+        raise KeyError(identity)
+    path = Path(entry['source_path'])
+    if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != entry['sha256']:
+        raise ValueError('Original PDF is missing or changed')
+    return path
+
 
 def evidence_path(root, identity, key):
+    if identity in CHINA_REPORT_IDS:
+        files = list(CHINA_EVIDENCE.values())
+        if not 0 <= key < len(files):
+            raise KeyError(identity)
+        return root / 'docs/research/china-etf-policy' / files[key]
     files = [*PAPER_EVIDENCE.get(identity, {}).values(), 'AUDIT.md'] if identity in PAPER_EVIDENCE else []
     if not 0 <= key < len(files):
         raise KeyError(identity)
@@ -142,10 +166,10 @@ def detail(root,identity):
     if report is None:raise KeyError(identity)
     result=result_for(root,report)
     steps=kronos_steps(root,report,result) if report.get('adapter')=='kronos' else [s|dict(status=s.get('status','pending'),local=s.get('local',['尚未执行，暂无本地证据。']),verified=s.get('verified',False),cause_confirmed=False) for s in report.get('steps',[])]
-    links = PAPER_EVIDENCE.get(identity)
+    links = CHINA_EVIDENCE if identity in CHINA_REPORT_IDS else PAPER_EVIDENCE.get(identity)
     evidence_files = [
         dict(label=label, url=f'/api/v2/report-reproduction/reports/{identity}/evidence/{i}')
-        for i, label in enumerate([*links, '独立审查'])
+        for i, label in enumerate([*links] if identity in CHINA_REPORT_IDS else [*links, '独立审查'])
         if evidence_path(root, identity, i).is_file()
     ] if links else []
     return summary(report,result)|dict(steps=steps,evidence_files=evidence_files,monthly_selection=result.get('trained_rolling_selection',[]),seed_stability=result.get('seed_stability'),naive_baseline=result.get('naive_baseline'),inference_repair=result.get('inference_repair'),repair_progress=result.get('repair_progress'),
