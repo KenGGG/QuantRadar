@@ -11,7 +11,7 @@ def bars():
     return pd.DataFrame(dict(date=pd.bdate_range('2023-01-02',periods=len(x)).strftime('%Y-%m-%d'),open=x,high=x+2,low=x-2,close=x+1,volume=x*100,amount=x*x*100))
 
 
-def fake_store(frame,path,seed=100):
+def fake_store(frame,path,seed=100,symbol='000852.SH'):
     state={}
     @contextmanager
     def rng(value,device):
@@ -22,7 +22,7 @@ def fake_store(frame,path,seed=100):
             assert isinstance(past[0],pd.Series) and isinstance(future[0],pd.Series)
             x=frames[0].close.iloc[-1]+state['rng'].normal(0,10,(5,6))
             return [pd.DataFrame(x,columns=['open','high','low','close','volume','amount'])]
-    return PredictionStore(Predictor(),frame,{'model':'one','tokenizer':'two'},seed,path,{'implementation':'test'},rng_context=rng)
+    return PredictionStore(Predictor(),frame,{'model':'one','tokenizer':'two'},seed,path,{'implementation':'test'},rng_context=rng,symbol=symbol)
 
 
 CFG=dict(lookback=30,T=.6,top_p=.9)
@@ -65,3 +65,12 @@ def test_seed_changes_prediction_identity_and_preserves_real_generation_time(tmp
     frame=bars();a=fake_store(frame,tmp_path/'a',100).sample(300,CFG);b=fake_store(frame,tmp_path/'b',101).sample(300,CFG)
     assert a[0]['sample_id']!=b[0]['sample_id'] and a[0]['predicted_close']!=b[0]['predicted_close']
     assert a[0]['as_of'].startswith(frame.date.iloc[300]) and not a[0]['generated_at'].startswith(frame.date.iloc[300])
+
+
+def test_store_uses_requested_symbol_instead_of_default_index(tmp_path):
+    frame=bars()
+    a=fake_store(frame,tmp_path/'300',symbol='000300.SH').sample(300,CFG)
+    b=fake_store(frame,tmp_path/'1000',symbol='000852.SH').sample(300,CFG)
+    assert a[0]['sample_id']!=b[0]['sample_id'] and a[0]['seed']!=b[0]['seed']
+    record=json.loads(next((tmp_path/'300/cache').rglob('*.json')).read_text(encoding='utf-8'))
+    assert record['identity']['symbol']=='000300.SH'

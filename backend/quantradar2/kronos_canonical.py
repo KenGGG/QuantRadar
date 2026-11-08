@@ -47,13 +47,14 @@ def torch_rng(seed,device):
 
 
 class PredictionStore:
-    def __init__(self,predictor,bars,weights,experiment_seed,output,runtime,device='cuda',rng_context=None,progress=None):
+    def __init__(self,predictor,bars,weights,experiment_seed,output,runtime,device='cuda',rng_context=None,progress=None,symbol='000852.SH'):
         self.predictor=predictor;self.bars=bars;self.weights=weights;self.seed=experiment_seed
         self.output=Path(output);self.runtime=runtime;self.device=device;self.rng=rng_context or torch_rng;self.progress=progress
         self.cache_hits=0;self.neural_calls=0
+        self.symbol=symbol
 
     def sample(self,index,config):
-        identity,sample_id,seed=sample_identity(self.bars,index,config,self.weights,self.seed)
+        identity,sample_id,seed=sample_identity(self.bars,index,config,self.weights,self.seed,symbol=self.symbol)
         cache_id=hashed(dict(sample_id=sample_id,runtime=self.runtime));path=self.output/'cache'/cache_id[:2]/(cache_id+'.json')
         if path.exists():
             value=json.loads(path.read_text(encoding='utf-8'))

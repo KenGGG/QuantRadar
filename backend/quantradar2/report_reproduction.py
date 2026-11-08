@@ -50,6 +50,9 @@ CHINA_REPORT_IDS = frozenset({'boc-national-team', 'funding-timing',
     'ubs-national-team', 'technical-timing', 'etf-sector-flow'})
 CHINA_EVIDENCE = {'复现进度与数据缺口': 'REPORT.md', '目标及退出条件': 'PLAN.md',
                   '原口径与数值目标': 'specs.json', '原件校验清单': 'sources.json'}
+KRONOS_COMPARISON_ID = 'kronos-same-data-comparison'
+KRONOS_COMPARISON_EVIDENCE = {'同数据收益与回撤对照': 'REPORT.md',
+    '全部金额账户与审计': 'RESULT.json', '固定实验协议': 'protocol.json'}
 
 
 def source_path(root, identity):
@@ -66,6 +69,11 @@ def source_path(root, identity):
 
 
 def evidence_path(root, identity, key):
+    if identity == KRONOS_COMPARISON_ID:
+        files = list(KRONOS_COMPARISON_EVIDENCE.values())
+        if not 0 <= key < len(files):
+            raise KeyError(identity)
+        return root / 'docs/research/china-etf-policy/kronos-same-data' / files[key]
     if identity in CHINA_REPORT_IDS:
         files = list(CHINA_EVIDENCE.values())
         if not 0 <= key < len(files):
@@ -166,10 +174,11 @@ def detail(root,identity):
     if report is None:raise KeyError(identity)
     result=result_for(root,report)
     steps=kronos_steps(root,report,result) if report.get('adapter')=='kronos' else [s|dict(status=s.get('status','pending'),local=s.get('local',['尚未执行，暂无本地证据。']),verified=s.get('verified',False),cause_confirmed=False) for s in report.get('steps',[])]
-    links = CHINA_EVIDENCE if identity in CHINA_REPORT_IDS else PAPER_EVIDENCE.get(identity)
+    links = (KRONOS_COMPARISON_EVIDENCE if identity == KRONOS_COMPARISON_ID else
+             CHINA_EVIDENCE if identity in CHINA_REPORT_IDS else PAPER_EVIDENCE.get(identity))
     evidence_files = [
         dict(label=label, url=f'/api/v2/report-reproduction/reports/{identity}/evidence/{i}')
-        for i, label in enumerate([*links] if identity in CHINA_REPORT_IDS else [*links, '独立审查'])
+        for i, label in enumerate([*links] if identity in CHINA_REPORT_IDS or identity == KRONOS_COMPARISON_ID else [*links, '独立审查'])
         if evidence_path(root, identity, i).is_file()
     ] if links else []
     return summary(report,result)|dict(steps=steps,evidence_files=evidence_files,monthly_selection=result.get('trained_rolling_selection',[]),seed_stability=result.get('seed_stability'),naive_baseline=result.get('naive_baseline'),inference_repair=result.get('inference_repair'),repair_progress=result.get('repair_progress'),
