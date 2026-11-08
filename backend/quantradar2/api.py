@@ -116,6 +116,15 @@ def create_app(runtime=None,worker=True):
         return response
     @app.get("/api/v2/health")
     def health():return {"status":"ok","trading":False,"engine":engine_identity(),"worker_error":manager.last_error}
+    @app.get('/api/v2/strategy-evaluations/small-three-positive')
+    def strategy_evaluation():
+        from .evaluation_view import summary
+        return summary(runtime)
+    @app.get('/api/v2/strategy-evaluations/small-three-positive/artifacts/{name:path}')
+    def strategy_evaluation_artifact(name:str):
+        from .evaluation_view import artifact
+        path=artifact(runtime,name)
+        return FileResponse(path,filename=path.name)
     @app.get("/api/v2/strategies")
     def strategies(include_archived:bool=False):return store.strategies(include_archived)
     @app.post("/api/v2/strategies")

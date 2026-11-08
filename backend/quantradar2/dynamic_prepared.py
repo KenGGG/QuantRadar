@@ -411,7 +411,7 @@ class DynamicProvider(DataProvider):
                 result.loc[result.index<day,'volume']/=factor
         rate=.1
         if self.dataset['metadata'].get(security,{}).get('kind')=='stock':
-            if security.startswith('688') or security.startswith('300') and stamp>=pd.Timestamp('2020-08-24'): rate=.2
+            if security.startswith(('688','689')) or security.startswith('30') and stamp>=pd.Timestamp('2020-08-24'): rate=.2
             elif self.st.is_st(qmt(security),str(stamp.date())): rate=.05
         reference=result.pre_close.copy()
         # QMT DAT pre_close is the preceding raw close even on ex-right days.

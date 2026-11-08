@@ -162,3 +162,29 @@ def trade(context):
     result=JoinQuantBacktestEngine(strict_data=True,strategy_file=str(source),start_date='2019-01-02',end_date='2019-01-04',
         initial_cash=100000,frequency='day',log_file=str(tmp_path/'star.log')).run()
     assert [(t.time.day,t.amount) for t in result['trades']]==[(3,201),(4,-201)]
+
+
+def test_301_chinext_gap_up_does_not_use_main_board_ten_percent_limit(tmp_path):
+    from bullet_trade.data.api import set_data_provider
+    from quantradar2.compat_engine import JoinQuantBacktestEngine
+    provider=fixture_provider(tmp_path/'snapshot');security='301010.XSHE'
+    provider.calendar=pd.DatetimeIndex(['2025-01-02','2025-01-03','2025-01-06','2025-01-07'])
+    provider.dataset['calendar']=provider.calendar.strftime('%Y-%m-%d').tolist()
+    provider.dataset['metadata'][security]={'first':'2000-01-01','kind':'stock'}
+    values=np.array([[10.,10.,10.,10.,1e8,1e9,0.,10.],[11.5,11.6,11.4,11.5,1e8,1e9,0.,10.],
+        [13.2,13.3,13.1,13.2,1e8,1e9,0.,11.5],[13.2,13.3,13.1,13.2,1e8,1e9,0.,13.2]])
+    np.savez_compressed(provider.directory/'market'/(security+'.npz'),values=values)
+    quote=provider.get_price(security,end_date='2025-01-03 09:35',frequency='minute',fields=['high_limit','low_limit'],fq='none').iloc[-1]
+    assert quote.high_limit==12 and quote.low_limit==8
+    set_data_provider(provider);source=tmp_path/'chinext.py'
+    source.write_text('''def initialize(context):
+    set_option('use_real_price',True)
+    run_daily(trade,'09:35')
+def trade(context):
+    if context.current_dt.day==3:order_value('301010.XSHE',1150,MarketOrderStyle(11.615))
+    else:order_target('301010.XSHE',0,MarketOrderStyle(13.068))
+''',encoding='utf-8')
+    result=JoinQuantBacktestEngine(strict_data=True,strategy_file=str(source),start_date='2025-01-03',end_date='2025-01-06',
+        initial_cash=100000,frequency='day',log_file=str(tmp_path/'chinext.log')).run()
+    assert len(result['trades'])==2
+    assert result['trades'][0].price<=11.615 and result['trades'][1].price>=13.068

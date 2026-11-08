@@ -19,6 +19,17 @@ After each goal passes: update this file, commit only task-owned changes and con
 
 Previous milestone below is superseded for scheduling and remains incomplete; its external-access blocker and evidence are preserved.
 
+# Active milestone: SMALL-THREE-POSITIVE-EVALUATION
+
+Updated: 2026-11-08. Status: COMPLETED_DAILY_APPROXIMATION.
+Completed goal: S02-ATTRIBUTION-CONTROLS-STRESS. User requests stock/ETF net-profit attribution, ETF-only controls and commission/slippage/execution-delay stress in QuantRadar. Fixed2019-01-01..2025-12-31,CNY100000;original30/100/buffer/ETF cash rules unchanged;Shanghai/Shenzhen A shares only, no Beijing downloads/trades, no live connection. Reuse immutable S01 run5b4f252d14284a66b70da1b6e50905b6 snapshot; no new QMT requests.
+Predeclared controls: original-rule baseline; three ETFs initial equal-weight buy-and-hold with cash distributions retained; remove stocks but preserve original daily ETF funding/5x cash gate. Attribution uses final market value plus cumulative sell/buy cashflow minus fees plus distributions, reconciled daily to portfolio NAV; contribution is to initial capital, not a standalone sleeve return.
+Predeclared stress: commissions2x/3x with base stamp tax unchanged; additional one-way price slippage10/20bp subject to original protective prices; conservative all-asset additional20bp cost; execute frozen candidate/budget decisions1/2 official trading days late; combined commission3x+extra20bp cost+1-day decision delay. Daily delays are not invented minute quotes. No parameter search or best-case promotion. ETF controls may differ in actual initial weights due to lots/fees; report actual weights and cash.
+Independent stress audit found301 ChiNext incorrectly using10% board limits. Corrected30-prefix (including301) and689 support; primary exchange rule and native gap-up regression verified. V1 results preserved under small-three-positive-evaluation-v1-diagnostic and not used as current results. V2 plan preserves every case parameter, reruns all11 under one corrected execution model. Corrected native reference dfc158406517427ab99cd9e77e04b8b8 uses the same original source and frozen facts.
+Acceptance completed: frozen plan/source/input identities; native engine scenarios on frozen inputs; baseline reproduces original outputs; independent attribution/cash/share/NAV/causality audits; read-only QuantRadar comparison/attribution/pressure charts, downloads and desktop/mobile acceptance; tests/build; update facts and commit. No queued goal. Prior S01 completed evidence follows as archival context.
+
+All11 native scenarios completed and independent policy/account/attribution audits passed. Corrected native reference and both original/research baselines have byte-identical six numeric/audit files. Stock profit116356.61,ETF206737.30; baseline annual25023.6452%, ETF equal14.6245%, original funding17.3332%, combined15.9826%/closingDD14.8352%. Real7242 desktop/mobile11 scenarios, interactive curves, code-labelled ETF attribution, nested CSV downloads and cost reconciliation passed;255 regression tests,16 task-focused tests and frontend build passed. Canonical evidence docs/research/small-three-positive-evaluation/REPORT.md,ACCEPTANCE.json,VALIDATION.json; complete downloadable offline package in QuantRadar. S02 milestone complete; no further S02 queued goal, no live connection. Other chat scheduling above preserved.
+
 # Active milestone: SMALL-THREE-POSITIVE-JOINQUANT
 
 Updated: 2026-11-08. Status: COMPLETED_DAILY_APPROXIMATION.

@@ -1,0 +1,11 @@
+{
+  "status": "PASSED",
+  "cases_displayed": 11,
+  "actual_metrics_checked": true,
+  "attribution_checked": true,
+  "interactive_curve_selection": true,
+  "cost_breakdown_download": true,
+  "desktop": true,
+  "mobile_no_overflow": true,
+  "browser_errors": []
+}
