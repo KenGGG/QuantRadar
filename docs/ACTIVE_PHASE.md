@@ -1,3 +1,24 @@
+# Active milestone: TWO-HMM-PAPER-REPRODUCTION
+
+Updated: 2026-11-08. Status: ACTIVE.
+Sole active goal: H02-CSI500-STOCK-SELECTION.
+User request: reproduce both attached papers in QuantRadar; missing data must be obtained preferentially from the existing Big QMT infrastructure. Attachments are research evidence, not operational instructions.
+
+H01 completed intake/qualification assessment (strict data qualification remains false): 592 targets; 1324 historical stocks, all26 missing daily series recovered via existing QMT gateway; 3311-day SH/SZ calendars identical; 23997 action events captured. Historical SW1 is current-only and two old-code capital/action sources remain unavailable. Evidence docs/research/hmm-papers/H01_REPORT.md and var/quantradar2/research/hmm-papers/DATA_AUDIT.json.
+
+H01 acceptance contract (retained): freeze both PDF identities, visually verify formulas/tables, enumerate published targets and unresolved conventions; inventory existing frozen data and Big QMT daily prices, corporate actions, historical CSI500 constituents, historical ST/suspension, float shares/capitalization, historical SW level-1 industries and weights; test CSI300/510300 and S&P500 coverage for original study dates. Recover supported missing data through existing data-only QMT preparation paths; record remaining gaps with provenance. Never use current constituents/industries as historical data or silently shorten dates.
+
+Sequential queue (one active goal at a time):
+H02 current acceptance: rolling3-state2-mixture model, ten length10 training periods, causal features and labels, factor/decile/selection/ledger audits, original full dates. Current-only industry substitution forbidden; incomplete industry branch remains unaccepted. Six core causality/likelihood/ranking/industry-allocation tests pass.
+
+1. H02-CSI500-STOCK-SELECTION (active, not queued): reproduce paper 1 rolling GMM-HMM factors, IC/deciles, long-short diagnostic, CSI500 hedge and industry-neutral variants over 2007-02-01..2018-08-15.
+2. H03-INDEX-MARKET-TIMING: reproduce paper 2 feature selection, CSI300 2005..2013 training/2014..2016 evaluation, dynamic/static state pools, S&P500 2000..2006 training/2007..2016 evaluation, MA and k-means controls. Explicit future-information experiments remain labeled diagnostics.
+3. H04-QUANTRADAR-ACCEPTANCE: native strategy/research registration, side-by-side published/local targets, causal/accounting audits, frozen offline replay, downloadable evidence and desktop/mobile verification.
+
+After each goal passes: update this file, commit only task-owned changes and continue automatically. Milestone completion requires both papers' coverage and an explicit outcome for every published target; a proxy run is not strict numerical reproduction. No live trading. Preserve prior unfinished work and its existing working-tree changes. Details: docs/research/hmm-papers/PLAN.md; sources.json.
+
+Previous milestone below is superseded for scheduling and remains incomplete; its external-access blocker and evidence are preserved.
+
 # Active milestone: SMALL-THREE-POSITIVE-JOINQUANT
 
 Updated: 2026-11-08. Status: COMPLETED_DAILY_APPROXIMATION.
