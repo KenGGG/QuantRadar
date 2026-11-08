@@ -1,0 +1,111 @@
+"""Independently reconcile HMM native selections, raw fills, shares/cash and NAV."""
+from pathlib import Path
+from collections import defaultdict
+import argparse
+import hashlib
+import json
+import math
+
+import numpy as np
+import pandas as pd
+
+ROOT=Path(__file__).resolve().parents[1]
+BASE=ROOT/'var/quantradar2/research/hmm-papers'
+
+
+def main():
+    parser=argparse.ArgumentParser();parser.add_argument('--smoke',action='store_true');parser.add_argument('--replay',action='store_true');parser.add_argument('--output');args=parser.parse_args()
+    run=BASE/(args.output or ('native-smoke-v1' if args.smoke else 'native-run-v1'))
+    if args.replay:run=run.with_name(run.name+'-replay')
+    done=json.loads((run/'DONE.json').read_text(encoding='utf-8'))
+    request=json.loads((run/'request.json').read_text(encoding='utf-8'))
+    models=BASE/request.get('models','stock-model-v1')
+    for name,identity in done['files'].items():
+        assert hashlib.sha256((run/name).read_bytes()).hexdigest()==identity
+    data=json.loads((BASE/'native-prepared-v1/dataset.json').read_text(encoding='utf-8'))
+    calendar={d:i for i,d in enumerate(data['calendar'])}
+    selection=json.loads((run/'selection_audit.json').read_text(encoding='utf-8'))
+    price_cache={}
+    def bar(symbol,day):
+        if symbol not in price_cache:
+            price_cache[symbol]=np.load(BASE/'native-prepared-v1/market'/(symbol+'.npz'))['values']
+        return price_cache[symbol][calendar[day]]
+    for decision in selection:
+        execution,signal=decision['execution_date'],decision['signal_date']
+        assert signal<execution
+        signal_pos=calendar[signal]
+        assert data['calendar'][signal_pos+1]==execution
+        factors=pd.read_csv(models/'factors'/(signal+'.csv')).set_index('symbol').factor
+        factors.index=factors.index.str.replace('.SH','.XSHG',regex=False).str.replace('.SZ','.XSHE',regex=False)
+        order=sorted(factors.index,key=lambda s:(-factors[s],s))
+        decile={s:i+1 for i,g in enumerate(np.array_split(np.asarray(order),10)) for s in g}
+        held=set(decision['holdings_before'])
+        adjusted={s:(11-decile[s])*(1.15 if s in held else 1) for s in order}
+        chosen=sorted(order,key=lambda s:(-adjusted[s],-factors[s],s))[:len(order)//10]
+        assert set(chosen)==set(decision['weights'])
+        assert all(abs(w-1/len(chosen))<1e-14 for w in decision['weights'].values())
+    sizing={r['execution_date']:r for r in selection}
+    daily=pd.read_csv(run/'daily_records.csv');daily['day']=daily.date.str[:10]
+    positions=pd.read_csv(run/'daily_positions.csv');positions['day']=positions.date.str[:10]
+    trades=pd.read_csv(run/'trades.csv');trades['day']=trades.iloc[:,0].str[:10]
+    corporate=pd.read_csv(run/'dividend_split_events.csv') if (run/'dividend_split_events.csv').exists() else pd.DataFrame()
+    by_event={d:g for d,g in corporate.groupby(corporate.strategy_time.str[:10],sort=False)} if not corporate.empty else {}
+    by_trade={d:g for d,g in trades.groupby('day',sort=False)}
+    by_position={d:g for d,g in positions.groupby('day',sort=False)}
+    cash=100000.;amounts=defaultdict(int);max_cash=0.;max_nav=0.;max_quote=0.;max_open=0.;budget_checks=0
+    held_pairs=set()
+    for record in daily.itertuples():
+        day=record.day
+        for event in by_event.get(day,pd.DataFrame()).itertuples():
+            if pd.notna(getattr(event,'new_amount',np.nan)):amounts[event.code]=int(event.new_amount)
+            if pd.notna(getattr(event,'cash_in',np.nan)):cash+=float(event.cash_in)
+        available=dict(amounts)
+        for _,fill in by_trade.get(day,pd.DataFrame()).iterrows():
+            values=fill.tolist();symbol=values[1];amount=abs(int(values[2]));price=float(values[3]);turnover=float(values[4]);buy=values[8]=='买入'
+            assert symbol.endswith(('.XSHG','.XSHE'))
+            quote=bar(symbol,day)
+            assert not bool(quote[6]),(day,symbol,'paused execution')
+            max_open=max(max_open,abs(price-float(quote[0])))
+            assert abs(price-float(quote[0]))<.00001,(day,symbol,'not opening quote')
+            assert abs(turnover-amount*price)<1e-5
+            assert abs(float(fill['cost'])-turnover*.002)<1e-5
+            if buy:
+                assert symbol in sizing[day]['weights']
+                budget=sizing[day]['weights'][symbol]*sizing[day]['sizing_equity']
+                assert turnover<=budget+1e-5,(day,symbol,'budget raised',turnover,budget)
+                budget_checks+=1
+            else:
+                assert amount<=available.get(symbol,0),(day,symbol,'T+1 violation')
+                available[symbol]=available.get(symbol,0)-amount
+            cash+=(-turnover if buy else turnover)-float(fill['cost'])
+            amounts[symbol]+=amount if buy else -amount
+        snapshot=by_position.get(day,pd.DataFrame())
+        actual={r.code:int(r.amount) for r in snapshot.itertuples()}
+        expected={s:q for s,q in amounts.items() if q}
+        assert actual==expected,(day,'share reconciliation')
+        for r in snapshot.itertuples():
+            max_quote=max(max_quote,abs(float(r.price)-float(bar(r.code,day)[3])))
+            held_pairs.add((day,r.code))
+        nav=cash+math.fsum(float(r.amount)*float(r.price) for r in snapshot.itertuples())
+        max_cash=max(max_cash,abs(cash-record.cash));max_nav=max(max_nav,abs(nav-record.total_value))
+        assert abs(cash-record.cash)<.02 and abs(nav-record.total_value)<.02,(day,'cash/NAV reconciliation')
+    assert max_quote<.00001
+    rights=[]
+    raw=json.loads((BASE/'native-prepared-v1/corporate-actions.json').read_text(encoding='utf-8'))
+    before={(r['execution_date'],s) for r in selection for s in r['holdings_before']}
+    for asset in raw['rows']:
+        s=asset['symbol'].replace('.SH','.XSHG').replace('.SZ','.XSHE')
+        for event in asset['events']:
+            if event['allot_num'] and ((event['date'],s) in held_pairs or (event['date'],s) in before):
+                rights.append({'date':event['date'],'symbol':s,'allot_num':event['allot_num']})
+    result={'arithmetic_and_causality_passed':True,'days':len(daily),'decisions':len(selection),
+        'fills':len(trades),'buy_budget_checks':budget_checks,'max_cash_error_cny':max_cash,'max_NAV_error_cny':max_nav,
+        'max_frozen_close_error':max_quote,'max_opening_fill_error':max_open,
+        'held_rights_issues_not_modeled_by_native_event_adapter':rights,
+        'strict_reproduction_accepted':False,'live_trades':False,
+        'qualification':'native next-open daily approximation; industry, historical-vintage and author-convention gaps remain'}
+    (run/'INDEPENDENT_AUDIT.json').write_text(json.dumps(result,indent=2,allow_nan=False)+'\n',encoding='utf-8')
+    print(json.dumps(result))
+
+
+if __name__=='__main__':main()

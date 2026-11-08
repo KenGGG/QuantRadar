@@ -1,0 +1,64 @@
+{
+  "milestone_complete": false,
+  "active_goal": "H02-CSI500-STOCK-SELECTION",
+  "first_diagnostic": {
+    "factor_decisions": 562,
+    "IC_mean": 0.07368754988150403,
+    "IC_std_ddof1": 0.13590059703172624,
+    "iteration_limit_count": 529,
+    "independent_factor_audit": {
+      "passed": true,
+      "complete_factor_stage": true,
+      "audited_decisions": 562,
+      "audited_training_labels": 1362416,
+      "max_library_likelihood_error": 4.263256414560601e-14,
+      "scope": "training identities, date cutoffs, full eligible prediction set, retention ranking, weights, IC and independent likelihood",
+      "excludes": "native execution, unavailable historical industry/capital/action facts, author model choices"
+    },
+    "theoretical_account_audit": {
+      "passed": true,
+      "scope": "arithmetic and target exposure of fractional theoretical books only; no native execution or strict-paper acceptance"
+    }
+  },
+  "convergence_continuation": {
+    "complete": false,
+    "latest_progress": {
+      "completed": 253,
+      "total": 562,
+      "date": "2012-04-11",
+      "elapsed_seconds": 314.23399999999674,
+      "latest_label_end": "2012-04-11",
+      "prediction_stocks": 480,
+      "IC": 0.27880943164926486
+    },
+    "within_tolerance": null
+  },
+  "native_100iteration_diagnostic": {
+    "complete": true,
+    "independent_audit": null,
+    "audit_failure": {
+      "accepted": false,
+      "check": "raw opening fill parity",
+      "date": "2015-07-06",
+      "symbol": "600073.XSHG",
+      "raw_open": 11.83,
+      "native_fill": 11.82,
+      "cause": "estimated upper limit uses bankers rounding of10.75*1.1=11.825",
+      "next_action": "study-only half-up limit adapter; rerun and audit on convergence-qualified factors"
+    }
+  },
+  "paper1_display_comparison": {
+    "unavailable": 99,
+    "matched_display_precision": 4,
+    "different": 204
+  },
+  "strict_reproduction_accepted": false,
+  "remaining": [
+    "EM convergence continuation and its independent audits/replay",
+    "recompute books and native control from accepted convergence protocol",
+    "historical SW1 industry labels/weights and old-code capital/action data",
+    "paper2 complete original-date feature/state/benchmark experiments",
+    "QuantRadar report registration, UI and download/browser acceptance"
+  ],
+  "result_scope": "Full-date first-paper diagnostic and engineering evidence; neither paper is fully reproduced."
+}

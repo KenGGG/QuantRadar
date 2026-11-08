@@ -55,6 +55,20 @@ def test_forward_matches_hmm_library_individual_sequences_and_permutation():
     np.testing.assert_array_equal(got[::-1],sequence_log_likelihood(model,x[::-1]))
 
 
+def test_batched_EM_matches_pinned_library_for_separate_sequences():
+    from hmmlearn.hmm import GMMHMM
+    from quantradar2.hmm_batched import BatchedGMMHMM
+    from threadpoolctl import threadpool_limits
+    x=np.random.default_rng(41).normal(size=(8*10,3));lengths=np.full(8,10)
+    config=dict(n_components=3,n_mix=2,covariance_type='diag',random_state=29,n_iter=6,tol=0)
+    with threadpool_limits(limits=1):
+        reference=GMMHMM(**config).fit(x,lengths)
+        batched=BatchedGMMHMM(**config).fit(x,lengths)
+    np.testing.assert_allclose(reference.monitor_.history,batched.monitor_.history,rtol=1e-12,atol=1e-10)
+    for name in ['startprob_','transmat_','weights_','means_','covars_']:
+        np.testing.assert_allclose(getattr(reference,name),getattr(batched,name),rtol=1e-10,atol=1e-11)
+
+
 def test_incumbent_ninth_score_retained_but_eighth_not():
     scores=pd.Series(np.arange(100,0,-1),index=[f'S{i:03}' for i in range(100)])
     w,audit=select_decile(scores,['S010','S020'])

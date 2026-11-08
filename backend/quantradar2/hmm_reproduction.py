@@ -84,12 +84,12 @@ def rolling_up_sequences(features: np.ndarray, closes: np.ndarray, member: np.nd
 
 
 def fit_stock_hmm(sequences, *, seed=20261108, iterations=100, tolerance=1e-3):
-    from hmmlearn.hmm import GMMHMM
+    from .hmm_batched import BatchedGMMHMM
     from threadpoolctl import threadpool_limits
     x = np.asarray(sequences, dtype=float)
     if x.ndim != 3 or not np.isfinite(x).all():
         raise ValueError('Training observations must be finite independent sequences')
-    model = GMMHMM(n_components=3, n_mix=2, covariance_type='diag', random_state=seed,
+    model = BatchedGMMHMM(n_components=3, n_mix=2, covariance_type='diag', random_state=seed,
                    n_iter=iterations, tol=tolerance, min_covar=1e-3, implementation='log')
     with threadpool_limits(limits=1):
         model.fit(x.reshape(-1,x.shape[-1]), lengths=np.full(len(x),x.shape[1],dtype=int))

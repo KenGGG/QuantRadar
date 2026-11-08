@@ -14,8 +14,11 @@ QMT = Path('D:/国信iQuant策略交易平台')
 def main():
     global OUT
     supplement = '--supplement' in sys.argv
+    native_calendar = '--native-calendar' in sys.argv
     if supplement:
         OUT = OUT.parent / 'qmt-supplement'
+    if native_calendar:
+        OUT = OUT.parent / 'native-calendar'
     import pandas  # Load modern pandas before adding the vendor transport.
     sys.path.append(str(QMT / 'bin.x64/Lib/site-packages'))
     from qmt_api.net.RPCClient import RPCClient
@@ -43,6 +46,10 @@ def main():
         (OUT / 'index.json').write_text(json.dumps(records, ensure_ascii=False, indent=2), encoding='utf-8')
         print(json.dumps({'name': name, 'status': row['status'], 'bytes': row.get('bytes')}), flush=True)
 
+    if native_calendar:
+        query('calendar', 'getTradingDates', {'stockCode': '000001.SH', 'startDate': '20060101',
+            'endDate': '20180901', 'count': 10000, 'period': '1d'})
+        return
     if supplement:
         query('missing-capital', 'getFinancialData', {
             'fieldList': ['CAPITALSTRUCTURE.total_capital', 'CAPITALSTRUCTURE.circulating_capital',
