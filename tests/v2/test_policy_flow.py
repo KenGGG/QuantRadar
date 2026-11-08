@@ -142,3 +142,21 @@ def test_technical_momentum_and_ohlc_failure_conventions():
         pf.default_technical_signals(frame, macd_dea='ema', cci_deviation='absolute')
     with pytest.raises(ValueError, match='Explicit'):
         pf.default_technical_signals(frame, macd_dea='unspecified', cci_deviation='absolute')
+
+
+def test_100k_account_cash_units_and_fees_reconstruct_independently():
+    result, ledger = pf.capitalized_diagnostic_account([100, 200, 400, 800],
+        [1, 1, 0, 0], initial_cash=100000, cost_bps=10)
+    np.testing.assert_allclose(ledger.cash_cny, [100000, 0, 0, 399200.4])
+    np.testing.assert_allclose(ledger.units, [0, 499.5, 499.5, 0])
+    np.testing.assert_allclose(ledger.fee_cny, [0, 100, 0, 399.6])
+    np.testing.assert_allclose(ledger.equity_cny,
+        ledger.cash_cny + ledger.units * ledger.close, atol=1e-8)
+    assert result['initial_cash'] == 100000 and result['final_equity'] == pytest.approx(399200.4)
+    assert not result['integer_lots'] and not result['minimum_commission_applied']
+    _, scaled = pf.capitalized_diagnostic_account([100, 200, 400, 800],
+        [1, 1, 0, 0], initial_cash=200000, cost_bps=10)
+    np.testing.assert_allclose(scaled.equity_cny, ledger.equity_cny * 2)
+    np.testing.assert_array_equal(scaled.nav, ledger.nav)
+    with pytest.raises(ValueError, match='Initial cash'):
+        pf.capitalized_diagnostic_account([1, 2], [0, 1], initial_cash=float('nan'))

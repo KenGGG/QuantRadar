@@ -258,3 +258,24 @@ def diagnostic_account(close, signal, annual_days=250, cost_bps=0):
                                executed_weight=executed, turnover=turnover,
                                net_return=net, nav=nav))
     return summary, ledger
+
+
+def capitalized_diagnostic_account(close, signal, *, initial_cash=100000., cost_bps=0):
+    """CNY cash/units for a binary fractional-index diagnostic, not ETF fills."""
+    if type(initial_cash) not in (int, float) or not math.isfinite(initial_cash) or not 0 < initial_cash <= 1e12:
+        raise ValueError('Initial cash must be finite and positive')
+    if not series(signal).dropna().isin([0., 1.]).all():
+        raise ValueError('Capitalized diagnostic requires binary long/cash signals')
+    summary, ledger = diagnostic_account(close, signal, cost_bps=cost_bps)
+    ledger['equity_cny'] = initial_cash * ledger.nav
+    ledger['market_value_cny'] = ledger.equity_cny * ledger.executed_weight
+    ledger['cash_cny'] = ledger.equity_cny - ledger.market_value_cny
+    ledger['units'] = ledger.market_value_cny / ledger.close
+    pre_fee_equity = (initial_cash * ledger.nav.shift(1, fill_value=1) *
+                     (1 + ledger.held_weight * ledger.close.pct_change().fillna(0)))
+    ledger['fee_cny'] = pre_fee_equity * ledger.turnover * cost_bps / 1e4
+    summary.update(initial_cash=float(initial_cash), final_equity=float(ledger.equity_cny.iloc[-1]),
+                   profit_cny=float(ledger.equity_cny.iloc[-1] - initial_cash),
+                   total_fees_cny=float(ledger.fee_cny.sum()),
+                   currency='CNY', integer_lots=False, minimum_commission_applied=False)
+    return summary, ledger

@@ -59,5 +59,7 @@
   "within_display_tolerance": 82,
   "technical_default_evidence": "technical-default-progress.json",
   "blocker_audit": "BLOCKED_AUDIT.json",
-  "author_conventions": "AUTHOR_CONVENTIONS.json"
+  "author_conventions": "AUTHOR_CONVENTIONS.json",
+  "initial_cash": 100000,
+  "capital_evidence": "CAPITAL_100K.json"
 }

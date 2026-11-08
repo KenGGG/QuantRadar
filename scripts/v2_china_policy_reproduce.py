@@ -14,7 +14,7 @@ import numpy as np
 import pandas as pd
 from quantradar2.data_health import qmt_roots
 from quantradar2.qmt_files import read_file, provenance
-from quantradar2.policy_flow import default_price_signals, default_technical_signals, diagnostic_account
+from quantradar2.policy_flow import default_price_signals, default_technical_signals, capitalized_diagnostic_account
 
 ROOT = Path(__file__).resolve().parents[1]
 INDEXES = [
@@ -32,7 +32,8 @@ def dump(path, value):
 
 def audit_account(ledger, cost_bps):
     """Independent scalar cash/unit account at each next-close execution."""
-    cash, units = 1., 0.
+    initial_cash = float(ledger.equity_cny.iloc[0])
+    cash, units = initial_cash, 0.
     error = 0.
     previous_target = 0.
     signal = ledger.signal.fillna(0).tolist()
@@ -45,12 +46,14 @@ def audit_account(ledger, cost_bps):
             else:
                 cash, units = value * (1 - cost_bps / 1e4), 0.
         value = cash + units * row.close
-        error = max(error, abs(value - row.nav))
+        error = max(error, abs(value / initial_cash - row.nav),
+                    abs(cash - row.cash_cny) / initial_cash,
+                    abs(units * row.close - row.market_value_cny) / initial_cash)
         previous_target = target
     return error
 
 
-def run(output, all_defaults=False, macd_dea=None, cci_deviation=None):
+def run(output, all_defaults=False, macd_dea=None, cci_deviation=None, initial_cash=100000.):
     if all_defaults and (macd_dea is None or cci_deviation is None):
         raise ValueError('All-default diagnostics require explicit MACD DEA and CCI conventions')
     output.mkdir(parents=True, exist_ok=True)
@@ -102,7 +105,8 @@ def run(output, all_defaults=False, macd_dea=None, cci_deviation=None):
         causal = signals.iloc[:cut].equals(compute(changed).iloc[:cut])
         for name in signals:
             for cost in (0, 20):
-                result, ledger = diagnostic_account(close, signals[name], cost_bps=cost)
+                result, ledger = capitalized_diagnostic_account(close, signals[name],
+                    cost_bps=cost, initial_cash=initial_cash)
                 error = audit_account(ledger, cost)
                 if error > 1e-8 or not causal:
                     raise ValueError('Independent cash or causality audit failed')
@@ -111,7 +115,15 @@ def run(output, all_defaults=False, macd_dea=None, cci_deviation=None):
                 metrics.append(dict(security=security, indicator=name, **result))
                 audits.append(dict(account=label, independent_max_nav_error=error,
                                    causal_future_perturbation=causal))
-        baseline, ledger = diagnostic_account(close, pd.Series(1., index=close.index))
+        baseline, ledger = capitalized_diagnostic_account(close, pd.Series(1., index=close.index),
+            initial_cash=initial_cash)
+        error = audit_account(ledger, 0)
+        if error > 1e-8:
+            raise ValueError('Independent baseline cash audit failed')
+        label = f'{security}-BUY_HOLD_NEXT_CLOSE-0bp'
+        ledger.to_csv(ledgers / (label + '.csv'), float_format='%.15g', lineterminator='\n')
+        audits.append(dict(account=label, independent_max_nav_error=error,
+                           causal_future_perturbation=True))
         metrics.append(dict(security=security, indicator='BUY_HOLD_NEXT_CLOSE', **baseline))
     # Only the pre-frozen four MA20 exhibit values are compared here.
     local = next((r for r in metrics if r['security'] == '000001.SH' and
@@ -126,7 +138,8 @@ def run(output, all_defaults=False, macd_dea=None, cci_deviation=None):
             within_display_tolerance=abs(value-target)<=tolerance if value is not None else False,
             strict_reproduced=False))
     result = dict(status='partial_method_diagnostic', strict_reports_passed=0,
-        etf_qualified=False, implemented_default_indicators=14 if all_defaults else 5,
+        etf_qualified=False, initial_cash=initial_cash, currency='CNY',
+        implemented_default_indicators=14 if all_defaults else 5,
         required_default_indicators=14, coverage=coverage, metrics=metrics,
         frozen_target_comparisons=differences, assumptions=dict(source='QMT, not Wind',
             execution='signal t close -> execute t+1 close -> earns t+1 to t+2',
@@ -158,6 +171,7 @@ if __name__ == '__main__':
     parser.add_argument('--all-defaults', action='store_true')
     parser.add_argument('--macd-dea', choices=['sma', 'ema'])
     parser.add_argument('--cci-deviation', choices=['absolute', 'printed_signed'])
+    parser.add_argument('--initial-cash', type=float, default=100000.)
     args = parser.parse_args()
     if args.check_inputs is not None:
         from quantradar2.policy_intake import inspect_inputs
@@ -169,6 +183,8 @@ if __name__ == '__main__':
         sys.exit(2)
     if args.all_defaults and args.output.resolve() == (ROOT / 'var/china-etf-policy/diagnostic').resolve():
         parser.error('Use a new --output directory to preserve the frozen five-indicator run')
-    result = run(args.output, args.all_defaults, args.macd_dea, args.cci_deviation)
+    if (args.output / 'result.json').exists():
+        parser.error('Output already contains a frozen result; choose a new --output directory')
+    result = run(args.output, args.all_defaults, args.macd_dea, args.cci_deviation, args.initial_cash)
     print(json.dumps(dict(status=result['status'], accounts=len(result['metrics']),
         strict_reports_passed=0, etf_qualified=False)))
