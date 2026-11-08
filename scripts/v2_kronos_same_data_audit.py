@@ -9,7 +9,7 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'backend'))
 import numpy as np
 import pandas as pd
-from quantradar2.kronos_canonical import sample_identity
+from quantradar2.kronos_canonical import sample_identity,hashed,PREDICTED
 
 OUT=ROOT/'var/china-etf-policy/kronos-same-data-v1'
 
@@ -80,7 +80,7 @@ def main():
             path=OUT/'inputs'/(symbol+'.csv');assert digest(path)==item['sha256']
             assert path.read_bytes()==Path(item['source']).read_bytes()
             bars=pd.read_csv(path);result=read(directory/'result.json')
-            predictions=pd.read_csv(directory/'predictions.csv',dtype={'seed':'int64'})
+            predictions=pd.read_csv(directory/'predictions.csv',dtype={'seed':'int64'},float_precision='round_trip')
             decisions=pd.read_csv(directory/'decisions.csv')
             assert len(predictions)==len(decisions)*5
             assert not predictions.duplicated(['signal_date','horizon']).any()
@@ -91,6 +91,12 @@ def main():
                 assert set(group.sample_id)=={sample_id} and set(group.seed)=={seed}
                 assert set(group.input_sha256)=={identity_value['input_sha256']}
                 assert set(group.input_end)=={signal}
+                cache_id=hashed(dict(sample_id=sample_id,runtime=identity['runtime']))
+                cached=read(directory/'cache'/cache_id[:2]/(cache_id+'.json'))
+                assert cached['identity']==identity_value and cached['runtime']==identity['runtime']
+                assert cached['rows_sha256']==hashed(cached['rows'])
+                assert np.array_equal(group.sort_values('horizon')[PREDICTED].to_numpy(),
+                    pd.DataFrame(cached['rows']).sort_values('horizon')[PREDICTED].to_numpy())
                 fifth=group[group.horizon==5].iloc[0]
                 decision=decisions[decisions.signal_date==signal].iloc[0]
                 expected=float(fifth.predicted_close)/float(bars.close.iloc[index])-1

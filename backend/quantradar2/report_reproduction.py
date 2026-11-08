@@ -52,7 +52,8 @@ CHINA_EVIDENCE = {'复现进度与数据缺口': 'REPORT.md', '目标及退出�
                   '原口径与数值目标': 'specs.json', '原件校验清单': 'sources.json'}
 KRONOS_COMPARISON_ID = 'kronos-same-data-comparison'
 KRONOS_COMPARISON_EVIDENCE = {'同数据收益与回撤对照': 'REPORT.md',
-    '全部金额账户与审计': 'RESULT.json', '固定实验协议': 'protocol.json'}
+    '全部金额账户与审计': 'RESULT.json', '固定实验协议': 'protocol.json',
+    '账户对照CSV': 'accounts.csv'}
 
 
 def source_path(root, identity):

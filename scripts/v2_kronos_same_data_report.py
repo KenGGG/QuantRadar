@@ -25,7 +25,13 @@ def main():
     common_rows=rows
     native=json.loads((SOURCE/'native-results.json').read_text(encoding='utf-8'))
     assert native['audit']['passed'] and len(native['accounts'])==56
+    replay=json.loads((SOURCE/'gpu-replay.json').read_text(encoding='utf-8'))
+    assert replay['passed'] and replay['model_assets']==14
     rows=[dict(name=LABELS[r['symbol']],**r) for r in native['accounts']]+common_rows
+    observations={r['symbol']:r['rows']-249 for r in protocol['inputs']}
+    for row in rows:
+        row['observations']=observations[row['symbol']]
+        row['annualization_extrapolated']=row['observations']<250
     def get(symbol,strategy,model,cost,execution='next-open'):
         return next(r for r in rows if r['symbol']==symbol and r['strategy']==strategy and
                     r['model']==model and r['cost_bps']==cost and r['execution']==execution)
@@ -38,15 +44,20 @@ def main():
         strictly_dominates_ma=sum(a['annual_return']>b['annual_return'] and a['max_drawdown']<b['max_drawdown']
                                  for a,b in zip(primary,ma)))
     OUT.mkdir(parents=True,exist_ok=True)
-    columns=['symbol','name','model','strategy','execution','start','end','cost_bps','initial_cash',
-        'final_equity','profit_cny','total_return','annual_return','max_drawdown','sharpe','turnover','total_fees_cny']
+    columns=['symbol','name','model','strategy','execution','start','end','observations','annualization_extrapolated',
+        'cost_bps','initial_cash','final_equity','profit_cny','total_return','annual_return','max_drawdown',
+        'sharpe','turnover','closed_trades','exposure','total_fees_cny']
     with (OUT/'accounts.csv').open('w',encoding='utf-8-sig',newline='') as stream:
         writer=csv.DictWriter(stream,fieldnames=columns,extrasaction='ignore');writer.writeheader();writer.writerows(rows)
     (OUT/'RESULT.json').write_text(json.dumps(dict(summary=counts,unique_account_configurations=112,
-        independent_audit_records=140,native=native,**package),ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+        independent_audit_records=140,native=native,gpu_replay=replay,
+        upstream_provenance=json.loads((SOURCE/'upstream-provenance.json').read_text(encoding='utf-8')),
+        **package),ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     text='''# Kronos同数据、10万元对照结果
 
 原始版与微调版均使用此前技术指标模拟的七份QMT价格快照，逐字节一致；没有换成2025年的旧Kronos成绩。各指数先留250个交易日输入历史，再在相同可预测区间比较。初始10万元、分数指数单位，非整数手ETF账户。
+
+科创50共同区间只有127个交易日，年化为短期收益外推；不能与其他指数的长历史年化直接横比。各指数只在其自身相同区间内比较。
 
 微调版为主比较，原始版为固定对照。两者都使用现有权重、250日输入、5日预测、T0.6、top_p0.9、10路径、seed20251011；没有训练、选参或按收益换种子。空仓时预测第五日收益严格>0.5%才进入，预测第五日收盘退出；持仓期间忽略新信号。
 
@@ -67,7 +78,7 @@ def main():
         text+='\n'
     text+='''## 审计与边界
 
-14项模型/指数推理全部完成，开盘/收盘两套执行共112份独立账户配置，140份审计记录（含重复控制核对）。统一收盘账户由独立现金账核算；QuantRadar原生开盘Kronos账户由完整交易乘积及每日持仓估值独立重构，开盘控制账户由独立开盘切换收益公式重构。每个预测的标的、seed、过去窗口哈希和五日目标日历均核对；两个模型的相同收盘MA20和持有账本逐字节一致。原生开盘入场/退出日期与共同预测决策逐笔一致。两模型均有真实GPU未来价格扰动检查。所有原始输入、预测缓存、决策和账本位于var/china-etf-policy/kronos-same-data-v1。
+14项模型/指数推理全部完成，开盘/收盘两套执行共112份独立账户配置，140份审计记录（含重复控制核对）。统一收盘账户由独立现金账核算；QuantRadar原生开盘Kronos账户由完整交易乘积及每日持仓估值独立重构，开盘控制账户由独立开盘切换收益公式重构。每个预测的标的、seed、过去窗口哈希和五日目标日历均核对，导出预测数值逐格等于内容哈希核验后的规范缓存；两个模型的相同收盘MA20和持有账本逐字节一致。原生开盘入场/退出日期与共同预测决策逐笔一致。另完成42个时点真实GPU重新推理和14个时点未来价格扰动，数值完全相同；这属于抽样重推理，不冒充全部预测重新推理。上游92个文件与固定归档核对一致。所有原始输入、预测缓存、决策和账本位于var/china-etf-policy/kronos-same-data-v1。
 
 并行进度文件竞争曾造成微调任务中断；保留中断记录和预测缓存，改顺序恢复，未换模型/参数/seed。这里的20bp是每边比例成本，不含最低佣金、整数手、流动性、ETF分红和跟踪偏差。两个模型和所有指数结果完整保留，不选择最佳指数或最佳种子来替代主结果。前250日预热和尾部无法形成完整五日目标的信号限制统一披露。
 

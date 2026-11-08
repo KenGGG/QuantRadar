@@ -60,9 +60,9 @@ def test_same_data_report_evidence_is_isolated_from_original_papers(tmp_path):
     (folder/'report_catalog.json').write_text(json.dumps([dict(id=KRONOS_COMPARISON_ID,
         title='Local comparison',adapter='paper',study=dict(status_label='Diagnostic',metrics=[]))]))
     docs=tmp_path/'docs/research/china-etf-policy/kronos-same-data';docs.mkdir(parents=True)
-    for name in ['REPORT.md','RESULT.json','protocol.json']:(docs/name).write_text('fixture')
+    for name in ['REPORT.md','RESULT.json','protocol.json','accounts.csv']:(docs/name).write_text('fixture')
     report=detail(tmp_path,KRONOS_COMPARISON_ID)
-    assert len(report['evidence_files'])==3 and report['actual_return'] is None
+    assert len(report['evidence_files'])==4 and report['actual_return'] is None
     assert evidence_path(tmp_path,KRONOS_COMPARISON_ID,0)==docs/'REPORT.md'
     with pytest.raises(KeyError):evidence_path(tmp_path,KRONOS_COMPARISON_ID,-1)
 

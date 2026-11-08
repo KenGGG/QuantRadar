@@ -1,0 +1,5346 @@
+{
+  "summary": {
+    "annual_above_ma": 6,
+    "drawdown_below_ma": 7,
+    "annual_above_hold": 6,
+    "strictly_dominates_ma": 6
+  },
+  "unique_account_configurations": 112,
+  "independent_audit_records": 140,
+  "native": {
+    "protocol": {
+      "parent_protocol_sha256": "e2388f216dd259fd8191d73a8aab299e2cb4b7483ca8ce35394494ea1c872bd6",
+      "source": "same exact frozen input CSVs and same forecast files",
+      "kronos_ledger": "existing quantradar2.kronos_research.backtest",
+      "entry": "next session open",
+      "exit": "fifth held session close",
+      "threshold": 0.005,
+      "initial_cash": 100000,
+      "costs_bps": [
+        0,
+        20
+      ],
+      "controls": "MA20 and hold: previous-close signal, next-open execution",
+      "evidence_kind": "retrospective existing-weight diagnostic; not point-in-time ETF performance",
+      "primary_presentation": "native next-open, trained model, 20bp; matched next-close also retained",
+      "code_sha256": {
+        "scripts\\v2_kronos_native_same_data.py": "a209e031144af7ddacad4728dba8b3502134fefa0638c9515dc00b3255778244",
+        "backend\\quantradar2\\kronos_research.py": "64fd3af2b4a6e75f1fe7831637f3b6bd64a9329ca253b8f7e78fd6b814b46cd0",
+        "backend\\quantradar2\\policy_flow.py": "db949d93a62f4ed59ea2f7813689bc71ea7c0c1189a1961a0d4b5cc1a13804c2"
+      }
+    },
+    "accounts": [
+      {
+        "strategy": "MA20",
+        "initial_cash": 100000,
+        "final_equity": 810914.5708111835,
+        "profit_cny": 710914.5708111835,
+        "total_return": 7.109145708111836,
+        "annual_return": 0.12351090645901408,
+        "max_drawdown": 0.3217860562656878,
+        "volatility": 0.17423944062776114,
+        "sharpe": 0.7088573403014896,
+        "cost_bps": 0,
+        "start": "2003-01-21",
+        "end": "2021-07-21",
+        "execution": "next-open",
+        "integer_lots": false,
+        "minimum_commission_applied": false,
+        "symbol": "000300.SH",
+        "model": "control"
+      },
+      {
+        "strategy": "BUY_HOLD",
+        "initial_cash": 100000,
+        "final_equity": 437951.1651072307,
+        "profit_cny": 337951.1651072307,
+        "total_return": 3.379511651072307,
+        "annual_return": 0.08565110453119185,
+        "max_drawdown": 0.7230381814469475,
+        "volatility": 0.2602678570578621,
+        "sharpe": 0.32908829195973327,
+        "cost_bps": 0,
+        "start": "2003-01-21",
+        "end": "2021-07-21",
+        "execution": "next-open",
+        "integer_lots": false,
+        "minimum_commission_applied": false,
+        "symbol": "000300.SH",
+        "model": "control"
+      },
+      {
+        "strategy": "KRONOS",
+        "initial_cash": 100000,
+        "final_equity": 35168962.79981493,
+        "profit_cny": 35068962.79981493,
+        "total_return": 350.6896279981493,
+        "annual_return": 0.38571427279508197,
+        "max_drawdown": 0.3589692522592226,
+        "volatility": 0.19011906206368906,
+        "sharpe": 2.0288037854187886,
+        "cost_bps": 0,
+        "start": "2003-01-21",
+        "end": "2021-07-21",
+        "execution": "next-open",
+        "integer_lots": false,
+        "minimum_commission_applied": false,
+        "symbol": "000300.SH",
+        "model": "trained",
+        "exposure": 0.5174716225239261,
+        "closed_trades": 465
+      },
+      {
+        "strategy": "KRONOS",
+        "initial_cash": 100000,
+        "final_equity": 123827.17095442908,
+        "profit_cny": 23827.17095442908,
+        "total_return": 0.23827170954429078,
+        "annual_return": 0.011962630635018678,
+        "max_drawdown": 0.5486045819113947,
+        "volatility": 0.17582657595419907,
+        "sharpe": 0.06803653298767995,
+        "cost_bps": 0,
+        "start": "2003-01-21",
+        "end": "2021-07-21",
+        "execution": "next-open",
+        "integer_lots": false,
+        "minimum_commission_applied": false,
+        "symbol": "000300.SH",
+        "model": "base",
+        "exposure": 0.4662808813710216,
+        "closed_trades": 419
+      },
+      {
+        "strategy": "MA20",
+        "initial_cash": 100000,
+        "final_equity": 329692.8655007704,
+        "profit_cny": 229692.8655007704,
+        "total_return": 2.296928655007704,
+        "annual_return": 0.06863331295267483,
+        "max_drawdown": 0.473936300987835,
+        "volatility": 0.17479688015271094,
+        "sharpe": 0.3926460981037732,
+        "cost_bps": 20,
+        "start": "2003-01-21",
+        "end": "2021-07-21",
+        "execution": "next-open",
+        "integer_lots": false,
+        "minimum_commission_applied": false,
+        "symbol": "000300.SH",
+        "model": "control"
+      },
+      {
+        "strategy": "BUY_HOLD",
+        "initial_cash": 100000,
+        "final_equity": 437077.0110850606,
+        "profit_cny": 337077.0110850606,
+        "total_return": 3.3707701108506063,
+        "annual_return": 0.08553041605871203,
+        "max_drawdown": 0.7230381814469475,
+        "volatility": 0.2602684813047876,
+        "sharpe": 0.3286237950516628,
+        "cost_bps": 20,
+        "start": "2003-01-21",
+        "end": "2021-07-21",
+        "execution": "next-open",
+        "integer_lots": false,
+        "minimum_commission_applied": false,
+        "symbol": "000300.SH",
+        "model": "control"
+      },
+      {
+        "strategy": "KRONOS",
+        "initial_cash": 100000,
+        "final_equity": 5474831.368730207,
+        "profit_cny": 5374831.368730207,
+        "total_return": 53.74831368730207,
+        "annual_return": 0.24947225308699883,
+        "max_drawdown": 0.41648200043934347,
+        "volatility": 0.1896105270114659,
+        "sharpe": 1.315708874496789,
+        "cost_bps": 20,
+        "start": "2003-01-21",
+        "end": "2021-07-21",
+        "execution": "next-open",
+        "integer_lots": false,
+        "minimum_commission_applied": false,
+        "symbol": "000300.SH",
+        "model": "trained",
+        "exposure": 0.5174716225239261,
+        "closed_trades": 465
+      },
+      {
+        "strategy": "KRONOS",
+        "initial_cash": 100000,
+        "final_equity": 23170.607934202224,
+        "profit_cny": -76829.39206579777,
+        "total_return": -0.7682939206579777,
+        "annual_return": -0.07814253134093219,
+        "max_drawdown": 0.8450472600760325,
+        "volatility": 0.17575593761564806,
+        "sharpe": -0.4446082015835972,
+        "cost_bps": 20,
+        "start": "2003-01-21",
+        "end": "2021-07-21",
+        "execution": "next-open",
+        "integer_lots": false,
+        "minimum_commission_applied": false,
+        "symbol": "000300.SH",
+        "model": "base",
+        "exposure": 0.4662808813710216,
+        "closed_trades": 419
+      },
+      {
+        "strategy": "MA20",
+        "initial_cash": 100000,
+        "final_equity": 412550.8616528041,
+        "profit_cny": 312550.8616528041,
+        "total_return": 3.125508616528041,
+        "annual_return": 0.09225396531273389,
+        "max_drawdown": 0.4430376575632228,
+        "volatility": 0.18150292456996417,
+        "sharpe": 0.50827812020832,
+        "cost_bps": 0,
+        "start": "2005-01-13",
+        "end": "2021-07-21",
+        "execution": "next-open",
+        "integer_lots": false,
+        "minimum_commission_applied": false,
+        "symbol": "000016.SH",
+        "model": "control"
+      },
+      {
+        "strategy": "BUY_HOLD",
+        "initial_cash": 100000,
+        "final_equity": 406126.9251513154,
+        "profit_cny": 306126.9251513154,
+        "total_return": 3.0612692515131537,
+        "annual_return": 0.0911871406359388,
+        "max_drawdown": 0.7240602473038973,
+        "volatility": 0.269075371469046,
+        "sharpe": 0.33889069868450905,
+        "cost_bps": 0,
+        "start": "2005-01-13",
+        "end": "2021-07-21",
+        "execution": "next-open",
+        "integer_lots": false,
+        "minimum_commission_applied": false,
+        "symbol": "000016.SH",
+        "model": "control"
+      },
+      {
+        "strategy": "KRONOS",
+        "initial_cash": 100000,
+        "final_equity": 12658858.624864902,
+        "profit_cny": 12558858.624864902,
+        "total_return": 125.58858624864902,
+        "annual_return": 0.35178851264642796,
+        "max_drawdown": 0.3496461324533717,
+        "volatility": 0.19442133222434235,
+        "sharpe": 1.8094131370342632,
+        "cost_bps": 0,
+        "start": "2005-01-13",
+        "end": "2021-07-21",
+        "execution": "next-open",
+        "integer_lots": false,
+        "minimum_commission_applied": false,
+        "symbol": "000016.SH",
+        "model": "trained",
+        "exposure": 0.46201743462017436,
+        "closed_trades": 371
+      },
+      {
+        "strategy": "KRONOS",
+        "initial_cash": 100000,
+        "final_equity": 104613.88306539459,
+        "profit_cny": 4613.8830653945915,
+        "total_return": 0.04613883065394586,
+        "annual_return": 0.002812545696914359,
+        "max_drawdown": 0.6174655636790224,
+        "volatility": 0.1807505937310636,
+        "sharpe": 0.015560367680446507,
+        "cost_bps": 0,
+        "start": "2005-01-13",
+        "end": "2021-07-21",
+        "execution": "next-open",
+        "integer_lots": false,
+        "minimum_commission_applied": false,
+        "symbol": "000016.SH",
+        "model": "base",
+        "exposure": 0.43586550435865506,
+        "closed_trades": 350
+      },
+      {
+        "strategy": "MA20",
+        "initial_cash": 100000,
+        "final_equity": 172493.28988213724,
+        "profit_cny": 72493.28988213724,
+        "total_return": 0.7249328988213724,
+        "annual_return": 0.03452973206966359,
+        "max_drawdown": 0.4723170880252766,
+        "volatility": 0.18195810972225235,
+        "sharpe": 0.18976748067107896,
+        "cost_bps": 20,
+        "start": "2005-01-13",
+        "end": "2021-07-21",
+        "execution": "next-open",
+        "integer_lots": false,
+        "minimum_commission_applied": false,
+        "symbol": "000016.SH",
+        "model": "control"
+      },
+      {
+        "strategy": "BUY_HOLD",
+        "initial_cash": 100000,
+        "final_equity": 405316.29256618296,
+        "profit_cny": 305316.29256618296,
+        "total_return": 3.0531629256618293,
+        "annual_return": 0.09105139597836986,
+        "max_drawdown": 0.7240602473038973,
+        "volatility": 0.2690789750703152,
+        "sharpe": 0.3383816812687669,
+        "cost_bps": 20,
+        "start": "2005-01-13",
+        "end": "2021-07-21",
+        "execution": "next-open",
+        "integer_lots": false,
+        "minimum_commission_applied": false,
+        "symbol": "000016.SH",
+        "model": "control"
+      },
+      {
+        "strategy": "KRONOS",
+        "initial_cash": 100000,
+        "final_equity": 2870124.1250035926,
+        "profit_cny": 2770124.1250035926,
+        "total_return": 27.701241250035928,
+        "annual_return": 0.23247572339566647,
+        "max_drawdown": 0.4215589049560501,
+        "volatility": 0.19392679058879506,
+        "sharpe": 1.1987808527632011,
+        "cost_bps": 20,
+        "start": "2005-01-13",
+        "end": "2021-07-21",
+        "execution": "next-open",
+        "integer_lots": false,
+        "minimum_commission_applied": false,
+        "symbol": "000016.SH",
+        "model": "trained",
+        "exposure": 0.46201743462017436,
+        "closed_trades": 371
+      },
+      {
+        "strategy": "KRONOS",
+        "initial_cash": 100000,
+        "final_equity": 25797.41779472823,
+        "profit_cny": -74202.58220527177,
+        "total_return": -0.7420258220527177,
+        "annual_return": -0.08090392509451605,
+        "max_drawdown": 0.8318456480514923,
+        "volatility": 0.18042073466301536,
+        "sharpe": -0.4484181113973738,
+        "cost_bps": 20,
+        "start": "2005-01-13",
+        "end": "2021-07-21",
+        "execution": "next-open",
+        "integer_lots": false,
+        "minimum_commission_applied": false,
+        "symbol": "000016.SH",
+        "model": "base",
+        "exposure": 0.43586550435865506,
+        "closed_trades": 350
+      },
+      {
+        "strategy": "MA20",
+        "initial_cash": 100000,
+        "final_equity": 298848.7934425344,
+        "profit_cny": 198848.7934425344,
+        "total_return": 1.9884879344253439,
+        "annual_return": 0.08696759916319174,
+        "max_drawdown": 0.44143661716358473,
+        "volatility": 0.19034903954433288,
+        "sharpe": 0.45688488563629825,
+        "cost_bps": 0,
+        "start": "2008-01-23",
+        "end": "2021-07-21",
+        "execution": "next-open",
+        "integer_lots": false,
+        "minimum_commission_applied": false,
+        "symbol": "000905.SH",
+        "model": "control"
+      },
+      {
+        "strategy": "BUY_HOLD",
+        "initial_cash": 100000,
+        "final_equity": 141062.64602001544,
+        "profit_cny": 41062.64602001544,
+        "total_return": 0.41062646020015436,
+        "annual_return": 0.026552516574879448,
+        "max_drawdown": 0.7104872629277859,
+        "volatility": 0.29928056230799677,
+        "sharpe": 0.08872115305488373,
+        "cost_bps": 0,
+        "start": "2008-01-23",
+        "end": "2021-07-21",
+        "execution": "next-open",
+        "integer_lots": false,
+        "minimum_commission_applied": false,
+        "symbol": "000905.SH",
+        "model": "control"
+      },
+      {
+        "strategy": "KRONOS",
+        "initial_cash": 100000,
+        "final_equity": 50732139.97041653,
+        "profit_cny": 50632139.97041653,
+        "total_return": 506.3213997041653,
+        "annual_return": 0.6071992172188341,
+        "max_drawdown": 0.40992291562372996,
+        "volatility": 0.20990664170561135,
+        "sharpe": 2.8927108369939782,
+        "cost_bps": 0,
+        "start": "2008-01-23",
+        "end": "2021-07-21",
+        "execution": "next-open",
+        "integer_lots": false,
+        "minimum_commission_applied": false,
+        "symbol": "000905.SH",
+        "model": "trained",
+        "exposure": 0.5895795246800731,
+        "closed_trades": 387
+      },
+      {
+        "strategy": "KRONOS",
+        "initial_cash": 100000,
+        "final_equity": 186443.83426921055,
+        "profit_cny": 86443.83426921055,
+        "total_return": 0.8644383426921054,
+        "annual_return": 0.048596665660637806,
+        "max_drawdown": 0.6101095670393342,
+        "volatility": 0.21934925048855075,
+        "sharpe": 0.2215492669904262,
+        "cost_bps": 0,
+        "start": "2008-01-23",
+        "end": "2021-07-21",
+        "execution": "next-open",
+        "integer_lots": false,
+        "minimum_commission_applied": false,
+        "symbol": "000905.SH",
+        "model": "base",
+        "exposure": 0.4951249238269348,
+        "closed_trades": 325
+      },
+      {
+        "strategy": "MA20",
+        "initial_cash": 100000,
+        "final_equity": 150496.34877487586,
+        "profit_cny": 50496.34877487586,
+        "total_return": 0.5049634877487585,
+        "annual_return": 0.031626992203711346,
+        "max_drawdown": 0.5969645611785341,
+        "volatility": 0.19058954570825848,
+        "sharpe": 0.16594295393370523,
+        "cost_bps": 20,
+        "start": "2008-01-23",
+        "end": "2021-07-21",
+        "execution": "next-open",
+        "integer_lots": false,
+        "minimum_commission_applied": false,
+        "symbol": "000905.SH",
+        "model": "control"
+      },
+      {
+        "strategy": "BUY_HOLD",
+        "initial_cash": 100000,
+        "final_equity": 140781.08385231084,
+        "profit_cny": 40781.08385231084,
+        "total_return": 0.4078108385231083,
+        "annual_return": 0.026396293342832333,
+        "max_drawdown": 0.7104872629277859,
+        "volatility": 0.2992676007214723,
+        "sharpe": 0.08820297713215974,
+        "cost_bps": 20,
+        "start": "2008-01-23",
+        "end": "2021-07-21",
+        "execution": "next-open",
+        "integer_lots": false,
+        "minimum_commission_applied": false,
+        "symbol": "000905.SH",
+        "model": "control"
+      },
+      {
+        "strategy": "KRONOS",
+        "initial_cash": 100000,
+        "final_equity": 10789328.785149854,
+        "profit_cny": 10689328.785149854,
+        "total_return": 106.89328785149854,
+        "annual_return": 0.42843149453343954,
+        "max_drawdown": 0.44994576601839076,
+        "volatility": 0.20920990036162848,
+        "sharpe": 2.0478547802607663,
+        "cost_bps": 20,
+        "start": "2008-01-23",
+        "end": "2021-07-21",
+        "execution": "next-open",
+        "integer_lots": false,
+        "minimum_commission_applied": false,
+        "symbol": "000905.SH",
+        "model": "trained",
+        "exposure": 0.5895795246800731,
+        "closed_trades": 387
+      },
+      {
+        "strategy": "KRONOS",
+        "initial_cash": 100000,
+        "final_equity": 50811.78437947699,
+        "profit_cny": -49188.21562052301,
+        "total_return": -0.4918821562052301,
+        "annual_return": -0.050265071020975105,
+        "max_drawdown": 0.6764608122239978,
+        "volatility": 0.21959821643559624,
+        "sharpe": -0.2288956250959208,
+        "cost_bps": 20,
+        "start": "2008-01-23",
+        "end": "2021-07-21",
+        "execution": "next-open",
+        "integer_lots": false,
+        "minimum_commission_applied": false,
+        "symbol": "000905.SH",
+        "model": "base",
+        "exposure": 0.4951249238269348,
+        "closed_trades": 325
+      },
+      {
+        "strategy": "MA20",
+        "initial_cash": 100000,
+        "final_equity": 261676.02571643348,
+        "profit_cny": 161676.02571643348,
+        "total_return": 1.616760257164335,
+        "annual_return": 0.10278342347800584,
+        "max_drawdown": 0.5793928882539732,
+        "volatility": 0.21811958738723164,
+        "sharpe": 0.4712250958715256,
+        "cost_bps": 0,
+        "start": "2011-06-15",
+        "end": "2021-07-21",
+        "execution": "next-open",
+        "integer_lots": false,
+        "minimum_commission_applied": false,
+        "symbol": "399006.SZ",
+        "model": "control"
+      },
+      {
+        "strategy": "BUY_HOLD",
+        "initial_cash": 100000,
+        "final_equity": 432900.76243053615,
+        "profit_cny": 332900.76243053615,
+        "total_return": 3.329007624305362,
+        "annual_return": 0.16071670765349877,
+        "max_drawdown": 0.6973994601042125,
+        "volatility": 0.31126271193179983,
+        "sharpe": 0.5163378120560522,
+        "cost_bps": 0,
+        "start": "2011-06-15",
+        "end": "2021-07-21",
+        "execution": "next-open",
+        "integer_lots": false,
+        "minimum_commission_applied": false,
+        "symbol": "399006.SZ",
+        "model": "control"
+      },
+      {
+        "strategy": "KRONOS",
+        "initial_cash": 100000,
+        "final_equity": 17331570.1835066,
+        "profit_cny": 17231570.1835066,
+        "total_return": 172.315701835066,
+        "annual_return": 0.6893098229047658,
+        "max_drawdown": 0.1828100881153597,
+        "volatility": 0.23054026896856064,
+        "sharpe": 2.9899757902979145,
+        "cost_bps": 0,
+        "start": "2011-06-15",
+        "end": "2021-07-21",
+        "execution": "next-open",
+        "integer_lots": false,
+        "minimum_commission_applied": false,
+        "symbol": "399006.SZ",
+        "model": "trained",
+        "exposure": 0.5736371033360456,
+        "closed_trades": 282
+      },
+      {
+        "strategy": "KRONOS",
+        "initial_cash": 100000,
+        "final_equity": 288114.46332069184,
+        "profit_cny": 188114.46332069184,
+        "total_return": 1.8811446332069184,
+        "annual_return": 0.11363216903810325,
+        "max_drawdown": 0.31189773445210367,
+        "volatility": 0.18317688861787568,
+        "sharpe": 0.6203411898492867,
+        "cost_bps": 0,
+        "start": "2011-06-15",
+        "end": "2021-07-21",
+        "execution": "next-open",
+        "integer_lots": false,
+        "minimum_commission_applied": false,
+        "symbol": "399006.SZ",
+        "model": "base",
+        "exposure": 0.4332790886899919,
+        "closed_trades": 213
+      },
+      {
+        "strategy": "MA20",
+        "initial_cash": 100000,
+        "final_equity": 147393.8757246575,
+        "profit_cny": 47393.8757246575,
+        "total_return": 0.47393875724657497,
+        "annual_return": 0.04024545208893704,
+        "max_drawdown": 0.6671483618255253,
+        "volatility": 0.21860548888049275,
+        "sharpe": 0.18410083065635385,
+        "cost_bps": 20,
+        "start": "2011-06-15",
+        "end": "2021-07-21",
+        "execution": "next-open",
+        "integer_lots": false,
+        "minimum_commission_applied": false,
+        "symbol": "399006.SZ",
+        "model": "control"
+      },
+      {
+        "strategy": "BUY_HOLD",
+        "initial_cash": 100000,
+        "final_equity": 432036.6890524313,
+        "profit_cny": 332036.6890524313,
+        "total_return": 3.320366890524313,
+        "annual_return": 0.16048085742467166,
+        "max_drawdown": 0.6973994601042124,
+        "volatility": 0.3112729733608319,
+        "sharpe": 0.5155630946431062,
+        "cost_bps": 20,
+        "start": "2011-06-15",
+        "end": "2021-07-21",
+        "execution": "next-open",
+        "integer_lots": false,
+        "minimum_commission_applied": false,
+        "symbol": "399006.SZ",
+        "model": "control"
+      },
+      {
+        "strategy": "KRONOS",
+        "initial_cash": 100000,
+        "final_equity": 5609873.669938686,
+        "profit_cny": 5509873.669938686,
+        "total_return": 55.09873669938686,
+        "annual_return": 0.5062038564571656,
+        "max_drawdown": 0.19255777694976028,
+        "volatility": 0.22993096510535393,
+        "sharpe": 2.20154713057123,
+        "cost_bps": 20,
+        "start": "2011-06-15",
+        "end": "2021-07-21",
+        "execution": "next-open",
+        "integer_lots": false,
+        "minimum_commission_applied": false,
+        "symbol": "399006.SZ",
+        "model": "trained",
+        "exposure": 0.5736371033360456,
+        "closed_trades": 282
+      },
+      {
+        "strategy": "KRONOS",
+        "initial_cash": 100000,
+        "final_equity": 122898.2413981104,
+        "profit_cny": 22898.241398110404,
+        "total_return": 0.22898241398110408,
+        "annual_return": 0.021192400199348427,
+        "max_drawdown": 0.5082624797218126,
+        "volatility": 0.18259842000901283,
+        "sharpe": 0.11606015100405796,
+        "cost_bps": 20,
+        "start": "2011-06-15",
+        "end": "2021-07-21",
+        "execution": "next-open",
+        "integer_lots": false,
+        "minimum_commission_applied": false,
+        "symbol": "399006.SZ",
+        "model": "base",
+        "exposure": 0.4332790886899919,
+        "closed_trades": 213
+      },
+      {
+        "strategy": "MA20",
+        "initial_cash": 100000,
+        "final_equity": 5617146.190544794,
+        "profit_cny": 5517146.190544794,
+        "total_return": 55.17146190544794,
+        "annual_return": 0.15082623749416335,
+        "max_drawdown": 0.5291345533749057,
+        "volatility": 0.22674240604501644,
+        "sharpe": 0.6651876026411176,
+        "cost_bps": 0,
+        "start": "1992-01-30",
+        "end": "2021-07-21",
+        "execution": "next-open",
+        "integer_lots": false,
+        "minimum_commission_applied": false,
+        "symbol": "399001.SZ",
+        "model": "control"
+      },
+      {
+        "strategy": "BUY_HOLD",
+        "initial_cash": 100000,
+        "final_equity": 1540937.5728047162,
+        "profit_cny": 1440937.5728047162,
+        "total_return": 14.409375728047161,
+        "annual_return": 0.1000714057130272,
+        "max_drawdown": 0.719162363740677,
+        "volatility": 0.3226393930493225,
+        "sharpe": 0.3101648709639405,
+        "cost_bps": 0,
+        "start": "1992-01-30",
+        "end": "2021-07-21",
+        "execution": "next-open",
+        "integer_lots": false,
+        "minimum_commission_applied": false,
+        "symbol": "399001.SZ",
+        "model": "control"
+      },
+      {
+        "strategy": "KRONOS",
+        "initial_cash": 100000,
+        "final_equity": 324426736.03654575,
+        "profit_cny": 324326736.03654575,
+        "total_return": 3243.2673603654575,
+        "annual_return": 0.3256868501962802,
+        "max_drawdown": 0.3927727582508772,
+        "volatility": 0.22127691304862976,
+        "sharpe": 1.471851923949718,
+        "cost_bps": 0,
+        "start": "1992-01-30",
+        "end": "2021-07-21",
+        "execution": "next-open",
+        "integer_lots": false,
+        "minimum_commission_applied": false,
+        "symbol": "399001.SZ",
+        "model": "trained",
+        "exposure": 0.4840284558515832,
+        "closed_trades": 694
+      },
+      {
+        "strategy": "KRONOS",
+        "initial_cash": 100000,
+        "final_equity": 166109.6724097508,
+        "profit_cny": 66109.67240975081,
+        "total_return": 0.6610967240975081,
+        "annual_return": 0.017854480320198984,
+        "max_drawdown": 0.6953686460334417,
+        "volatility": 0.20685333776192233,
+        "sharpe": 0.08631468321168007,
+        "cost_bps": 0,
+        "start": "1992-01-30",
+        "end": "2021-07-21",
+        "execution": "next-open",
+        "integer_lots": false,
+        "minimum_commission_applied": false,
+        "symbol": "399001.SZ",
+        "model": "base",
+        "exposure": 0.4847259031943088,
+        "closed_trades": 695
+      },
+      {
+        "strategy": "MA20",
+        "initial_cash": 100000,
+        "final_equity": 1365914.0719794445,
+        "profit_cny": 1265914.0719794445,
+        "total_return": 12.659140719794445,
+        "annual_return": 0.0954559054807611,
+        "max_drawdown": 0.5914680239788059,
+        "volatility": 0.2273838532772008,
+        "sharpe": 0.41980072069757746,
+        "cost_bps": 20,
+        "start": "1992-01-30",
+        "end": "2021-07-21",
+        "execution": "next-open",
+        "integer_lots": false,
+        "minimum_commission_applied": false,
+        "symbol": "399001.SZ",
+        "model": "control"
+      },
+      {
+        "strategy": "BUY_HOLD",
+        "initial_cash": 100000,
+        "final_equity": 1537861.8491065032,
+        "profit_cny": 1437861.8491065032,
+        "total_return": 14.378618491065032,
+        "annual_return": 0.0999947608173477,
+        "max_drawdown": 0.719162363740677,
+        "volatility": 0.3226358481867692,
+        "sharpe": 0.3099307202820878,
+        "cost_bps": 20,
+        "start": "1992-01-30",
+        "end": "2021-07-21",
+        "execution": "next-open",
+        "integer_lots": false,
+        "minimum_commission_applied": false,
+        "symbol": "399001.SZ",
+        "model": "control"
+      },
+      {
+        "strategy": "KRONOS",
+        "initial_cash": 100000,
+        "final_equity": 20207544.694172803,
+        "profit_cny": 20107544.694172803,
+        "total_return": 201.07544694172805,
+        "annual_return": 0.20336871030351045,
+        "max_drawdown": 0.5086744698097772,
+        "volatility": 0.22094705612959775,
+        "sharpe": 0.9204409140632468,
+        "cost_bps": 20,
+        "start": "1992-01-30",
+        "end": "2021-07-21",
+        "execution": "next-open",
+        "integer_lots": false,
+        "minimum_commission_applied": false,
+        "symbol": "399001.SZ",
+        "model": "trained",
+        "exposure": 0.4840284558515832,
+        "closed_trades": 694
+      },
+      {
+        "strategy": "KRONOS",
+        "initial_cash": 100000,
+        "final_equity": 10305.15793929495,
+        "profit_cny": -89694.84206070505,
+        "total_return": -0.8969484206070505,
+        "annual_return": -0.0761895311098123,
+        "max_drawdown": 0.9494910466435404,
+        "volatility": 0.206376457345203,
+        "sharpe": -0.3691774347224652,
+        "cost_bps": 20,
+        "start": "1992-01-30",
+        "end": "2021-07-21",
+        "execution": "next-open",
+        "integer_lots": false,
+        "minimum_commission_applied": false,
+        "symbol": "399001.SZ",
+        "model": "base",
+        "exposure": 0.4847259031943088,
+        "closed_trades": 695
+      },
+      {
+        "strategy": "MA20",
+        "initial_cash": 100000,
+        "final_equity": 114837.06743799774,
+        "profit_cny": 14837.067437997743,
+        "total_return": 0.14837067437997753,
+        "annual_return": 0.313021500417237,
+        "max_drawdown": 0.06919271554862627,
+        "volatility": 0.21082821621000045,
+        "sharpe": 1.4847229941244888,
+        "cost_bps": 0,
+        "start": "2021-01-12",
+        "end": "2021-07-21",
+        "execution": "next-open",
+        "integer_lots": false,
+        "minimum_commission_applied": false,
+        "symbol": "000688.SH",
+        "model": "control"
+      },
+      {
+        "strategy": "BUY_HOLD",
+        "initial_cash": 100000,
+        "final_equity": 110875.52316811492,
+        "profit_cny": 10875.523168114916,
+        "total_return": 0.10875523168114909,
+        "annual_return": 0.22534735221866464,
+        "max_drawdown": 0.18610036033631372,
+        "volatility": 0.2663284125584201,
+        "sharpe": 0.8461258416025511,
+        "cost_bps": 0,
+        "start": "2021-01-12",
+        "end": "2021-07-21",
+        "execution": "next-open",
+        "integer_lots": false,
+        "minimum_commission_applied": false,
+        "symbol": "000688.SH",
+        "model": "control"
+      },
+      {
+        "strategy": "KRONOS",
+        "initial_cash": 100000,
+        "final_equity": 113163.07436223798,
+        "profit_cny": 13163.074362237981,
+        "total_return": 0.1316307436223798,
+        "annual_return": 0.275610212442309,
+        "max_drawdown": 0.05476535635999469,
+        "volatility": 0.17816817122720569,
+        "sharpe": 1.5469104865584669,
+        "cost_bps": 0,
+        "start": "2021-01-12",
+        "end": "2021-07-21",
+        "execution": "next-open",
+        "integer_lots": false,
+        "minimum_commission_applied": false,
+        "symbol": "000688.SH",
+        "model": "trained",
+        "exposure": 0.47244094488188976,
+        "closed_trades": 12
+      },
+      {
+        "strategy": "KRONOS",
+        "initial_cash": 100000,
+        "final_equity": 107978.24869674609,
+        "profit_cny": 7978.248696746086,
+        "total_return": 0.07978248696746082,
+        "annual_return": 0.16311484079241656,
+        "max_drawdown": 0.14977001229942,
+        "volatility": 0.20783744149227282,
+        "sharpe": 0.7848193262063468,
+        "cost_bps": 0,
+        "start": "2021-01-12",
+        "end": "2021-07-21",
+        "execution": "next-open",
+        "integer_lots": false,
+        "minimum_commission_applied": false,
+        "symbol": "000688.SH",
+        "model": "base",
+        "exposure": 0.6299212598425197,
+        "closed_trades": 16
+      },
+      {
+        "strategy": "MA20",
+        "initial_cash": 100000,
+        "final_equity": 113014.29300978739,
+        "profit_cny": 13014.29300978739,
+        "total_return": 0.1301429300978738,
+        "annual_return": 0.27231091519155504,
+        "max_drawdown": 0.07845625815671975,
+        "volatility": 0.21030562365509095,
+        "sharpe": 1.2948342058515518,
+        "cost_bps": 20,
+        "start": "2021-01-12",
+        "end": "2021-07-21",
+        "execution": "next-open",
+        "integer_lots": false,
+        "minimum_commission_applied": false,
+        "symbol": "000688.SH",
+        "model": "control"
+      },
+      {
+        "strategy": "BUY_HOLD",
+        "initial_cash": 100000,
+        "final_equity": 110654.21473863765,
+        "profit_cny": 10654.214738637645,
+        "total_return": 0.10654214738637635,
+        "annual_return": 0.22053743291388206,
+        "max_drawdown": 0.18610036033631394,
+        "volatility": 0.26640607566788277,
+        "sharpe": 0.8278243368173659,
+        "cost_bps": 20,
+        "start": "2021-01-12",
+        "end": "2021-07-21",
+        "execution": "next-open",
+        "integer_lots": false,
+        "minimum_commission_applied": false,
+        "symbol": "000688.SH",
+        "model": "control"
+      },
+      {
+        "strategy": "KRONOS",
+        "initial_cash": 100000,
+        "final_equity": 107859.54272118563,
+        "profit_cny": 7859.5427211856295,
+        "total_return": 0.0785954272118563,
+        "annual_return": 0.16059911141893934,
+        "max_drawdown": 0.06754998947828283,
+        "volatility": 0.1789272011246896,
+        "sharpe": 0.8975667780497059,
+        "cost_bps": 20,
+        "start": "2021-01-12",
+        "end": "2021-07-21",
+        "execution": "next-open",
+        "integer_lots": false,
+        "minimum_commission_applied": false,
+        "symbol": "000688.SH",
+        "model": "trained",
+        "exposure": 0.47244094488188976,
+        "closed_trades": 12
+      },
+      {
+        "strategy": "KRONOS",
+        "initial_cash": 100000,
+        "final_equity": 101284.12847518691,
+        "profit_cny": 1284.1284751869098,
+        "total_return": 0.012841284751869075,
+        "annual_return": 0.02543528836747644,
+        "max_drawdown": 0.1732462817199355,
+        "volatility": 0.20996501829209518,
+        "sharpe": 0.1211406003455864,
+        "cost_bps": 20,
+        "start": "2021-01-12",
+        "end": "2021-07-21",
+        "execution": "next-open",
+        "integer_lots": false,
+        "minimum_commission_applied": false,
+        "symbol": "000688.SH",
+        "model": "base",
+        "exposure": 0.6299212598425197,
+        "closed_trades": 16
+      },
+      {
+        "strategy": "MA20",
+        "initial_cash": 100000,
+        "final_equity": 228747.9964471412,
+        "profit_cny": 128747.9964471412,
+        "total_return": 1.2874799644714119,
+        "annual_return": 0.07748087130793402,
+        "max_drawdown": 0.41104580836736093,
+        "volatility": 0.1812734549236646,
+        "sharpe": 0.42742535767612366,
+        "cost_bps": 0,
+        "start": "2010-03-01",
+        "end": "2021-07-21",
+        "execution": "next-open",
+        "integer_lots": false,
+        "minimum_commission_applied": false,
+        "symbol": "000852.SH",
+        "model": "control"
+      },
+      {
+        "strategy": "BUY_HOLD",
+        "initial_cash": 100000,
+        "final_equity": 156712.4729124389,
+        "profit_cny": 56712.47291243891,
+        "total_return": 0.567124729124389,
+        "annual_return": 0.04134807910386207,
+        "max_drawdown": 0.7234872542863386,
+        "volatility": 0.2767034772698877,
+        "sharpe": 0.14943100647604973,
+        "cost_bps": 0,
+        "start": "2010-03-01",
+        "end": "2021-07-21",
+        "execution": "next-open",
+        "integer_lots": false,
+        "minimum_commission_applied": false,
+        "symbol": "000852.SH",
+        "model": "control"
+      },
+      {
+        "strategy": "KRONOS",
+        "initial_cash": 100000,
+        "final_equity": 27720813.838816524,
+        "profit_cny": 27620813.838816524,
+        "total_return": 276.20813838816525,
+        "annual_return": 0.6607749449711475,
+        "max_drawdown": 0.2062530505744078,
+        "volatility": 0.19447278106148078,
+        "sharpe": 3.397775983685088,
+        "cost_bps": 0,
+        "start": "2010-03-01",
+        "end": "2021-07-21",
+        "execution": "next-open",
+        "integer_lots": false,
+        "minimum_commission_applied": false,
+        "symbol": "000852.SH",
+        "model": "trained",
+        "exposure": 0.5844155844155844,
+        "closed_trades": 324
+      },
+      {
+        "strategy": "KRONOS",
+        "initial_cash": 100000,
+        "final_equity": 221552.47350886188,
+        "profit_cny": 121552.47350886188,
+        "total_return": 1.2155247350886187,
+        "annual_return": 0.07437947336490658,
+        "max_drawdown": 0.4080376375240159,
+        "volatility": 0.17658691770184642,
+        "sharpe": 0.42120602325983547,
+        "cost_bps": 0,
+        "start": "2010-03-01",
+        "end": "2021-07-21",
+        "execution": "next-open",
+        "integer_lots": false,
+        "minimum_commission_applied": false,
+        "symbol": "000852.SH",
+        "model": "base",
+        "exposure": 0.5032467532467533,
+        "closed_trades": 279
+      },
+      {
+        "strategy": "MA20",
+        "initial_cash": 100000,
+        "final_equity": 126801.40961155345,
+        "profit_cny": 26801.40961155345,
+        "total_return": 0.2680140961155344,
+        "annual_return": 0.02164617273824665,
+        "max_drawdown": 0.5678596654640014,
+        "volatility": 0.18168460674696296,
+        "sharpe": 0.11914147888375518,
+        "cost_bps": 20,
+        "start": "2010-03-01",
+        "end": "2021-07-21",
+        "execution": "next-open",
+        "integer_lots": false,
+        "minimum_commission_applied": false,
+        "symbol": "000852.SH",
+        "model": "control"
+      },
+      {
+        "strategy": "BUY_HOLD",
+        "initial_cash": 100000,
+        "final_equity": 156399.6735653083,
+        "profit_cny": 56399.6735653083,
+        "total_return": 0.5639967356530831,
+        "annual_return": 0.04116045024494164,
+        "max_drawdown": 0.7234872542863385,
+        "volatility": 0.2767038678647827,
+        "sharpe": 0.14875271011771898,
+        "cost_bps": 20,
+        "start": "2010-03-01",
+        "end": "2021-07-21",
+        "execution": "next-open",
+        "integer_lots": false,
+        "minimum_commission_applied": false,
+        "symbol": "000852.SH",
+        "model": "control"
+      },
+      {
+        "strategy": "KRONOS",
+        "initial_cash": 100000,
+        "final_equity": 7585069.724300915,
+        "profit_cny": 7485069.724300915,
+        "total_return": 74.85069724300915,
+        "annual_return": 0.47757326325406857,
+        "max_drawdown": 0.22352637335130032,
+        "volatility": 0.1935319793613131,
+        "sharpe": 2.467671052764188,
+        "cost_bps": 20,
+        "start": "2010-03-01",
+        "end": "2021-07-21",
+        "execution": "next-open",
+        "integer_lots": false,
+        "minimum_commission_applied": false,
+        "symbol": "000852.SH",
+        "model": "trained",
+        "exposure": 0.5844155844155844,
+        "closed_trades": 324
+      },
+      {
+        "strategy": "KRONOS",
+        "initial_cash": 100000,
+        "final_equity": 72577.71901754042,
+        "profit_cny": -27422.280982459575,
+        "total_return": -0.2742228098245958,
+        "annual_return": -0.028492435723325493,
+        "max_drawdown": 0.5941238349730253,
+        "volatility": 0.17651874112802815,
+        "sharpe": -0.1614130915575705,
+        "cost_bps": 20,
+        "start": "2010-03-01",
+        "end": "2021-07-21",
+        "execution": "next-open",
+        "integer_lots": false,
+        "minimum_commission_applied": false,
+        "symbol": "000852.SH",
+        "model": "base",
+        "exposure": 0.5032467532467533,
+        "closed_trades": 279
+      }
+    ],
+    "audit": {
+      "passed": true,
+      "checks": [
+        {
+          "symbol": "000300.SH",
+          "strategy": "MA20",
+          "cost_bps": 0,
+          "error": 5.3290705182007514e-14
+        },
+        {
+          "symbol": "000300.SH",
+          "strategy": "BUY_HOLD",
+          "cost_bps": 0,
+          "error": 1.4210854715202004e-14
+        },
+        {
+          "symbol": "000300.SH",
+          "model": "trained",
+          "cost_bps": 0,
+          "error": 6.252776074688882e-13
+        },
+        {
+          "symbol": "000300.SH",
+          "model": "base",
+          "cost_bps": 0,
+          "error": 1.5543122344752192e-15
+        },
+        {
+          "symbol": "000300.SH",
+          "strategy": "MA20",
+          "cost_bps": 20,
+          "error": 1.7763568394002505e-14
+        },
+        {
+          "symbol": "000300.SH",
+          "strategy": "BUY_HOLD",
+          "cost_bps": 20,
+          "error": 2.042810365310288e-14
+        },
+        {
+          "symbol": "000300.SH",
+          "model": "trained",
+          "cost_bps": 20,
+          "error": 8.526512829121202e-14
+        },
+        {
+          "symbol": "000300.SH",
+          "model": "base",
+          "cost_bps": 20,
+          "error": 1.887379141862766e-15
+        },
+        {
+          "symbol": "000016.SH",
+          "strategy": "MA20",
+          "cost_bps": 0,
+          "error": 2.220446049250313e-14
+        },
+        {
+          "symbol": "000016.SH",
+          "strategy": "BUY_HOLD",
+          "cost_bps": 0,
+          "error": 1.0658141036401503e-14
+        },
+        {
+          "symbol": "000016.SH",
+          "model": "trained",
+          "cost_bps": 0,
+          "error": 7.105427357601002e-14
+        },
+        {
+          "symbol": "000016.SH",
+          "model": "base",
+          "cost_bps": 0,
+          "error": 1.2212453270876722e-15
+        },
+        {
+          "symbol": "000016.SH",
+          "strategy": "MA20",
+          "cost_bps": 20,
+          "error": 9.769962616701378e-15
+        },
+        {
+          "symbol": "000016.SH",
+          "strategy": "BUY_HOLD",
+          "cost_bps": 20,
+          "error": 2.9753977059954195e-14
+        },
+        {
+          "symbol": "000016.SH",
+          "model": "trained",
+          "cost_bps": 20,
+          "error": 4.263256414560601e-14
+        },
+        {
+          "symbol": "000016.SH",
+          "model": "base",
+          "cost_bps": 20,
+          "error": 1.0547118733938987e-15
+        },
+        {
+          "symbol": "000905.SH",
+          "strategy": "MA20",
+          "cost_bps": 0,
+          "error": 2.3092638912203256e-14
+        },
+        {
+          "symbol": "000905.SH",
+          "strategy": "BUY_HOLD",
+          "cost_bps": 0,
+          "error": 1.0658141036401503e-14
+        },
+        {
+          "symbol": "000905.SH",
+          "model": "trained",
+          "cost_bps": 0,
+          "error": 2.7284841053187847e-12
+        },
+        {
+          "symbol": "000905.SH",
+          "model": "base",
+          "cost_bps": 0,
+          "error": 2.886579864025407e-15
+        },
+        {
+          "symbol": "000905.SH",
+          "strategy": "MA20",
+          "cost_bps": 20,
+          "error": 1.2434497875801753e-14
+        },
+        {
+          "symbol": "000905.SH",
+          "strategy": "BUY_HOLD",
+          "cost_bps": 20,
+          "error": 7.549516567451064e-15
+        },
+        {
+          "symbol": "000905.SH",
+          "model": "trained",
+          "cost_bps": 20,
+          "error": 2.4158453015843406e-13
+        },
+        {
+          "symbol": "000905.SH",
+          "model": "base",
+          "cost_bps": 20,
+          "error": 2.220446049250313e-15
+        },
+        {
+          "symbol": "399006.SZ",
+          "strategy": "MA20",
+          "cost_bps": 0,
+          "error": 9.769962616701378e-15
+        },
+        {
+          "symbol": "399006.SZ",
+          "strategy": "BUY_HOLD",
+          "cost_bps": 0,
+          "error": 1.0658141036401503e-14
+        },
+        {
+          "symbol": "399006.SZ",
+          "model": "trained",
+          "cost_bps": 0,
+          "error": 6.821210263296962e-13
+        },
+        {
+          "symbol": "399006.SZ",
+          "model": "base",
+          "cost_bps": 0,
+          "error": 3.9968028886505635e-15
+        },
+        {
+          "symbol": "399006.SZ",
+          "strategy": "MA20",
+          "cost_bps": 20,
+          "error": 6.217248937900877e-15
+        },
+        {
+          "symbol": "399006.SZ",
+          "strategy": "BUY_HOLD",
+          "cost_bps": 20,
+          "error": 9.769962616701378e-15
+        },
+        {
+          "symbol": "399006.SZ",
+          "model": "trained",
+          "cost_bps": 20,
+          "error": 2.2737367544323206e-13
+        },
+        {
+          "symbol": "399006.SZ",
+          "model": "base",
+          "cost_bps": 20,
+          "error": 1.9984014443252818e-15
+        },
+        {
+          "symbol": "399001.SZ",
+          "strategy": "MA20",
+          "cost_bps": 0,
+          "error": 3.836930773104541e-13
+        },
+        {
+          "symbol": "399001.SZ",
+          "strategy": "BUY_HOLD",
+          "cost_bps": 0,
+          "error": 5.3290705182007514e-14
+        },
+        {
+          "symbol": "399001.SZ",
+          "model": "trained",
+          "cost_bps": 0,
+          "error": 1.0913936421275139e-11
+        },
+        {
+          "symbol": "399001.SZ",
+          "model": "base",
+          "cost_bps": 0,
+          "error": 2.6645352591003757e-15
+        },
+        {
+          "symbol": "399001.SZ",
+          "strategy": "MA20",
+          "cost_bps": 20,
+          "error": 1.7763568394002505e-13
+        },
+        {
+          "symbol": "399001.SZ",
+          "strategy": "BUY_HOLD",
+          "cost_bps": 20,
+          "error": 3.019806626980426e-14
+        },
+        {
+          "symbol": "399001.SZ",
+          "model": "trained",
+          "cost_bps": 20,
+          "error": 5.115907697472721e-13
+        },
+        {
+          "symbol": "399001.SZ",
+          "model": "base",
+          "cost_bps": 20,
+          "error": 2.55351295663786e-15
+        },
+        {
+          "symbol": "000688.SH",
+          "strategy": "MA20",
+          "cost_bps": 0,
+          "error": 6.661338147750939e-16
+        },
+        {
+          "symbol": "000688.SH",
+          "strategy": "BUY_HOLD",
+          "cost_bps": 0,
+          "error": 1.1102230246251565e-15
+        },
+        {
+          "symbol": "000688.SH",
+          "model": "trained",
+          "cost_bps": 0,
+          "error": 4.440892098500626e-16
+        },
+        {
+          "symbol": "000688.SH",
+          "model": "base",
+          "cost_bps": 0,
+          "error": 5.551115123125783e-16
+        },
+        {
+          "symbol": "000688.SH",
+          "strategy": "MA20",
+          "cost_bps": 20,
+          "error": 7.771561172376096e-16
+        },
+        {
+          "symbol": "000688.SH",
+          "strategy": "BUY_HOLD",
+          "cost_bps": 20,
+          "error": 1.1102230246251565e-15
+        },
+        {
+          "symbol": "000688.SH",
+          "model": "trained",
+          "cost_bps": 20,
+          "error": 1.1102230246251565e-15
+        },
+        {
+          "symbol": "000688.SH",
+          "model": "base",
+          "cost_bps": 20,
+          "error": 3.3306690738754696e-16
+        },
+        {
+          "symbol": "000852.SH",
+          "strategy": "MA20",
+          "cost_bps": 0,
+          "error": 1.0658141036401503e-14
+        },
+        {
+          "symbol": "000852.SH",
+          "strategy": "BUY_HOLD",
+          "cost_bps": 0,
+          "error": 7.327471962526033e-15
+        },
+        {
+          "symbol": "000852.SH",
+          "model": "trained",
+          "cost_bps": 0,
+          "error": 2.2737367544323206e-13
+        },
+        {
+          "symbol": "000852.SH",
+          "model": "base",
+          "cost_bps": 0,
+          "error": 4.440892098500626e-15
+        },
+        {
+          "symbol": "000852.SH",
+          "strategy": "MA20",
+          "cost_bps": 20,
+          "error": 8.43769498715119e-15
+        },
+        {
+          "symbol": "000852.SH",
+          "strategy": "BUY_HOLD",
+          "cost_bps": 20,
+          "error": 3.774758283725532e-15
+        },
+        {
+          "symbol": "000852.SH",
+          "model": "trained",
+          "cost_bps": 20,
+          "error": 1.8474111129762605e-13
+        },
+        {
+          "symbol": "000852.SH",
+          "model": "base",
+          "cost_bps": 20,
+          "error": 2.886579864025407e-15
+        }
+      ]
+    },
+    "retrospective_only": true,
+    "etf_qualified": false
+  },
+  "gpu_replay": {
+    "passed": true,
+    "model_assets": 14,
+    "fresh_replay_points": 42,
+    "future_perturbation_points": 14,
+    "exact_numeric_agreement": true,
+    "checks": [
+      {
+        "model": "trained",
+        "symbol": "000300.SH",
+        "indices": [
+          249,
+          2539,
+          4736
+        ],
+        "fresh_prediction_errors": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "future_perturbation_error": 0.0,
+        "neural_calls": 4
+      },
+      {
+        "model": "trained",
+        "symbol": "000016.SH",
+        "indices": [
+          249,
+          2284,
+          4258
+        ],
+        "fresh_prediction_errors": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "future_perturbation_error": 0.0,
+        "neural_calls": 4
+      },
+      {
+        "model": "trained",
+        "symbol": "000905.SH",
+        "indices": [
+          249,
+          1921,
+          3525
+        ],
+        "fresh_prediction_errors": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "future_perturbation_error": 0.0,
+        "neural_calls": 4
+      },
+      {
+        "model": "trained",
+        "symbol": "399006.SZ",
+        "indices": [
+          249,
+          1501,
+          2701
+        ],
+        "fresh_prediction_errors": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "future_perturbation_error": 0.0,
+        "neural_calls": 4
+      },
+      {
+        "model": "trained",
+        "symbol": "399001.SZ",
+        "indices": [
+          249,
+          3516,
+          7411
+        ],
+        "fresh_prediction_errors": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "future_perturbation_error": 0.0,
+        "neural_calls": 4
+      },
+      {
+        "model": "trained",
+        "symbol": "000688.SH",
+        "indices": [
+          249,
+          310,
+          366
+        ],
+        "fresh_prediction_errors": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "future_perturbation_error": 0.0,
+        "neural_calls": 4
+      },
+      {
+        "model": "trained",
+        "symbol": "000852.SH",
+        "indices": [
+          249,
+          1806,
+          3014
+        ],
+        "fresh_prediction_errors": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "future_perturbation_error": 0.0,
+        "neural_calls": 4
+      },
+      {
+        "model": "base",
+        "symbol": "000300.SH",
+        "indices": [
+          249,
+          2705,
+          4736
+        ],
+        "fresh_prediction_errors": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "future_perturbation_error": 0.0,
+        "neural_calls": 4
+      },
+      {
+        "model": "base",
+        "symbol": "000016.SH",
+        "indices": [
+          249,
+          2374,
+          4254
+        ],
+        "fresh_prediction_errors": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "future_perturbation_error": 0.0,
+        "neural_calls": 4
+      },
+      {
+        "model": "base",
+        "symbol": "000905.SH",
+        "indices": [
+          249,
+          1881,
+          3525
+        ],
+        "fresh_prediction_errors": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "future_perturbation_error": 0.0,
+        "neural_calls": 4
+      },
+      {
+        "model": "base",
+        "symbol": "399006.SZ",
+        "indices": [
+          249,
+          1341,
+          2701
+        ],
+        "fresh_prediction_errors": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "future_perturbation_error": 0.0,
+        "neural_calls": 4
+      },
+      {
+        "model": "base",
+        "symbol": "399001.SZ",
+        "indices": [
+          249,
+          3877,
+          7412
+        ],
+        "fresh_prediction_errors": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "future_perturbation_error": 0.0,
+        "neural_calls": 4
+      },
+      {
+        "model": "base",
+        "symbol": "000688.SH",
+        "indices": [
+          249,
+          342,
+          370
+        ],
+        "fresh_prediction_errors": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "future_perturbation_error": 0.0,
+        "neural_calls": 4
+      },
+      {
+        "model": "base",
+        "symbol": "000852.SH",
+        "indices": [
+          249,
+          1466,
+          3015
+        ],
+        "fresh_prediction_errors": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "future_perturbation_error": 0.0,
+        "neural_calls": 4
+      }
+    ],
+    "script_sha256": "cec51f82c60984095f6a23b60df24eeb6d93ffd8aa4972b9f9fbbdcea0e24efa"
+  },
+  "upstream_provenance": {
+    "commit": "67b630e67f6a18c9e9be918d9b4337c960db1e9a",
+    "archive_sha256": "5ef8e3d01d1076bb208cc5035eec13afee48dd8fc1bbe6347913a2a5d7b07b9d",
+    "files": 92,
+    "all_files_match": true,
+    "checked": [
+      {
+        "path": ".gitignore",
+        "sha256": "75f33054b0717c2055c8cc8a9ffb0b28fd669813edf9b1447a9cac71c3a4fcf3"
+      },
+      {
+        "path": "LICENSE",
+        "sha256": "acb2d194d378204e5f2be4dcd24d39ecac437903620c790c3315a96dab388fdc"
+      },
+      {
+        "path": "README.md",
+        "sha256": "b815b608192afa4b805a11bcbb66268f3e3db55736218964944318da7865357e"
+      },
+      {
+        "path": "examples\\get_akshare_date_2024-2025_x.py",
+        "sha256": "847bf9c04514cb36a5ae140d8f6fc02822bde1ed76257333ba72a653654a7236"
+      },
+      {
+        "path": "examples\\get_date_new.py",
+        "sha256": "bf18d3558f20892148fe69172edd58c827a85d940615c89b83419434e96dabb9"
+      },
+      {
+        "path": "examples\\prediction_akshare_2024-2025.py",
+        "sha256": "e4cdc6e03ceafed0a64cafa2542f4ba1cfa48361eabb50b36e946a91c4d6ee8c"
+      },
+      {
+        "path": "examples\\prediction_batch_example.py",
+        "sha256": "4d2eba046eb9ebcccf193372dce081fa01431c6a9c18ca9bf9ce485c4956586c"
+      },
+      {
+        "path": "examples\\prediction_cn_markets_day.py",
+        "sha256": "3b9537275028e062b64263827421df4eece6f7276d040c8ffabd68e00bf5236c"
+      },
+      {
+        "path": "examples\\prediction_example.py",
+        "sha256": "fd113d9466d42a0c07aeeec55c8dcbbdc3c0319727c9fc9bb89cd234c4c3ca01"
+      },
+      {
+        "path": "examples\\prediction_new.py",
+        "sha256": "7585ae2eb117e635d624ec4c95269985cff494984e77939771e96852c7a58025"
+      },
+      {
+        "path": "examples\\prediction_new_GUI.py",
+        "sha256": "8af93c21a37c8611aa1939d0173f79349041e87fd972469c1ac0ae6353f4cdeb"
+      },
+      {
+        "path": "examples\\prediction_wo_vol_example.py",
+        "sha256": "c388097dae8af34014fd7006d4b7cd69b7657937b0fd2833e2ae0557404cfe10"
+      },
+      {
+        "path": "examples\\run_backtest_kronos.py",
+        "sha256": "3bb7865d4b9f87cce16fe6a4be7d660f51176ac6a635139a3110089836f0aa83"
+      },
+      {
+        "path": "examples\\yuce\\000021_comprehensive_analysis_report.json",
+        "sha256": "2766b78ab57a57bd2b8c3057c6397299b276f4e0145876909858ca68834e6759"
+      },
+      {
+        "path": "examples\\yuce\\000021_optimized_prediction.png",
+        "sha256": "531a03e19120d9a69fb8e4380341f1c2a9cc6b7b98ddd543989ed7fbe71106c5"
+      },
+      {
+        "path": "examples\\yuce\\002354_comprehensive_analysis_report.json",
+        "sha256": "37e98f985f88b75839097c48e5db9f5065f9fce9c77ef90b073c9fa64fc86704"
+      },
+      {
+        "path": "examples\\yuce\\002354_optimized_prediction.png",
+        "sha256": "8d85805a3001d717a1ffbd6ca8afa492e62760b2ca3061cfbbff850bea3b3f89"
+      },
+      {
+        "path": "examples\\yuce\\300207_comprehensive_analysis_report.json",
+        "sha256": "62f479820c239f01be909a08e1cffcbcdaa6441ae236e10413bd6d6696714af6"
+      },
+      {
+        "path": "examples\\yuce\\300207_optimized_prediction.png",
+        "sha256": "d932e80b049511934ac261b8868146a522acb8da3d2f0387931c42f79adb43e6"
+      },
+      {
+        "path": "examples\\yuce\\600580_comprehensive_analysis_report.json",
+        "sha256": "2578ddb7c39ade879f277ad87070ae619cc4d0e3eec7086279a2a2df4e9225ff"
+      },
+      {
+        "path": "examples\\yuce\\600580_optimized_prediction.png",
+        "sha256": "eeedf79aa21322dd64febdd4b3911519bdd871673ade2710cea08e185942fab8"
+      },
+      {
+        "path": "examples\\yuce\\historical_backtest.py",
+        "sha256": "0f8dbd415b1621d844bca702c73f42f3f482ce325846a3e3e71be8a86be5db77"
+      },
+      {
+        "path": "examples\\yuce\\market_analysis_report.json",
+        "sha256": "0a5f35048ae70a83fe2e8d463c9cec190576cd6828bba4f33779b8423d88b689"
+      },
+      {
+        "path": "figures\\backtest_result_example.png",
+        "sha256": "7b86fea2ac1a8d9a1c698039e64ae397d5453179557466a91da37431f331126c"
+      },
+      {
+        "path": "figures\\logo.png",
+        "sha256": "b4a3bb66fed73a24f74b74f15f0798d5edf1b9729ee826a0cad8e5088dedda61"
+      },
+      {
+        "path": "figures\\overview.png",
+        "sha256": "f5b4556a39883fdd82b35515a686899a4c94495f70ab8f3fc7a7ac1e3104cc50"
+      },
+      {
+        "path": "figures\\prediction_example.png",
+        "sha256": "24ddc86256158658582687fc7cef4761f1dbb130ab8161e04957c8d178d323f9"
+      },
+      {
+        "path": "finetune\\config.py",
+        "sha256": "9368111b74a20d133c3daa591ef6db39eba97aa6ee7fb27481cb08217b489d7a"
+      },
+      {
+        "path": "finetune\\dataset.py",
+        "sha256": "774a37a3003ff2de31c078da53f4dcbd068fc45c56ada0d7b5a4beff4381b225"
+      },
+      {
+        "path": "finetune\\qlib_data_preprocess.py",
+        "sha256": "d699ca8e1ffcf0110670c1a89c1795ad77ffd0ad11851d24a9a9984c56fd221b"
+      },
+      {
+        "path": "finetune\\qlib_test.py",
+        "sha256": "027c04211af371d6ac8408a0f17f4249fdef068c6ba23a8fd46a16ca71b4e875"
+      },
+      {
+        "path": "finetune\\train_predictor.py",
+        "sha256": "b0d31d94da98e96636326674cef7ebc01c72d0de8a1b9e5b27123fd258529790"
+      },
+      {
+        "path": "finetune\\train_tokenizer.py",
+        "sha256": "2e1ae7e569de6fc03e4219a796aaf2d276663c44f61497495eee30261e3f0e98"
+      },
+      {
+        "path": "finetune\\utils\\__init__.py",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "finetune\\utils\\training_utils.py",
+        "sha256": "4339a9dde41a7fb2a949414c9c3e5d2c551a0e10c6b87e4b83e2444bf92a30e1"
+      },
+      {
+        "path": "finetune_csv\\README.md",
+        "sha256": "97742b2bd0657d1bfc3c6827b8c8856ba04b08d5b8d869320be83f2752a0fac6"
+      },
+      {
+        "path": "finetune_csv\\README_CN.md",
+        "sha256": "6ec258ce8ba96cf04762a4794535356c82a58169ba31209f5457dca91e1a5705"
+      },
+      {
+        "path": "finetune_csv\\config_loader.py",
+        "sha256": "42de95078c9445dc9bbc2374c98ce2f0e5b2b420bc80bb0806a8cc666744cd15"
+      },
+      {
+        "path": "finetune_csv\\configs\\config_ali09988_candle-5min.yaml",
+        "sha256": "623b4cfeba27c92f5567e488e421aed23b119cd32279a2b08b1f3627752855e3"
+      },
+      {
+        "path": "finetune_csv\\data\\HK_ali_09988_kline_5min_all.csv",
+        "sha256": "65725aeebc3de8f59725f9b717b8621a1ce80b014288a6d64e05ac7a303f527f"
+      },
+      {
+        "path": "finetune_csv\\examples\\HK_ali_09988_kline_5min_all_historical_20250919_073929.png",
+        "sha256": "46fa743520e9564b778c5c0ac6fabfb70d792ed56a95d487181c305e4ff8e409"
+      },
+      {
+        "path": "finetune_csv\\examples\\HK_ali_09988_kline_5min_all_historical_20250919_073944.png",
+        "sha256": "3664566e7f8962066dd71cf1bd32b54cd791e94563a51595921af27280cf250d"
+      },
+      {
+        "path": "finetune_csv\\examples\\HK_ali_09988_kline_5min_all_historical_20250919_074012.png",
+        "sha256": "96845dba507340f83dbbeacc61b4772757fa7043b953841eab6bd62563ad09a4"
+      },
+      {
+        "path": "finetune_csv\\examples\\HK_ali_09988_kline_5min_all_historical_20250919_074042.png",
+        "sha256": "37633a5e9dfe0413589afb72dd0ca01b1649c2811b62daf240b0138b5bdde0ee"
+      },
+      {
+        "path": "finetune_csv\\examples\\HK_ali_09988_kline_5min_all_historical_20250919_074251.png",
+        "sha256": "0f0f24910675a4576820a17b70f109e821dd44d2324438411441e319a7d54dac"
+      },
+      {
+        "path": "finetune_csv\\finetune_base_model.py",
+        "sha256": "42c89111582b932f8b2d099f2748d84c7a7b5843be101167b4b15b0d978ece30"
+      },
+      {
+        "path": "finetune_csv\\finetune_tokenizer.py",
+        "sha256": "4177a6c2cb537b2221490957b6c691e13990547c8e70c5b759fce859d59266c3"
+      },
+      {
+        "path": "finetune_csv\\train_sequential.py",
+        "sha256": "6a2a8c95284767f85a5d9cced71dcc0e2fc42c6e8cae6be1bff81f059e83679e"
+      },
+      {
+        "path": "model\\__init__.py",
+        "sha256": "f8f856ca3fedadcaac97e196be23d1aeda1c3c9ffe8903d66d43ea3bcac6240c"
+      },
+      {
+        "path": "model\\kronos.py",
+        "sha256": "0a5f90282e2039c2de0771473419715c845def154896dbd0f5747837e6241032"
+      },
+      {
+        "path": "model\\module.py",
+        "sha256": "a07edbadc0e96804c8158c021bbc6063bb7cc43b34d7fc470d5c8ff2005a409f"
+      },
+      {
+        "path": "requirements.txt",
+        "sha256": "b68eaa2f945d6a5726e3642ce5d6c82014b33a09c3c1bd6302f2c530db22593e"
+      },
+      {
+        "path": "tests\\data\\generate_regression_output.py",
+        "sha256": "66e29271b0ab2d5a5ee2464598b3d44e60a0a97f71f2887951b1fe59288bb826"
+      },
+      {
+        "path": "tests\\data\\regression_input.csv",
+        "sha256": "aa5efe0121b7cc098db1a169ed38f9878681ef14a93c85d54a618fd073048899"
+      },
+      {
+        "path": "tests\\data\\regression_output_256.csv",
+        "sha256": "5064d09ef7fe186b9c2aeed9dfdf234721b4b182a8305d92db9d3d5d6b37f29e"
+      },
+      {
+        "path": "tests\\data\\regression_output_512.csv",
+        "sha256": "bb69a96cbfcf385ba433b8db7e9630b45a4b3032d091d12a7b0bac5996bad18b"
+      },
+      {
+        "path": "tests\\test_kronos_regression.py",
+        "sha256": "527e74d137c40e2567477754cda43c649552287bf11ab27a1e31ff0e3706a0c4"
+      },
+      {
+        "path": "webui\\README.md",
+        "sha256": "c7bc1a545ddacd8b94c31af2baae4b55d470952300d9bd96bb3c1d8e1d32baa6"
+      },
+      {
+        "path": "webui\\app.py",
+        "sha256": "7c2ef7fd28097674805a39dcfdf5918e4030b1f1e9cdda905ed4b7d2d63672f8"
+      },
+      {
+        "path": "webui\\prediction_results\\prediction_20250826_163800.json",
+        "sha256": "bb9a1478ac36303264550920c7a75b42c92dc08784f0a114f8ffb44e4f913e57"
+      },
+      {
+        "path": "webui\\prediction_results\\prediction_20250826_164030.json",
+        "sha256": "59c8501626e9efe8a3f74f8b9c59f06611b461c039e565868d44989d6d2f9035"
+      },
+      {
+        "path": "webui\\prediction_results\\prediction_20250826_164422.json",
+        "sha256": "c9ef045e6afc79b85d4249fc9d31cd4e5be4b4ff8b5da9daf27aa3e9c03e056c"
+      },
+      {
+        "path": "webui\\prediction_results\\prediction_20250826_170831.json",
+        "sha256": "9691103cc9a701417d8b07a404f549ddd5fdea5e6e2f5cd0008902779a4af21b"
+      },
+      {
+        "path": "webui\\prediction_results\\prediction_20250826_171720.json",
+        "sha256": "2967bfbf1066f113010db2949672957e59a280123403eaf2ca98197148114caf"
+      },
+      {
+        "path": "webui\\prediction_results\\prediction_20250826_171913.json",
+        "sha256": "df3a2676d0b247ac5d25435ea37a5bb299ec0750bcea4aad1e21ff8279a00f12"
+      },
+      {
+        "path": "webui\\prediction_results\\prediction_20250826_172031.json",
+        "sha256": "529ced845fc285d5eea7f9cf7772361fb9d3608af590b9752665b53db9376fd9"
+      },
+      {
+        "path": "webui\\prediction_results\\prediction_20250826_172153.json",
+        "sha256": "7f043bc02cd116a56d8d805df0a42b9112733c257709aa2bd66e466ab62f43b1"
+      },
+      {
+        "path": "webui\\prediction_results\\prediction_20250826_172740.json",
+        "sha256": "1cc8b60771abe2dc928c434c8d695bad38d624e83092fba7b40915476180b584"
+      },
+      {
+        "path": "webui\\prediction_results\\prediction_20250826_173322.json",
+        "sha256": "b8f30a82a5fa5ddda34b369e927f0933a52281e39ec04eb0dbeda752e379f000"
+      },
+      {
+        "path": "webui\\prediction_results\\prediction_20250826_173455.json",
+        "sha256": "061db8899d1139acbb9b19e407d55a24617ddee157a7ca7e4a47219603302ba6"
+      },
+      {
+        "path": "webui\\prediction_results\\prediction_20250826_174410.json",
+        "sha256": "f88f4d5525e536a421220775e243484c770298fd4abd12bfb934250a1686eea2"
+      },
+      {
+        "path": "webui\\prediction_results\\prediction_20250826_174809.json",
+        "sha256": "4d442c5296dfbb526f588614a97fe9d2c0af19bbe1cbd756be91aa19129f0804"
+      },
+      {
+        "path": "webui\\prediction_results\\prediction_20250826_175057.json",
+        "sha256": "92f7ab4f2bf500d244986dcffa5f58332474b5aff884181497b9e8a637ac6029"
+      },
+      {
+        "path": "webui\\prediction_results\\prediction_20250826_175135.json",
+        "sha256": "a0be9971233a491e2481ff8ab7a49a9da2026e7a73951fff76e88f981c4bfffe"
+      },
+      {
+        "path": "webui\\prediction_results\\prediction_20250826_175909.json",
+        "sha256": "a2efbdfdf1c3c357e1da4e24f124eef41045ee2cede72b221fe8f5aafaec78bb"
+      },
+      {
+        "path": "webui\\prediction_results\\prediction_20250826_180308.json",
+        "sha256": "6412df92947aca2423e9641de071e6aa6908db8573f16b3475ac4f8876a6dd6f"
+      },
+      {
+        "path": "webui\\prediction_results\\prediction_20250826_180632.json",
+        "sha256": "987c174145e8ac31676bfa7d36ebcba54e26f02109ee56f2833f356edd63b5c7"
+      },
+      {
+        "path": "webui\\prediction_results\\prediction_20250826_180745.json",
+        "sha256": "c3587af841cfb65747135d2657a08112000e7ec4e962d517693099d3d61feb2c"
+      },
+      {
+        "path": "webui\\prediction_results\\prediction_20250826_180806.json",
+        "sha256": "506ca9cdb780c6366b3d0d6bb30fea81b963177bfaab9e5ca1a139a704f8da7b"
+      },
+      {
+        "path": "webui\\prediction_results\\prediction_20250826_181012.json",
+        "sha256": "2ba2cb4d3b399c73dc153e6cee796194a8a3243080b2d8291c8453c7b3307b14"
+      },
+      {
+        "path": "webui\\prediction_results\\prediction_20250826_181139.json",
+        "sha256": "de5a8a0ae4a40174f29ebff89f5c82839ee993bbb6dd1b99e4078b3027ae4210"
+      },
+      {
+        "path": "webui\\prediction_results\\prediction_20250826_181240.json",
+        "sha256": "080d04640bccbaa02d703b3c2e1e5d234f6bfd774b9229329b6c95519d630000"
+      },
+      {
+        "path": "webui\\prediction_results\\prediction_20250826_181434.json",
+        "sha256": "11bfdcef6f0e3aadd5930e4dd0bc17aca47d893d8edb50f34ed73e585afc1c58"
+      },
+      {
+        "path": "webui\\prediction_results\\prediction_20250826_181513.json",
+        "sha256": "c6519d65e75a198f83ee49e6027dc30bab41c8f2c636e30bc4840cba03b4d3ad"
+      },
+      {
+        "path": "webui\\prediction_results\\prediction_20250826_181612.json",
+        "sha256": "ef7dc400ac99a57ca76cb3a81771cc7267bd4db57373d00df912b17e5f6d37da"
+      },
+      {
+        "path": "webui\\prediction_results\\prediction_20250826_181648.json",
+        "sha256": "058a8108e68751920d9fb119c3745369d721381ca3056659daa2b4cb3ea5b6dc"
+      },
+      {
+        "path": "webui\\prediction_results\\prediction_20250826_181800.json",
+        "sha256": "1846f0fcae78c1c00942b7c1206ea16d6d2b11ed135c6fe7e127a0e0fad92409"
+      },
+      {
+        "path": "webui\\prediction_results\\prediction_20250826_181932.json",
+        "sha256": "58b3bb971ed95fac095ee380a4947739026ce5ef331f74eb06dc8ce2e7473598"
+      },
+      {
+        "path": "webui\\requirements.txt",
+        "sha256": "1104212a070bb3076eb31d6a2aa2c0bd11608343c2869833b93651d86abef767"
+      },
+      {
+        "path": "webui\\run.py",
+        "sha256": "b60179095e4b15be60281dbc7daf2e202d5fff2e0a67676b2aa8118be9a68d31"
+      },
+      {
+        "path": "webui\\start.sh",
+        "sha256": "09b4dbbd1e4b94e57661ea202a6b7fd896510c89802f512bac6b94f68dba55f3"
+      },
+      {
+        "path": "webui\\templates\\index.html",
+        "sha256": "94995c6cf0b5e83053736b11024cc7103d67b8ae73e6bfa2d4091ea59ebc4e99"
+      }
+    ],
+    "note": "Verified against pinned archive; this directory is not an independent Git checkout."
+  },
+  "protocol": {
+    "code_sha256": {
+      "backend\\quantradar2\\kronos_canonical.py": "e6e89ee4429fff26219defb059fb9ef7ee0b908517adc609c21d8b497fe8d226",
+      "backend\\quantradar2\\kronos_comparison.py": "d1edd4183c70d67a1b8c9b6aa2d1fd1b3dddb820b2ed853596e7e4295d4fd910",
+      "backend\\quantradar2\\policy_flow.py": "db949d93a62f4ed59ea2f7813689bc71ea7c0c1189a1961a0d4b5cc1a13804c2",
+      "scripts\\v2_china_policy_reproduce.py": "50d0982da41a86a6eb0ee25bf9053414e6725d714ac8fb51cf1bb44cc5b37485",
+      "scripts\\v2_kronos_same_data.py": "e00f0254e2be3010bf1e18fbe486d83f47d6f1d12290e3c04dea3eec4a309581"
+    },
+    "common_sample": "same source bytes; start after 250 input sessions",
+    "configuration": {
+      "T": 0.6,
+      "lookback": 250,
+      "sample_count": 10,
+      "top_p": 0.9
+    },
+    "controls": [
+      "MA20",
+      "BUY_HOLD"
+    ],
+    "costs_each_side_bps": [
+      0,
+      20
+    ],
+    "entry": "next session close",
+    "etf_qualified": false,
+    "evidence_kind": "retrospective frozen-weight diagnostic; not point-in-time out-of-sample",
+    "excluded": {
+      "reason": "same previous OHLC rejection; no data repair",
+      "symbol": "000001.SH"
+    },
+    "exit": "forecast target fifth close",
+    "experiment_seed": 20251011,
+    "initial_cash": 100000,
+    "inputs": [
+      {
+        "common_start": "2003-01-21",
+        "data_start": "2002-01-07",
+        "end": "2021-07-21",
+        "rows": 4742,
+        "sha256": "1326fe28e7d14a36e299c641e56e029097e4ca938d7eabe73aa662e0d6d63567",
+        "source": "D:\\Projects\\QuantDev\\QuantRadar2\\var\\china-etf-policy\\capital-100k-v1\\inputs\\000300.SH.csv",
+        "symbol": "000300.SH"
+      },
+      {
+        "common_start": "2005-01-13",
+        "data_start": "2004-01-05",
+        "end": "2021-07-21",
+        "rows": 4264,
+        "sha256": "7cf0a356557249adac06edadad56f572c8d5b6a9af5d76cb38984c8897ec1178",
+        "source": "D:\\Projects\\QuantDev\\QuantRadar2\\var\\china-etf-policy\\capital-100k-v1\\inputs\\000016.SH.csv",
+        "symbol": "000016.SH"
+      },
+      {
+        "common_start": "2008-01-23",
+        "data_start": "2007-01-16",
+        "end": "2021-07-21",
+        "rows": 3531,
+        "sha256": "8203f52e87191c263dc216d738da9b5d8d88a906703bbe3ff94b7985772509f0",
+        "source": "D:\\Projects\\QuantDev\\QuantRadar2\\var\\china-etf-policy\\capital-100k-v1\\inputs\\000905.SH.csv",
+        "symbol": "000905.SH"
+      },
+      {
+        "common_start": "2011-06-15",
+        "data_start": "2010-06-02",
+        "end": "2021-07-21",
+        "rows": 2707,
+        "sha256": "b05bb675e001b6982e145ac16a03412c4d8f8e1be2c76ccbd9b0eb6b70dbbd16",
+        "source": "D:\\Projects\\QuantDev\\QuantRadar2\\var\\china-etf-policy\\capital-100k-v1\\inputs\\399006.SZ.csv",
+        "symbol": "399006.SZ"
+      },
+      {
+        "common_start": "1992-01-30",
+        "data_start": "1991-04-04",
+        "end": "2021-07-21",
+        "rows": 7418,
+        "sha256": "332a9c2dc793637934c2df112b22b79b8739d5f04935c0d8c6636e028dd3274f",
+        "source": "D:\\Projects\\QuantDev\\QuantRadar2\\var\\china-etf-policy\\capital-100k-v1\\inputs\\399001.SZ.csv",
+        "symbol": "399001.SZ"
+      },
+      {
+        "common_start": "2021-01-12",
+        "data_start": "2020-01-02",
+        "end": "2021-07-21",
+        "rows": 376,
+        "sha256": "bff4773ec1a34346f8e08d511b7247173d2b0bf3f9f534026a70236533d61dbe",
+        "source": "D:\\Projects\\QuantDev\\QuantRadar2\\var\\china-etf-policy\\capital-100k-v1\\inputs\\000688.SH.csv",
+        "symbol": "000688.SH"
+      },
+      {
+        "common_start": "2010-03-01",
+        "data_start": "2009-02-23",
+        "end": "2021-07-21",
+        "rows": 3021,
+        "sha256": "6a82f8aad905edf3b32da366c46b29dfe3e63dee34c6933590fe1bf94cb30c55",
+        "source": "D:\\Projects\\QuantDev\\QuantRadar2\\var\\china-etf-policy\\capital-100k-v1\\inputs\\000852.SH.csv",
+        "symbol": "000852.SH"
+      }
+    ],
+    "integer_lots": false,
+    "minimum_commission": false,
+    "model_selection_by_results": false,
+    "models": [
+      "trained",
+      "base"
+    ],
+    "original_report_reproduction": false,
+    "pretrained_training_overlap": "not independently established",
+    "primary": "trained",
+    "reforecast": "at each flat decision close; skip ignored in-position forecasts",
+    "threshold": 0.005,
+    "trained_period": "2010-2022 constituents; validation 2023-2024",
+    "version": 1,
+    "weights_available_at_simulated_dates": false
+  },
+  "results": [
+    {
+      "accounts": [
+        {
+          "annual_days": 250,
+          "annual_return": 0.285096948587249,
+          "cost_bps": 0,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 9073939.049597055,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.3009934672404735,
+          "minimum_commission_applied": false,
+          "observations": 4493,
+          "profit_cny": 8973939.049597055,
+          "risk_free": 0,
+          "sharpe": 1.6572328636488693,
+          "start": "2003-01-21",
+          "strategy": "KRONOS",
+          "total_fees_cny": 0.0,
+          "total_return": 89.73939049597055,
+          "turnover": 930.0,
+          "volatility": 0.17203191829030412
+        },
+        {
+          "annual_days": 250,
+          "annual_return": 0.15862760416294086,
+          "cost_bps": 20,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 1409935.5307257774,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.36630868108395276,
+          "minimum_commission_applied": false,
+          "observations": 4493,
+          "profit_cny": 1309935.5307257774,
+          "risk_free": 0,
+          "sharpe": 0.9207985767840564,
+          "start": "2003-01-21",
+          "strategy": "KRONOS",
+          "total_fees_cny": 831475.5812905042,
+          "total_return": 13.099355307257774,
+          "turnover": 930.0,
+          "volatility": 0.17227177383023023
+        },
+        {
+          "annual_days": 250,
+          "annual_return": 0.1311420067128488,
+          "cost_bps": 0,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 915819.4784958601,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.2668170324622221,
+          "minimum_commission_applied": false,
+          "observations": 4493,
+          "profit_cny": 815819.4784958601,
+          "risk_free": 0,
+          "sharpe": 0.7497692306089374,
+          "start": "2003-01-21",
+          "strategy": "MA20",
+          "total_fees_cny": 0.0,
+          "total_return": 8.158194784958601,
+          "turnover": 450.0,
+          "volatility": 0.17490982739627722
+        },
+        {
+          "annual_days": 250,
+          "annual_return": 0.07583779697672921,
+          "cost_bps": 20,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 372009.0074559858,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.4225225813920276,
+          "minimum_commission_applied": false,
+          "observations": 4493,
+          "profit_cny": 272009.0074559858,
+          "risk_free": 0,
+          "sharpe": 0.43239004938244,
+          "start": "2003-01-21",
+          "strategy": "MA20",
+          "total_fees_cny": 321395.7012065764,
+          "total_return": 2.720090074559858,
+          "turnover": 450.0,
+          "volatility": 0.17539209582885718
+        },
+        {
+          "annual_days": 250,
+          "annual_return": 0.08565110453119207,
+          "cost_bps": 0,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 437951.1651072317,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.7230381814469481,
+          "minimum_commission_applied": false,
+          "observations": 4493,
+          "profit_cny": 337951.1651072317,
+          "risk_free": 0,
+          "sharpe": 0.3290882919597341,
+          "start": "2003-01-21",
+          "strategy": "BUY_HOLD",
+          "total_fees_cny": 0.0,
+          "total_return": 3.379511651072317,
+          "turnover": 1.0,
+          "volatility": 0.2602678570578621
+        },
+        {
+          "annual_days": 250,
+          "annual_return": 0.08553017445344469,
+          "cost_bps": 20,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 437075.2627770163,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.7230381814469473,
+          "minimum_commission_applied": false,
+          "observations": 4493,
+          "profit_cny": 337075.2627770163,
+          "risk_free": 0,
+          "sharpe": 0.32862286410524155,
+          "start": "2003-01-21",
+          "strategy": "BUY_HOLD",
+          "total_fees_cny": 200.0,
+          "total_return": 3.3707526277701634,
+          "turnover": 1.0,
+          "volatility": 0.2602684834067225
+        }
+      ],
+      "cache_hits": 163,
+      "common_start": "2003-01-21",
+      "decisions": 2628,
+      "elapsed_seconds": 618.9219999999914,
+      "end": "2021-07-21",
+      "entries": 465,
+      "etf_qualified": false,
+      "independent_audits": [
+        {
+          "account": "KRONOS-0bp.csv",
+          "max_normalized_error": 1.3038516044616698e-13
+        },
+        {
+          "account": "KRONOS-20bp.csv",
+          "max_normalized_error": 6.217248937900877e-14
+        },
+        {
+          "account": "MA20-0bp.csv",
+          "max_normalized_error": 5.937181413173676e-14
+        },
+        {
+          "account": "MA20-20bp.csv",
+          "max_normalized_error": 1.6298145055770873e-14
+        },
+        {
+          "account": "BUY_HOLD-0bp.csv",
+          "max_normalized_error": 1.4210854715202004e-14
+        },
+        {
+          "account": "BUY_HOLD-20bp.csv",
+          "max_normalized_error": 1.6880221664905548e-14
+        }
+      ],
+      "model": "trained",
+      "neural_calls": 2465,
+      "retrospective_only": true,
+      "same_data_sha256": "1326fe28e7d14a36e299c641e56e029097e4ca938d7eabe73aa662e0d6d63567",
+      "symbol": "000300.SH"
+    },
+    {
+      "accounts": [
+        {
+          "annual_days": 250,
+          "annual_return": 0.2005201325411483,
+          "cost_bps": 0,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 1882232.7555744788,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.4115115179888872,
+          "minimum_commission_applied": false,
+          "observations": 4015,
+          "profit_cny": 1782232.7555744788,
+          "risk_free": 0,
+          "sharpe": 1.1318392954501184,
+          "start": "2005-01-13",
+          "strategy": "KRONOS",
+          "total_fees_cny": 0.0,
+          "total_return": 17.82232755574479,
+          "turnover": 742.0,
+          "volatility": 0.17716307725594907
+        },
+        {
+          "annual_days": 250,
+          "annual_return": 0.09445759429547751,
+          "cost_bps": 20,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 426122.9865593121,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.46647077833507355,
+          "minimum_commission_applied": false,
+          "observations": 4015,
+          "profit_cny": 326122.9865593121,
+          "risk_free": 0,
+          "sharpe": 0.531221008099187,
+          "start": "2005-01-13",
+          "strategy": "KRONOS",
+          "total_fees_cny": 351837.77157154307,
+          "total_return": 3.261229865593121,
+          "turnover": 742.0,
+          "volatility": 0.1778122341837822
+        },
+        {
+          "annual_days": 250,
+          "annual_return": 0.10796343053507451,
+          "cost_bps": 0,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 518893.6384059831,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.3534617718572717,
+          "minimum_commission_applied": false,
+          "observations": 4015,
+          "profit_cny": 418893.6384059831,
+          "risk_free": 0,
+          "sharpe": 0.5966297379043854,
+          "start": "2005-01-13",
+          "strategy": "MA20",
+          "total_fees_cny": 0.0,
+          "total_return": 4.188936384059831,
+          "turnover": 436.0,
+          "volatility": 0.18095549664401156
+        },
+        {
+          "annual_days": 250,
+          "annual_return": 0.0493519943455305,
+          "cost_bps": 20,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 216767.58920790488,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.49020482045323044,
+          "minimum_commission_applied": false,
+          "observations": 4015,
+          "profit_cny": 116767.58920790488,
+          "risk_free": 0,
+          "sharpe": 0.2722490976270386,
+          "start": "2005-01-13",
+          "strategy": "MA20",
+          "total_fees_cny": 227581.81568181465,
+          "total_return": 1.1676758920790489,
+          "turnover": 436.0,
+          "volatility": 0.1812751438873055
+        },
+        {
+          "annual_days": 250,
+          "annual_return": 0.09162102293502783,
+          "cost_bps": 0,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 408728.1675190581,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.7240602473038975,
+          "minimum_commission_applied": false,
+          "observations": 4015,
+          "profit_cny": 308728.1675190581,
+          "risk_free": 0,
+          "sharpe": 0.3405100471607686,
+          "start": "2005-01-13",
+          "strategy": "BUY_HOLD",
+          "total_fees_cny": 0.0,
+          "total_return": 3.0872816751905807,
+          "turnover": 1.0,
+          "volatility": 0.26906995461361477
+        },
+        {
+          "annual_days": 250,
+          "annual_return": 0.09148495244974097,
+          "cost_bps": 20,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 407910.7111840222,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.7240602473038971,
+          "minimum_commission_applied": false,
+          "observations": 4015,
+          "profit_cny": 307910.7111840222,
+          "risk_free": 0,
+          "sharpe": 0.34000346556373917,
+          "start": "2005-01-13",
+          "strategy": "BUY_HOLD",
+          "total_fees_cny": 200.0,
+          "total_return": 3.079107111840222,
+          "turnover": 1.0,
+          "volatility": 0.2690706469654811
+        }
+      ],
+      "cache_hits": 0,
+      "common_start": "2005-01-13",
+      "decisions": 2526,
+      "elapsed_seconds": 644.4210000000021,
+      "end": "2021-07-21",
+      "entries": 371,
+      "etf_qualified": false,
+      "independent_audits": [
+        {
+          "account": "KRONOS-0bp.csv",
+          "max_normalized_error": 7.217749953269958e-14
+        },
+        {
+          "account": "KRONOS-20bp.csv",
+          "max_normalized_error": 1.1641532182693482e-14
+        },
+        {
+          "account": "MA20-0bp.csv",
+          "max_normalized_error": 1.4210854715202004e-14
+        },
+        {
+          "account": "MA20-20bp.csv",
+          "max_normalized_error": 1.2878587085651816e-14
+        },
+        {
+          "account": "BUY_HOLD-0bp.csv",
+          "max_normalized_error": 1.3387762010097504e-14
+        },
+        {
+          "account": "BUY_HOLD-20bp.csv",
+          "max_normalized_error": 2.3283064365386964e-14
+        }
+      ],
+      "model": "trained",
+      "neural_calls": 2526,
+      "retrospective_only": true,
+      "same_data_sha256": "7cf0a356557249adac06edadad56f572c8d5b6a9af5d76cb38984c8897ec1178",
+      "symbol": "000016.SH"
+    },
+    {
+      "accounts": [
+        {
+          "annual_days": 250,
+          "annual_return": 0.46596535575957887,
+          "cost_bps": 0,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 15166034.015538247,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.32261884954480147,
+          "minimum_commission_applied": false,
+          "observations": 3282,
+          "profit_cny": 15066034.015538247,
+          "risk_free": 0,
+          "sharpe": 2.4366037533997593,
+          "start": "2008-01-23",
+          "strategy": "KRONOS",
+          "total_fees_cny": 0.0,
+          "total_return": 150.66034015538247,
+          "turnover": 774.0,
+          "volatility": 0.19123558974635244
+        },
+        {
+          "annual_days": 250,
+          "annual_return": 0.3027533588389566,
+          "cost_bps": 20,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 3220408.632657377,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.36089629577015025,
+          "minimum_commission_applied": false,
+          "observations": 3282,
+          "profit_cny": 3120408.632657377,
+          "risk_free": 0,
+          "sharpe": 1.5824733094599608,
+          "start": "2008-01-23",
+          "strategy": "KRONOS",
+          "total_fees_cny": 1219287.59177341,
+          "total_return": 31.204086326573773,
+          "turnover": 774.0,
+          "volatility": 0.1913165656754584
+        },
+        {
+          "annual_days": 250,
+          "annual_return": 0.06169279797167082,
+          "cost_bps": 0,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 219438.6802356273,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.4788144907253553,
+          "minimum_commission_applied": false,
+          "observations": 3282,
+          "profit_cny": 119438.68023562731,
+          "risk_free": 0,
+          "sharpe": 0.31771569089996266,
+          "start": "2008-01-23",
+          "strategy": "MA20",
+          "total_fees_cny": 0.0,
+          "total_return": 1.1943868023562731,
+          "turnover": 343.0,
+          "volatility": 0.1941761132316744
+        },
+        {
+          "annual_days": 250,
+          "annual_return": 0.00758619678111061,
+          "cost_bps": 20,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 110430.45058551316,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.5716632092071348,
+          "minimum_commission_applied": false,
+          "observations": 3282,
+          "profit_cny": 10430.450585513157,
+          "risk_free": 0,
+          "sharpe": 0.038982359388990785,
+          "start": "2008-01-23",
+          "strategy": "MA20",
+          "total_fees_cny": 88119.2029687156,
+          "total_return": 0.10430450585513151,
+          "turnover": 343.0,
+          "volatility": 0.19460589097265027
+        },
+        {
+          "annual_days": 250,
+          "annual_return": 0.024534863858980183,
+          "cost_bps": 0,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 137465.92648662912,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.7104872629277859,
+          "minimum_commission_applied": false,
+          "observations": 3282,
+          "profit_cny": 37465.92648662912,
+          "risk_free": 0,
+          "sharpe": 0.08200284395370636,
+          "start": "2008-01-23",
+          "strategy": "BUY_HOLD",
+          "total_fees_cny": 0.0,
+          "total_return": 0.3746592648662912,
+          "turnover": 1.0,
+          "volatility": 0.29919528001773965
+        },
+        {
+          "annual_days": 250,
+          "annual_return": 0.02437863555726394,
+          "cost_bps": 20,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 137190.99463365602,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.7104872629277857,
+          "minimum_commission_applied": false,
+          "observations": 3282,
+          "profit_cny": 37190.994633656024,
+          "risk_free": 0,
+          "sharpe": 0.08148050512254185,
+          "start": "2008-01-23",
+          "strategy": "BUY_HOLD",
+          "total_fees_cny": 200.0,
+          "total_return": 0.37190994633656027,
+          "turnover": 1.0,
+          "volatility": 0.2991959306167766
+        }
+      ],
+      "cache_hits": 0,
+      "common_start": "2008-01-23",
+      "decisions": 1729,
+      "elapsed_seconds": 436.73399999999674,
+      "end": "2021-07-21",
+      "entries": 387,
+      "etf_qualified": false,
+      "independent_audits": [
+        {
+          "account": "KRONOS-0bp.csv",
+          "max_normalized_error": 7.105427357601002e-13
+        },
+        {
+          "account": "KRONOS-20bp.csv",
+          "max_normalized_error": 2.1420419216156007e-13
+        },
+        {
+          "account": "MA20-0bp.csv",
+          "max_normalized_error": 1.5133991837501525e-14
+        },
+        {
+          "account": "MA20-20bp.csv",
+          "max_normalized_error": 1.4210854715202004e-14
+        },
+        {
+          "account": "BUY_HOLD-0bp.csv",
+          "max_normalized_error": 8.440110832452774e-15
+        },
+        {
+          "account": "BUY_HOLD-20bp.csv",
+          "max_normalized_error": 8.881784197001252e-15
+        }
+      ],
+      "model": "trained",
+      "neural_calls": 1729,
+      "retrospective_only": true,
+      "same_data_sha256": "8203f52e87191c263dc216d738da9b5d8d88a906703bbe3ff94b7985772509f0",
+      "symbol": "000905.SH"
+    },
+    {
+      "accounts": [
+        {
+          "annual_days": 250,
+          "annual_return": 0.5875627291130059,
+          "cost_bps": 0,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 9409924.84526272,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.1669749297957802,
+          "minimum_commission_applied": false,
+          "observations": 2458,
+          "profit_cny": 9309924.84526272,
+          "risk_free": 0,
+          "sharpe": 2.819160866295635,
+          "start": "2011-06-15",
+          "strategy": "KRONOS",
+          "total_fees_cny": 0.0,
+          "total_return": 93.0992484526272,
+          "turnover": 564.0,
+          "volatility": 0.2084175955113412
+        },
+        {
+          "annual_days": 250,
+          "annual_return": 0.41532284505214556,
+          "cost_bps": 20,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 3042365.8735465636,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.23540319827488798,
+          "minimum_commission_applied": false,
+          "observations": 2458,
+          "profit_cny": 2942365.8735465636,
+          "risk_free": 0,
+          "sharpe": 1.993541122502026,
+          "start": "2011-06-15",
+          "strategy": "KRONOS",
+          "total_fees_cny": 1158291.6194556125,
+          "total_return": 29.423658735465636,
+          "turnover": 564.0,
+          "volatility": 0.20833422514549782
+        },
+        {
+          "annual_days": 250,
+          "annual_return": 0.1491778852239305,
+          "cost_bps": 0,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 392398.68086395715,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.45852030003458266,
+          "minimum_commission_applied": false,
+          "observations": 2458,
+          "profit_cny": 292398.68086395715,
+          "risk_free": 0,
+          "sharpe": 0.6786854047290769,
+          "start": "2011-06-15",
+          "strategy": "MA20",
+          "total_fees_cny": 0.0,
+          "total_return": 2.9239868086395715,
+          "turnover": 287.0,
+          "volatility": 0.21980417463593535
+        },
+        {
+          "annual_days": 250,
+          "annual_return": 0.08394541670797362,
+          "cost_bps": 20,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 220898.56173884548,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.5620550164625229,
+          "minimum_commission_applied": false,
+          "observations": 2458,
+          "profit_cny": 120898.56173884548,
+          "risk_free": 0,
+          "sharpe": 0.38166283764396336,
+          "start": "2011-06-15",
+          "strategy": "MA20",
+          "total_fees_cny": 85428.7980029264,
+          "total_return": 1.2089856173884548,
+          "turnover": 287.0,
+          "volatility": 0.2199465298381569
+        },
+        {
+          "annual_days": 250,
+          "annual_return": 0.16240375882188918,
+          "cost_bps": 0,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 439126.93811597093,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.6973994601042136,
+          "minimum_commission_applied": false,
+          "observations": 2458,
+          "profit_cny": 339126.93811597093,
+          "risk_free": 0,
+          "sharpe": 0.5218190939691709,
+          "start": "2011-06-15",
+          "strategy": "BUY_HOLD",
+          "total_fees_cny": 0.0,
+          "total_return": 3.3912693811597094,
+          "turnover": 1.0,
+          "volatility": 0.31122617148134485
+        },
+        {
+          "annual_days": 250,
+          "annual_return": 0.16216709298394183,
+          "cost_bps": 20,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 438248.6842397411,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.6973994601042123,
+          "minimum_commission_applied": false,
+          "observations": 2458,
+          "profit_cny": 338248.6842397411,
+          "risk_free": 0,
+          "sharpe": 0.5210566969084225,
+          "start": "2011-06-15",
+          "strategy": "BUY_HOLD",
+          "total_fees_cny": 200.0,
+          "total_return": 3.3824868423974115,
+          "turnover": 1.0,
+          "volatility": 0.31122734617197184
+        }
+      ],
+      "cache_hits": 0,
+      "common_start": "2011-06-15",
+      "decisions": 1329,
+      "elapsed_seconds": 339.7649999999994,
+      "end": "2021-07-21",
+      "entries": 282,
+      "etf_qualified": false,
+      "independent_audits": [
+        {
+          "account": "KRONOS-0bp.csv",
+          "max_normalized_error": 2.421438694000244e-13
+        },
+        {
+          "account": "KRONOS-20bp.csv",
+          "max_normalized_error": 1.210719347000122e-13
+        },
+        {
+          "account": "MA20-0bp.csv",
+          "max_normalized_error": 1.8044374883174896e-14
+        },
+        {
+          "account": "MA20-20bp.csv",
+          "max_normalized_error": 4.365574568510055e-15
+        },
+        {
+          "account": "BUY_HOLD-0bp.csv",
+          "max_normalized_error": 1.9539925233402755e-14
+        },
+        {
+          "account": "BUY_HOLD-20bp.csv",
+          "max_normalized_error": 8.149072527885436e-15
+        }
+      ],
+      "model": "trained",
+      "neural_calls": 1329,
+      "retrospective_only": true,
+      "same_data_sha256": "b05bb675e001b6982e145ac16a03412c4d8f8e1be2c76ccbd9b0eb6b70dbbd16",
+      "symbol": "399006.SZ"
+    },
+    {
+      "accounts": [
+        {
+          "annual_days": 250,
+          "annual_return": 0.2513904039379635,
+          "cost_bps": 0,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 62063536.11831612,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.41377277253981637,
+          "minimum_commission_applied": false,
+          "observations": 7169,
+          "profit_cny": 61963536.11831612,
+          "risk_free": 0,
+          "sharpe": 1.253526937244802,
+          "start": "1992-01-30",
+          "strategy": "KRONOS",
+          "total_fees_cny": 0.0,
+          "total_return": 619.6353611831612,
+          "turnover": 1388.0,
+          "volatility": 0.200546471295231
+        },
+        {
+          "annual_days": 250,
+          "annual_return": 0.13581747067000705,
+          "cost_bps": 20,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 3855030.5414080718,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.5199830843389224,
+          "minimum_commission_applied": false,
+          "observations": 7169,
+          "profit_cny": 3755030.5414080718,
+          "risk_free": 0,
+          "sharpe": 0.676486546921581,
+          "start": "1992-01-30",
+          "strategy": "KRONOS",
+          "total_fees_cny": 2225766.4461208615,
+          "total_return": 37.55030541408072,
+          "turnover": 1388.0,
+          "volatility": 0.20076891593492568
+        },
+        {
+          "annual_days": 250,
+          "annual_return": 0.17241231564194748,
+          "cost_bps": 0,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 9570811.068663146,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.4760211381105518,
+          "minimum_commission_applied": false,
+          "observations": 7169,
+          "profit_cny": 9470811.068663146,
+          "risk_free": 0,
+          "sharpe": 0.7658335829055962,
+          "start": "1992-01-30",
+          "strategy": "MA20",
+          "total_fees_cny": 0.0,
+          "total_return": 94.70811068663147,
+          "turnover": 707.0,
+          "volatility": 0.22513026261894892
+        },
+        {
+          "annual_days": 250,
+          "annual_return": 0.11594829466280121,
+          "cost_bps": 20,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 2324028.4131295667,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.5710882972988756,
+          "minimum_commission_applied": false,
+          "observations": 7169,
+          "profit_cny": 2224028.4131295667,
+          "risk_free": 0,
+          "sharpe": 0.5138695172195057,
+          "start": "1992-01-30",
+          "strategy": "MA20",
+          "total_fees_cny": 2960739.255445802,
+          "total_return": 22.240284131295667,
+          "turnover": 707.0,
+          "volatility": 0.2256376196241126
+        },
+        {
+          "annual_days": 250,
+          "annual_return": 0.09939678537904051,
+          "cost_bps": 0,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 1514067.9771087416,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.7191623637406768,
+          "minimum_commission_applied": false,
+          "observations": 7169,
+          "profit_cny": 1414067.9771087416,
+          "risk_free": 0,
+          "sharpe": 0.308089108114855,
+          "start": "1992-01-30",
+          "strategy": "BUY_HOLD",
+          "total_fees_cny": 0.0,
+          "total_return": 14.140679771087417,
+          "turnover": 1.0,
+          "volatility": 0.32262349677738555
+        },
+        {
+          "annual_days": 250,
+          "annual_return": 0.0993200341420657,
+          "cost_bps": 20,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 1511039.841154506,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.7191623637406774,
+          "minimum_commission_applied": false,
+          "observations": 7169,
+          "profit_cny": 1411039.841154506,
+          "risk_free": 0,
+          "sharpe": 0.3078508836854827,
+          "start": "1992-01-30",
+          "strategy": "BUY_HOLD",
+          "total_fees_cny": 200.0,
+          "total_return": 14.11039841154506,
+          "turnover": 1.0,
+          "volatility": 0.3226238396753685
+        }
+      ],
+      "cache_hits": 0,
+      "common_start": "1992-01-30",
+      "decisions": 4391,
+      "elapsed_seconds": 1094.625,
+      "end": "2021-07-21",
+      "entries": 694,
+      "etf_qualified": false,
+      "independent_audits": [
+        {
+          "account": "KRONOS-0bp.csv",
+          "max_normalized_error": 6.258487701416016e-12
+        },
+        {
+          "account": "KRONOS-20bp.csv",
+          "max_normalized_error": 3.632158041000366e-13
+        },
+        {
+          "account": "MA20-0bp.csv",
+          "max_normalized_error": 2.0489096641540528e-13
+        },
+        {
+          "account": "MA20-20bp.csv",
+          "max_normalized_error": 1.8474111129762605e-13
+        },
+        {
+          "account": "BUY_HOLD-0bp.csv",
+          "max_normalized_error": 8.526512829121202e-14
+        },
+        {
+          "account": "BUY_HOLD-20bp.csv",
+          "max_normalized_error": 1.280568540096283e-13
+        }
+      ],
+      "model": "trained",
+      "neural_calls": 4391,
+      "retrospective_only": true,
+      "same_data_sha256": "332a9c2dc793637934c2df112b22b79b8739d5f04935c0d8c6636e028dd3274f",
+      "symbol": "399001.SZ"
+    },
+    {
+      "accounts": [
+        {
+          "annual_days": 250,
+          "annual_return": 0.27765335606799835,
+          "cost_bps": 0,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 113255.11472933661,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.055785042341636615,
+          "minimum_commission_applied": false,
+          "observations": 127,
+          "profit_cny": 13255.114729336608,
+          "risk_free": 0,
+          "sharpe": 1.7978744291431852,
+          "start": "2021-01-12",
+          "strategy": "KRONOS",
+          "total_fees_cny": 0.0,
+          "total_return": 0.13255114729336603,
+          "turnover": 24.0,
+          "volatility": 0.15443423165004905
+        },
+        {
+          "annual_days": 250,
+          "annual_return": 0.16234820829122842,
+          "cost_bps": 20,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 107942.08814428264,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.06518949878160352,
+          "minimum_commission_applied": false,
+          "observations": 127,
+          "profit_cny": 7942.088144282636,
+          "risk_free": 0,
+          "sharpe": 1.0444702248946107,
+          "start": "2021-01-12",
+          "strategy": "KRONOS",
+          "total_fees_cny": 4819.94296346033,
+          "total_return": 0.07942088144282633,
+          "turnover": 24.0,
+          "volatility": 0.15543593720693158
+        },
+        {
+          "annual_days": 250,
+          "annual_return": 0.16767596191805523,
+          "cost_bps": 0,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 108193.14584766557,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.11742372328947637,
+          "minimum_commission_applied": false,
+          "observations": 127,
+          "profit_cny": 8193.145847665568,
+          "risk_free": 0,
+          "sharpe": 0.8085784128272112,
+          "start": "2021-01-12",
+          "strategy": "MA20",
+          "total_fees_cny": 0.0,
+          "total_return": 0.08193145847665573,
+          "turnover": 8.0,
+          "volatility": 0.20737130655241306
+        },
+        {
+          "annual_days": 250,
+          "annual_return": 0.1314362178371784,
+          "cost_bps": 20,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 106474.12479689113,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.1279618250339557,
+          "minimum_commission_applied": false,
+          "observations": 127,
+          "profit_cny": 6474.124796891134,
+          "risk_free": 0,
+          "sharpe": 0.6321252265184607,
+          "start": "2021-01-12",
+          "strategy": "MA20",
+          "total_fees_cny": 1575.2095662659028,
+          "total_return": 0.06474124796891134,
+          "turnover": 8.0,
+          "volatility": 0.20792749968402016
+        },
+        {
+          "annual_days": 250,
+          "annual_return": 0.23334673624101288,
+          "cost_bps": 0,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 111242.6371846156,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.18610036033631305,
+          "minimum_commission_applied": false,
+          "observations": 127,
+          "profit_cny": 11242.637184615596,
+          "risk_free": 0,
+          "sharpe": 0.8763733639479753,
+          "start": "2021-01-12",
+          "strategy": "BUY_HOLD",
+          "total_fees_cny": 0.0,
+          "total_return": 0.112426371846156,
+          "turnover": 1.0,
+          "volatility": 0.26626406716631473
+        },
+        {
+          "annual_days": 250,
+          "annual_return": 0.22849574328835076,
+          "cost_bps": 20,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 111020.1519102465,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.18610036033631316,
+          "minimum_commission_applied": false,
+          "observations": 127,
+          "profit_cny": 11020.151910246495,
+          "risk_free": 0,
+          "sharpe": 0.8580599323276891,
+          "start": "2021-01-12",
+          "strategy": "BUY_HOLD",
+          "total_fees_cny": 200.0,
+          "total_return": 0.110201519102465,
+          "turnover": 1.0,
+          "volatility": 0.26629345419789313
+        }
+      ],
+      "cache_hits": 0,
+      "common_start": "2021-01-12",
+      "decisions": 74,
+      "elapsed_seconds": 18.171999999991385,
+      "end": "2021-07-21",
+      "entries": 12,
+      "etf_qualified": false,
+      "independent_audits": [
+        {
+          "account": "KRONOS-0bp.csv",
+          "max_normalized_error": 1.1641532182693482e-15
+        },
+        {
+          "account": "KRONOS-20bp.csv",
+          "max_normalized_error": 1.1102230246251565e-15
+        },
+        {
+          "account": "MA20-0bp.csv",
+          "max_normalized_error": 4.440892098500626e-16
+        },
+        {
+          "account": "MA20-20bp.csv",
+          "max_normalized_error": 6.661338147750939e-16
+        },
+        {
+          "account": "BUY_HOLD-0bp.csv",
+          "max_normalized_error": 1.1641532182693482e-15
+        },
+        {
+          "account": "BUY_HOLD-20bp.csv",
+          "max_normalized_error": 1.0186340659856795e-15
+        }
+      ],
+      "model": "trained",
+      "neural_calls": 74,
+      "retrospective_only": true,
+      "same_data_sha256": "bff4773ec1a34346f8e08d511b7247173d2b0bf3f9f534026a70236533d61dbe",
+      "symbol": "000688.SH"
+    },
+    {
+      "accounts": [
+        {
+          "annual_days": 250,
+          "annual_return": 0.4593218867262847,
+          "cost_bps": 0,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 6608567.840037569,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.21013319616074644,
+          "minimum_commission_applied": false,
+          "observations": 2772,
+          "profit_cny": 6508567.840037569,
+          "risk_free": 0,
+          "sharpe": 2.5942639934275133,
+          "start": "2010-03-01",
+          "strategy": "KRONOS",
+          "total_fees_cny": 0.0,
+          "total_return": 65.0856784003757,
+          "turnover": 648.0,
+          "volatility": 0.1770528704441654
+        },
+        {
+          "annual_days": 250,
+          "annual_return": 0.298190939871549,
+          "cost_bps": 20,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 1805918.3329821231,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.2650575238807922,
+          "minimum_commission_applied": false,
+          "observations": 2772,
+          "profit_cny": 1705918.3329821231,
+          "risk_free": 0,
+          "sharpe": 1.6823838479173756,
+          "start": "2010-03-01",
+          "strategy": "KRONOS",
+          "total_fees_cny": 668194.6109669411,
+          "total_return": 17.05918332982123,
+          "turnover": 648.0,
+          "volatility": 0.17724310670283705
+        },
+        {
+          "annual_days": 250,
+          "annual_return": 0.050843759903936414,
+          "cost_bps": 0,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 173306.5605836612,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.46035613916724827,
+          "minimum_commission_applied": false,
+          "observations": 2772,
+          "profit_cny": 73306.5605836612,
+          "risk_free": 0,
+          "sharpe": 0.2755014931083777,
+          "start": "2010-03-01",
+          "strategy": "MA20",
+          "total_fees_cny": 0.0,
+          "total_return": 0.7330656058366121,
+          "turnover": 295.0,
+          "volatility": 0.1845498524537409
+        },
+        {
+          "annual_days": 250,
+          "annual_return": -0.0036638094223271356,
+          "cost_bps": 20,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 96011.81578211967,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.6108275330238413,
+          "minimum_commission_applied": false,
+          "observations": 2772,
+          "profit_cny": -3988.1842178803345,
+          "risk_free": 0,
+          "sharpe": -0.01978553985909343,
+          "start": "2010-03-01",
+          "strategy": "MA20",
+          "total_fees_cny": 64024.785983924725,
+          "total_return": -0.039881842178803306,
+          "turnover": 295.0,
+          "volatility": 0.18517611591190672
+        },
+        {
+          "annual_days": 250,
+          "annual_return": 0.04128092906111824,
+          "cost_bps": 0,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 156600.4605641909,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.7234872542863389,
+          "minimum_commission_applied": false,
+          "observations": 2772,
+          "profit_cny": 56600.4605641909,
+          "risk_free": 0,
+          "sharpe": 0.14918833293546827,
+          "start": "2010-03-01",
+          "strategy": "BUY_HOLD",
+          "total_fees_cny": 0.0,
+          "total_return": 0.566004605641909,
+          "turnover": 1.0,
+          "volatility": 0.2767034676831894
+        },
+        {
+          "annual_days": 250,
+          "annual_return": 0.04109293672574088,
+          "cost_bps": 20,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 156287.2596430618,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.7234872542863382,
+          "minimum_commission_applied": false,
+          "observations": 2772,
+          "profit_cny": 56287.259643061814,
+          "risk_free": 0,
+          "sharpe": 0.14850847233704384,
+          "start": "2010-03-01",
+          "strategy": "BUY_HOLD",
+          "total_fees_cny": 200.0,
+          "total_return": 0.5628725964306183,
+          "turnover": 1.0,
+          "volatility": 0.27670432588168703
+        }
+      ],
+      "cache_hits": 0,
+      "common_start": "2010-03-01",
+      "decisions": 1474,
+      "elapsed_seconds": 362.2189999999973,
+      "end": "2021-07-21",
+      "entries": 324,
+      "etf_qualified": false,
+      "independent_audits": [
+        {
+          "account": "KRONOS-0bp.csv",
+          "max_normalized_error": 1.9895196601282805e-13
+        },
+        {
+          "account": "KRONOS-20bp.csv",
+          "max_normalized_error": 5.820766091346741e-14
+        },
+        {
+          "account": "MA20-0bp.csv",
+          "max_normalized_error": 5.329070518200751e-15
+        },
+        {
+          "account": "MA20-20bp.csv",
+          "max_normalized_error": 4.656612873077393e-15
+        },
+        {
+          "account": "BUY_HOLD-0bp.csv",
+          "max_normalized_error": 4.656612873077393e-15
+        },
+        {
+          "account": "BUY_HOLD-20bp.csv",
+          "max_normalized_error": 1.1102230246251565e-14
+        }
+      ],
+      "model": "trained",
+      "neural_calls": 1474,
+      "retrospective_only": true,
+      "same_data_sha256": "6a82f8aad905edf3b32da366c46b29dfe3e63dee34c6933590fe1bf94cb30c55",
+      "symbol": "000852.SH"
+    },
+    {
+      "accounts": [
+        {
+          "annual_days": 250,
+          "annual_return": -0.01447614967013544,
+          "cost_bps": 0,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 76945.9598099122,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.632004562795869,
+          "minimum_commission_applied": false,
+          "observations": 4493,
+          "profit_cny": -23054.040190087806,
+          "risk_free": 0,
+          "sharpe": -0.08977849235474938,
+          "start": "2003-01-21",
+          "strategy": "KRONOS",
+          "total_fees_cny": 0.0,
+          "total_return": -0.230540401900878,
+          "turnover": 838.0,
+          "volatility": 0.16124295797856128
+        },
+        {
+          "annual_days": 250,
+          "annual_return": -0.10231092152556831,
+          "cost_bps": 20,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 14374.058901057035,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.8891669110685708,
+          "minimum_commission_applied": false,
+          "observations": 4493,
+          "profit_cny": -85625.94109894296,
+          "risk_free": 0,
+          "sharpe": -0.6334333163124952,
+          "start": "2003-01-21",
+          "strategy": "KRONOS",
+          "total_fees_cny": 69105.65870419912,
+          "total_return": -0.8562594109894297,
+          "turnover": 838.0,
+          "volatility": 0.16151806179246608
+        },
+        {
+          "annual_days": 250,
+          "annual_return": 0.1311420067128488,
+          "cost_bps": 0,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 915819.4784958601,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.2668170324622221,
+          "minimum_commission_applied": false,
+          "observations": 4493,
+          "profit_cny": 815819.4784958601,
+          "risk_free": 0,
+          "sharpe": 0.7497692306089374,
+          "start": "2003-01-21",
+          "strategy": "MA20",
+          "total_fees_cny": 0.0,
+          "total_return": 8.158194784958601,
+          "turnover": 450.0,
+          "volatility": 0.17490982739627722
+        },
+        {
+          "annual_days": 250,
+          "annual_return": 0.07583779697672921,
+          "cost_bps": 20,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 372009.0074559858,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.4225225813920276,
+          "minimum_commission_applied": false,
+          "observations": 4493,
+          "profit_cny": 272009.0074559858,
+          "risk_free": 0,
+          "sharpe": 0.43239004938244,
+          "start": "2003-01-21",
+          "strategy": "MA20",
+          "total_fees_cny": 321395.7012065764,
+          "total_return": 2.720090074559858,
+          "turnover": 450.0,
+          "volatility": 0.17539209582885718
+        },
+        {
+          "annual_days": 250,
+          "annual_return": 0.08565110453119207,
+          "cost_bps": 0,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 437951.1651072317,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.7230381814469481,
+          "minimum_commission_applied": false,
+          "observations": 4493,
+          "profit_cny": 337951.1651072317,
+          "risk_free": 0,
+          "sharpe": 0.3290882919597341,
+          "start": "2003-01-21",
+          "strategy": "BUY_HOLD",
+          "total_fees_cny": 0.0,
+          "total_return": 3.379511651072317,
+          "turnover": 1.0,
+          "volatility": 0.2602678570578621
+        },
+        {
+          "annual_days": 250,
+          "annual_return": 0.08553017445344469,
+          "cost_bps": 20,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 437075.2627770163,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.7230381814469473,
+          "minimum_commission_applied": false,
+          "observations": 4493,
+          "profit_cny": 337075.2627770163,
+          "risk_free": 0,
+          "sharpe": 0.32862286410524155,
+          "start": "2003-01-21",
+          "strategy": "BUY_HOLD",
+          "total_fees_cny": 200.0,
+          "total_return": 3.3707526277701634,
+          "turnover": 1.0,
+          "volatility": 0.2602684834067225
+        }
+      ],
+      "cache_hits": 0,
+      "common_start": "2003-01-21",
+      "decisions": 2816,
+      "elapsed_seconds": 760.25,
+      "end": "2021-07-21",
+      "entries": 419,
+      "etf_qualified": false,
+      "independent_audits": [
+        {
+          "account": "KRONOS-0bp.csv",
+          "max_normalized_error": 3.552713678800501e-15
+        },
+        {
+          "account": "KRONOS-20bp.csv",
+          "max_normalized_error": 1.7462298274040223e-15
+        },
+        {
+          "account": "MA20-0bp.csv",
+          "max_normalized_error": 5.937181413173676e-14
+        },
+        {
+          "account": "MA20-20bp.csv",
+          "max_normalized_error": 1.6298145055770873e-14
+        },
+        {
+          "account": "BUY_HOLD-0bp.csv",
+          "max_normalized_error": 1.4210854715202004e-14
+        },
+        {
+          "account": "BUY_HOLD-20bp.csv",
+          "max_normalized_error": 1.6880221664905548e-14
+        }
+      ],
+      "model": "base",
+      "neural_calls": 2816,
+      "retrospective_only": true,
+      "same_data_sha256": "1326fe28e7d14a36e299c641e56e029097e4ca938d7eabe73aa662e0d6d63567",
+      "symbol": "000300.SH"
+    },
+    {
+      "accounts": [
+        {
+          "annual_days": 250,
+          "annual_return": -0.03678570229018574,
+          "cost_bps": 0,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 54775.97334690342,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.7052948371859973,
+          "minimum_commission_applied": false,
+          "observations": 4015,
+          "profit_cny": -45224.02665309658,
+          "risk_free": 0,
+          "sharpe": -0.22139974327443973,
+          "start": "2005-01-13",
+          "strategy": "KRONOS",
+          "total_fees_cny": 0.0,
+          "total_return": -0.45224026653096583,
+          "turnover": 700.0,
+          "volatility": 0.16615060950900656
+        },
+        {
+          "annual_days": 250,
+          "annual_return": -0.11727339854490992,
+          "cost_bps": 20,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 13488.666114644582,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.8973211213415182,
+          "minimum_commission_applied": false,
+          "observations": 4015,
+          "profit_cny": -86511.33388535542,
+          "risk_free": 0,
+          "sharpe": -0.7052878124934021,
+          "start": "2005-01-13",
+          "strategy": "KRONOS",
+          "total_fees_cny": 40607.11861405049,
+          "total_return": -0.8651133388535541,
+          "turnover": 700.0,
+          "volatility": 0.1662773643150214
+        },
+        {
+          "annual_days": 250,
+          "annual_return": 0.10796343053507451,
+          "cost_bps": 0,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 518893.6384059831,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.3534617718572717,
+          "minimum_commission_applied": false,
+          "observations": 4015,
+          "profit_cny": 418893.6384059831,
+          "risk_free": 0,
+          "sharpe": 0.5966297379043854,
+          "start": "2005-01-13",
+          "strategy": "MA20",
+          "total_fees_cny": 0.0,
+          "total_return": 4.188936384059831,
+          "turnover": 436.0,
+          "volatility": 0.18095549664401156
+        },
+        {
+          "annual_days": 250,
+          "annual_return": 0.0493519943455305,
+          "cost_bps": 20,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 216767.58920790488,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.49020482045323044,
+          "minimum_commission_applied": false,
+          "observations": 4015,
+          "profit_cny": 116767.58920790488,
+          "risk_free": 0,
+          "sharpe": 0.2722490976270386,
+          "start": "2005-01-13",
+          "strategy": "MA20",
+          "total_fees_cny": 227581.81568181465,
+          "total_return": 1.1676758920790489,
+          "turnover": 436.0,
+          "volatility": 0.1812751438873055
+        },
+        {
+          "annual_days": 250,
+          "annual_return": 0.09162102293502783,
+          "cost_bps": 0,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 408728.1675190581,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.7240602473038975,
+          "minimum_commission_applied": false,
+          "observations": 4015,
+          "profit_cny": 308728.1675190581,
+          "risk_free": 0,
+          "sharpe": 0.3405100471607686,
+          "start": "2005-01-13",
+          "strategy": "BUY_HOLD",
+          "total_fees_cny": 0.0,
+          "total_return": 3.0872816751905807,
+          "turnover": 1.0,
+          "volatility": 0.26906995461361477
+        },
+        {
+          "annual_days": 250,
+          "annual_return": 0.09148495244974097,
+          "cost_bps": 20,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 407910.7111840222,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.7240602473038971,
+          "minimum_commission_applied": false,
+          "observations": 4015,
+          "profit_cny": 307910.7111840222,
+          "risk_free": 0,
+          "sharpe": 0.34000346556373917,
+          "start": "2005-01-13",
+          "strategy": "BUY_HOLD",
+          "total_fees_cny": 200.0,
+          "total_return": 3.079107111840222,
+          "turnover": 1.0,
+          "volatility": 0.2690706469654811
+        }
+      ],
+      "cache_hits": 229,
+      "common_start": "2005-01-13",
+      "decisions": 2610,
+      "elapsed_seconds": 586.6719999999914,
+      "end": "2021-07-21",
+      "entries": 350,
+      "etf_qualified": false,
+      "independent_audits": [
+        {
+          "account": "KRONOS-0bp.csv",
+          "max_normalized_error": 1.1102230246251565e-15
+        },
+        {
+          "account": "KRONOS-20bp.csv",
+          "max_normalized_error": 7.771561172376096e-16
+        },
+        {
+          "account": "MA20-0bp.csv",
+          "max_normalized_error": 1.4210854715202004e-14
+        },
+        {
+          "account": "MA20-20bp.csv",
+          "max_normalized_error": 1.2878587085651816e-14
+        },
+        {
+          "account": "BUY_HOLD-0bp.csv",
+          "max_normalized_error": 1.3387762010097504e-14
+        },
+        {
+          "account": "BUY_HOLD-20bp.csv",
+          "max_normalized_error": 2.3283064365386964e-14
+        }
+      ],
+      "model": "base",
+      "neural_calls": 2381,
+      "retrospective_only": true,
+      "same_data_sha256": "7cf0a356557249adac06edadad56f572c8d5b6a9af5d76cb38984c8897ec1178",
+      "symbol": "000016.SH"
+    },
+    {
+      "accounts": [
+        {
+          "annual_days": 250,
+          "annual_return": 0.04592002129690487,
+          "cost_bps": 0,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 180291.81011481574,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.4984545646631279,
+          "minimum_commission_applied": false,
+          "observations": 3282,
+          "profit_cny": 80291.81011481574,
+          "risk_free": 0,
+          "sharpe": 0.2364850470626945,
+          "start": "2008-01-23",
+          "strategy": "KRONOS",
+          "total_fees_cny": 0.0,
+          "total_return": 0.8029181011481574,
+          "turnover": 650.0,
+          "volatility": 0.19417727195551193
+        },
+        {
+          "annual_days": 250,
+          "annual_return": -0.05278316420890572,
+          "cost_bps": 20,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 49071.33077103771,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.6802855818942846,
+          "minimum_commission_applied": false,
+          "observations": 3282,
+          "profit_cny": -50928.66922896229,
+          "risk_free": 0,
+          "sharpe": -0.2711970984753794,
+          "start": "2008-01-23",
+          "strategy": "KRONOS",
+          "total_fees_cny": 85013.08813543015,
+          "total_return": -0.5092866922896229,
+          "turnover": 650.0,
+          "volatility": 0.19463026892855065
+        },
+        {
+          "annual_days": 250,
+          "annual_return": 0.06169279797167082,
+          "cost_bps": 0,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 219438.6802356273,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.4788144907253553,
+          "minimum_commission_applied": false,
+          "observations": 3282,
+          "profit_cny": 119438.68023562731,
+          "risk_free": 0,
+          "sharpe": 0.31771569089996266,
+          "start": "2008-01-23",
+          "strategy": "MA20",
+          "total_fees_cny": 0.0,
+          "total_return": 1.1943868023562731,
+          "turnover": 343.0,
+          "volatility": 0.1941761132316744
+        },
+        {
+          "annual_days": 250,
+          "annual_return": 0.00758619678111061,
+          "cost_bps": 20,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 110430.45058551316,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.5716632092071348,
+          "minimum_commission_applied": false,
+          "observations": 3282,
+          "profit_cny": 10430.450585513157,
+          "risk_free": 0,
+          "sharpe": 0.038982359388990785,
+          "start": "2008-01-23",
+          "strategy": "MA20",
+          "total_fees_cny": 88119.2029687156,
+          "total_return": 0.10430450585513151,
+          "turnover": 343.0,
+          "volatility": 0.19460589097265027
+        },
+        {
+          "annual_days": 250,
+          "annual_return": 0.024534863858980183,
+          "cost_bps": 0,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 137465.92648662912,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.7104872629277859,
+          "minimum_commission_applied": false,
+          "observations": 3282,
+          "profit_cny": 37465.92648662912,
+          "risk_free": 0,
+          "sharpe": 0.08200284395370636,
+          "start": "2008-01-23",
+          "strategy": "BUY_HOLD",
+          "total_fees_cny": 0.0,
+          "total_return": 0.3746592648662912,
+          "turnover": 1.0,
+          "volatility": 0.29919528001773965
+        },
+        {
+          "annual_days": 250,
+          "annual_return": 0.02437863555726394,
+          "cost_bps": 20,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 137190.99463365602,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.7104872629277857,
+          "minimum_commission_applied": false,
+          "observations": 3282,
+          "profit_cny": 37190.994633656024,
+          "risk_free": 0,
+          "sharpe": 0.08148050512254185,
+          "start": "2008-01-23",
+          "strategy": "BUY_HOLD",
+          "total_fees_cny": 200.0,
+          "total_return": 0.37190994633656027,
+          "turnover": 1.0,
+          "volatility": 0.2991959306167766
+        }
+      ],
+      "cache_hits": 0,
+      "common_start": "2008-01-23",
+      "decisions": 1977,
+      "elapsed_seconds": 485.92200000000594,
+      "end": "2021-07-21",
+      "entries": 325,
+      "etf_qualified": false,
+      "independent_audits": [
+        {
+          "account": "KRONOS-0bp.csv",
+          "max_normalized_error": 8.440110832452774e-15
+        },
+        {
+          "account": "KRONOS-20bp.csv",
+          "max_normalized_error": 2.9976021664879227e-15
+        },
+        {
+          "account": "MA20-0bp.csv",
+          "max_normalized_error": 1.5133991837501525e-14
+        },
+        {
+          "account": "MA20-20bp.csv",
+          "max_normalized_error": 1.4210854715202004e-14
+        },
+        {
+          "account": "BUY_HOLD-0bp.csv",
+          "max_normalized_error": 8.440110832452774e-15
+        },
+        {
+          "account": "BUY_HOLD-20bp.csv",
+          "max_normalized_error": 8.881784197001252e-15
+        }
+      ],
+      "model": "base",
+      "neural_calls": 1977,
+      "retrospective_only": true,
+      "same_data_sha256": "8203f52e87191c263dc216d738da9b5d8d88a906703bbe3ff94b7985772509f0",
+      "symbol": "000905.SH"
+    },
+    {
+      "accounts": [
+        {
+          "annual_days": 250,
+          "annual_return": 0.03875068537082793,
+          "cost_bps": 0,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 145324.6651968298,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.3675912459921127,
+          "minimum_commission_applied": false,
+          "observations": 2458,
+          "profit_cny": 45324.665196829796,
+          "risk_free": 0,
+          "sharpe": 0.23152783589795345,
+          "start": "2011-06-15",
+          "strategy": "KRONOS",
+          "total_fees_cny": 0.0,
+          "total_return": 0.45324665196829805,
+          "turnover": 426.0,
+          "volatility": 0.1673694448900192
+        },
+        {
+          "annual_days": 250,
+          "annual_return": -0.0475559008687787,
+          "cost_bps": 20,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 61936.96486009346,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.5724884577861458,
+          "minimum_commission_applied": false,
+          "observations": 2458,
+          "profit_cny": -38063.03513990654,
+          "risk_free": 0,
+          "sharpe": -0.28388776980569835,
+          "start": "2011-06-15",
+          "strategy": "KRONOS",
+          "total_fees_cny": 83063.17253640277,
+          "total_return": -0.3806303513990654,
+          "turnover": 426.0,
+          "volatility": 0.16751655381747316
+        },
+        {
+          "annual_days": 250,
+          "annual_return": 0.1491778852239305,
+          "cost_bps": 0,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 392398.68086395715,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.45852030003458266,
+          "minimum_commission_applied": false,
+          "observations": 2458,
+          "profit_cny": 292398.68086395715,
+          "risk_free": 0,
+          "sharpe": 0.6786854047290769,
+          "start": "2011-06-15",
+          "strategy": "MA20",
+          "total_fees_cny": 0.0,
+          "total_return": 2.9239868086395715,
+          "turnover": 287.0,
+          "volatility": 0.21980417463593535
+        },
+        {
+          "annual_days": 250,
+          "annual_return": 0.08394541670797362,
+          "cost_bps": 20,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 220898.56173884548,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.5620550164625229,
+          "minimum_commission_applied": false,
+          "observations": 2458,
+          "profit_cny": 120898.56173884548,
+          "risk_free": 0,
+          "sharpe": 0.38166283764396336,
+          "start": "2011-06-15",
+          "strategy": "MA20",
+          "total_fees_cny": 85428.7980029264,
+          "total_return": 1.2089856173884548,
+          "turnover": 287.0,
+          "volatility": 0.2199465298381569
+        },
+        {
+          "annual_days": 250,
+          "annual_return": 0.16240375882188918,
+          "cost_bps": 0,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 439126.93811597093,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.6973994601042136,
+          "minimum_commission_applied": false,
+          "observations": 2458,
+          "profit_cny": 339126.93811597093,
+          "risk_free": 0,
+          "sharpe": 0.5218190939691709,
+          "start": "2011-06-15",
+          "strategy": "BUY_HOLD",
+          "total_fees_cny": 0.0,
+          "total_return": 3.3912693811597094,
+          "turnover": 1.0,
+          "volatility": 0.31122617148134485
+        },
+        {
+          "annual_days": 250,
+          "annual_return": 0.16216709298394183,
+          "cost_bps": 20,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 438248.6842397411,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.6973994601042123,
+          "minimum_commission_applied": false,
+          "observations": 2458,
+          "profit_cny": 338248.6842397411,
+          "risk_free": 0,
+          "sharpe": 0.5210566969084225,
+          "start": "2011-06-15",
+          "strategy": "BUY_HOLD",
+          "total_fees_cny": 200.0,
+          "total_return": 3.3824868423974115,
+          "turnover": 1.0,
+          "volatility": 0.31122734617197184
+        }
+      ],
+      "cache_hits": 0,
+      "common_start": "2011-06-15",
+      "decisions": 1601,
+      "elapsed_seconds": 393.57799999999406,
+      "end": "2021-07-21",
+      "entries": 213,
+      "etf_qualified": false,
+      "independent_audits": [
+        {
+          "account": "KRONOS-0bp.csv",
+          "max_normalized_error": 2.9103830456733705e-15
+        },
+        {
+          "account": "KRONOS-20bp.csv",
+          "max_normalized_error": 2.473825588822365e-15
+        },
+        {
+          "account": "MA20-0bp.csv",
+          "max_normalized_error": 1.8044374883174896e-14
+        },
+        {
+          "account": "MA20-20bp.csv",
+          "max_normalized_error": 4.365574568510055e-15
+        },
+        {
+          "account": "BUY_HOLD-0bp.csv",
+          "max_normalized_error": 1.9539925233402755e-14
+        },
+        {
+          "account": "BUY_HOLD-20bp.csv",
+          "max_normalized_error": 8.149072527885436e-15
+        }
+      ],
+      "model": "base",
+      "neural_calls": 1601,
+      "retrospective_only": true,
+      "same_data_sha256": "b05bb675e001b6982e145ac16a03412c4d8f8e1be2c76ccbd9b0eb6b70dbbd16",
+      "symbol": "399006.SZ"
+    },
+    {
+      "accounts": [
+        {
+          "annual_days": 250,
+          "annual_return": -0.017713615432017438,
+          "cost_bps": 0,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 59899.12162875286,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.8082681138212313,
+          "minimum_commission_applied": false,
+          "observations": 7169,
+          "profit_cny": -40100.87837124714,
+          "risk_free": 0,
+          "sharpe": -0.09511239408349668,
+          "start": "1992-01-30",
+          "strategy": "KRONOS",
+          "total_fees_cny": 0.0,
+          "total_return": -0.4010087837124714,
+          "turnover": 1390.0,
+          "volatility": 0.18623877153662138
+        },
+        {
+          "annual_days": 250,
+          "annual_return": -0.10855776087425795,
+          "cost_bps": 20,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 3705.7220639596862,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.9756458658087214,
+          "minimum_commission_applied": false,
+          "observations": 7169,
+          "profit_cny": -96294.27793604031,
+          "risk_free": 0,
+          "sharpe": -0.5832097815738826,
+          "start": "1992-01-30",
+          "strategy": "KRONOS",
+          "total_fees_cny": 50089.28245344981,
+          "total_return": -0.9629427793604032,
+          "turnover": 1390.0,
+          "volatility": 0.18613844332531235
+        },
+        {
+          "annual_days": 250,
+          "annual_return": 0.17241231564194748,
+          "cost_bps": 0,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 9570811.068663146,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.4760211381105518,
+          "minimum_commission_applied": false,
+          "observations": 7169,
+          "profit_cny": 9470811.068663146,
+          "risk_free": 0,
+          "sharpe": 0.7658335829055962,
+          "start": "1992-01-30",
+          "strategy": "MA20",
+          "total_fees_cny": 0.0,
+          "total_return": 94.70811068663147,
+          "turnover": 707.0,
+          "volatility": 0.22513026261894892
+        },
+        {
+          "annual_days": 250,
+          "annual_return": 0.11594829466280121,
+          "cost_bps": 20,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 2324028.4131295667,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.5710882972988756,
+          "minimum_commission_applied": false,
+          "observations": 7169,
+          "profit_cny": 2224028.4131295667,
+          "risk_free": 0,
+          "sharpe": 0.5138695172195057,
+          "start": "1992-01-30",
+          "strategy": "MA20",
+          "total_fees_cny": 2960739.255445802,
+          "total_return": 22.240284131295667,
+          "turnover": 707.0,
+          "volatility": 0.2256376196241126
+        },
+        {
+          "annual_days": 250,
+          "annual_return": 0.09939678537904051,
+          "cost_bps": 0,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 1514067.9771087416,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.7191623637406768,
+          "minimum_commission_applied": false,
+          "observations": 7169,
+          "profit_cny": 1414067.9771087416,
+          "risk_free": 0,
+          "sharpe": 0.308089108114855,
+          "start": "1992-01-30",
+          "strategy": "BUY_HOLD",
+          "total_fees_cny": 0.0,
+          "total_return": 14.140679771087417,
+          "turnover": 1.0,
+          "volatility": 0.32262349677738555
+        },
+        {
+          "annual_days": 250,
+          "annual_return": 0.0993200341420657,
+          "cost_bps": 20,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 1511039.841154506,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.7191623637406774,
+          "minimum_commission_applied": false,
+          "observations": 7169,
+          "profit_cny": 1411039.841154506,
+          "risk_free": 0,
+          "sharpe": 0.3078508836854827,
+          "start": "1992-01-30",
+          "strategy": "BUY_HOLD",
+          "total_fees_cny": 200.0,
+          "total_return": 14.11039841154506,
+          "turnover": 1.0,
+          "volatility": 0.3226238396753685
+        }
+      ],
+      "cache_hits": 0,
+      "common_start": "1992-01-30",
+      "decisions": 4384,
+      "elapsed_seconds": 1076.7660000000033,
+      "end": "2021-07-21",
+      "entries": 695,
+      "etf_qualified": false,
+      "independent_audits": [
+        {
+          "account": "KRONOS-0bp.csv",
+          "max_normalized_error": 3.1086244689504383e-15
+        },
+        {
+          "account": "KRONOS-20bp.csv",
+          "max_normalized_error": 1.673470251262188e-15
+        },
+        {
+          "account": "MA20-0bp.csv",
+          "max_normalized_error": 2.0489096641540528e-13
+        },
+        {
+          "account": "MA20-20bp.csv",
+          "max_normalized_error": 1.8474111129762605e-13
+        },
+        {
+          "account": "BUY_HOLD-0bp.csv",
+          "max_normalized_error": 8.526512829121202e-14
+        },
+        {
+          "account": "BUY_HOLD-20bp.csv",
+          "max_normalized_error": 1.280568540096283e-13
+        }
+      ],
+      "model": "base",
+      "neural_calls": 4384,
+      "retrospective_only": true,
+      "same_data_sha256": "332a9c2dc793637934c2df112b22b79b8739d5f04935c0d8c6636e028dd3274f",
+      "symbol": "399001.SZ"
+    },
+    {
+      "accounts": [
+        {
+          "annual_days": 250,
+          "annual_return": 0.2743297601199508,
+          "cost_bps": 0,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 113105.35504876114,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.08831224685570571,
+          "minimum_commission_applied": false,
+          "observations": 127,
+          "profit_cny": 13105.355048761136,
+          "risk_free": 0,
+          "sharpe": 1.4147449130525904,
+          "start": "2021-01-12",
+          "strategy": "KRONOS",
+          "total_fees_cny": 0.0,
+          "total_return": 0.13105355048761136,
+          "turnover": 32.0,
+          "volatility": 0.19390757838318032
+        },
+        {
+          "annual_days": 250,
+          "annual_return": 0.12334400719379479,
+          "cost_bps": 20,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 106086.58968352263,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.11322068961176246,
+          "minimum_commission_applied": false,
+          "observations": 127,
+          "profit_cny": 6086.58968352263,
+          "risk_free": 0,
+          "sharpe": 0.6307069012797732,
+          "start": "2021-01-12",
+          "strategy": "KRONOS",
+          "total_fees_cny": 6290.038922886679,
+          "total_return": 0.06086589683522625,
+          "turnover": 32.0,
+          "volatility": 0.1955647019931387
+        },
+        {
+          "annual_days": 250,
+          "annual_return": 0.16767596191805523,
+          "cost_bps": 0,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 108193.14584766557,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.11742372328947637,
+          "minimum_commission_applied": false,
+          "observations": 127,
+          "profit_cny": 8193.145847665568,
+          "risk_free": 0,
+          "sharpe": 0.8085784128272112,
+          "start": "2021-01-12",
+          "strategy": "MA20",
+          "total_fees_cny": 0.0,
+          "total_return": 0.08193145847665573,
+          "turnover": 8.0,
+          "volatility": 0.20737130655241306
+        },
+        {
+          "annual_days": 250,
+          "annual_return": 0.1314362178371784,
+          "cost_bps": 20,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 106474.12479689113,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.1279618250339557,
+          "minimum_commission_applied": false,
+          "observations": 127,
+          "profit_cny": 6474.124796891134,
+          "risk_free": 0,
+          "sharpe": 0.6321252265184607,
+          "start": "2021-01-12",
+          "strategy": "MA20",
+          "total_fees_cny": 1575.2095662659028,
+          "total_return": 0.06474124796891134,
+          "turnover": 8.0,
+          "volatility": 0.20792749968402016
+        },
+        {
+          "annual_days": 250,
+          "annual_return": 0.23334673624101288,
+          "cost_bps": 0,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 111242.6371846156,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.18610036033631305,
+          "minimum_commission_applied": false,
+          "observations": 127,
+          "profit_cny": 11242.637184615596,
+          "risk_free": 0,
+          "sharpe": 0.8763733639479753,
+          "start": "2021-01-12",
+          "strategy": "BUY_HOLD",
+          "total_fees_cny": 0.0,
+          "total_return": 0.112426371846156,
+          "turnover": 1.0,
+          "volatility": 0.26626406716631473
+        },
+        {
+          "annual_days": 250,
+          "annual_return": 0.22849574328835076,
+          "cost_bps": 20,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 111020.1519102465,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.18610036033631316,
+          "minimum_commission_applied": false,
+          "observations": 127,
+          "profit_cny": 11020.151910246495,
+          "risk_free": 0,
+          "sharpe": 0.8580599323276891,
+          "start": "2021-01-12",
+          "strategy": "BUY_HOLD",
+          "total_fees_cny": 200.0,
+          "total_return": 0.110201519102465,
+          "turnover": 1.0,
+          "volatility": 0.26629345419789313
+        }
+      ],
+      "cache_hits": 0,
+      "common_start": "2021-01-12",
+      "decisions": 58,
+      "elapsed_seconds": 14.235000000000582,
+      "end": "2021-07-21",
+      "entries": 16,
+      "etf_qualified": false,
+      "independent_audits": [
+        {
+          "account": "KRONOS-0bp.csv",
+          "max_normalized_error": 4.440892098500626e-16
+        },
+        {
+          "account": "KRONOS-20bp.csv",
+          "max_normalized_error": 7.275957614183426e-16
+        },
+        {
+          "account": "MA20-0bp.csv",
+          "max_normalized_error": 4.440892098500626e-16
+        },
+        {
+          "account": "MA20-20bp.csv",
+          "max_normalized_error": 6.661338147750939e-16
+        },
+        {
+          "account": "BUY_HOLD-0bp.csv",
+          "max_normalized_error": 1.1641532182693482e-15
+        },
+        {
+          "account": "BUY_HOLD-20bp.csv",
+          "max_normalized_error": 1.0186340659856795e-15
+        }
+      ],
+      "model": "base",
+      "neural_calls": 58,
+      "retrospective_only": true,
+      "same_data_sha256": "bff4773ec1a34346f8e08d511b7247173d2b0bf3f9f534026a70236533d61dbe",
+      "symbol": "000688.SH"
+    },
+    {
+      "accounts": [
+        {
+          "annual_days": 250,
+          "annual_return": 0.03460742295889685,
+          "cost_bps": 0,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 145824.91834755227,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.46790027293755154,
+          "minimum_commission_applied": false,
+          "observations": 2772,
+          "profit_cny": 45824.91834755227,
+          "risk_free": 0,
+          "sharpe": 0.21686189313967513,
+          "start": "2010-03-01",
+          "strategy": "KRONOS",
+          "total_fees_cny": 0.0,
+          "total_return": 0.4582491834755227,
+          "turnover": 558.0,
+          "volatility": 0.1595827761985233
+        },
+        {
+          "annual_days": 250,
+          "annual_return": -0.06455046685931853,
+          "cost_bps": 20,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 47717.071286316546,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.6523070540792373,
+          "minimum_commission_applied": false,
+          "observations": 2772,
+          "profit_cny": -52282.928713683454,
+          "risk_free": 0,
+          "sharpe": -0.40348064983946746,
+          "start": "2010-03-01",
+          "strategy": "KRONOS",
+          "total_fees_cny": 87009.01651354888,
+          "total_return": -0.5228292871368345,
+          "turnover": 558.0,
+          "volatility": 0.15998404603789843
+        },
+        {
+          "annual_days": 250,
+          "annual_return": 0.050843759903936414,
+          "cost_bps": 0,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 173306.5605836612,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.46035613916724827,
+          "minimum_commission_applied": false,
+          "observations": 2772,
+          "profit_cny": 73306.5605836612,
+          "risk_free": 0,
+          "sharpe": 0.2755014931083777,
+          "start": "2010-03-01",
+          "strategy": "MA20",
+          "total_fees_cny": 0.0,
+          "total_return": 0.7330656058366121,
+          "turnover": 295.0,
+          "volatility": 0.1845498524537409
+        },
+        {
+          "annual_days": 250,
+          "annual_return": -0.0036638094223271356,
+          "cost_bps": 20,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 96011.81578211967,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.6108275330238413,
+          "minimum_commission_applied": false,
+          "observations": 2772,
+          "profit_cny": -3988.1842178803345,
+          "risk_free": 0,
+          "sharpe": -0.01978553985909343,
+          "start": "2010-03-01",
+          "strategy": "MA20",
+          "total_fees_cny": 64024.785983924725,
+          "total_return": -0.039881842178803306,
+          "turnover": 295.0,
+          "volatility": 0.18517611591190672
+        },
+        {
+          "annual_days": 250,
+          "annual_return": 0.04128092906111824,
+          "cost_bps": 0,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 156600.4605641909,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.7234872542863389,
+          "minimum_commission_applied": false,
+          "observations": 2772,
+          "profit_cny": 56600.4605641909,
+          "risk_free": 0,
+          "sharpe": 0.14918833293546827,
+          "start": "2010-03-01",
+          "strategy": "BUY_HOLD",
+          "total_fees_cny": 0.0,
+          "total_return": 0.566004605641909,
+          "turnover": 1.0,
+          "volatility": 0.2767034676831894
+        },
+        {
+          "annual_days": 250,
+          "annual_return": 0.04109293672574088,
+          "cost_bps": 20,
+          "currency": "CNY",
+          "end": "2021-07-21",
+          "execution": "next-close; fractional index; not ETF execution",
+          "final_equity": 156287.2596430618,
+          "initial_cash": 100000.0,
+          "integer_lots": false,
+          "max_drawdown": 0.7234872542863382,
+          "minimum_commission_applied": false,
+          "observations": 2772,
+          "profit_cny": 56287.259643061814,
+          "risk_free": 0,
+          "sharpe": 0.14850847233704384,
+          "start": "2010-03-01",
+          "strategy": "BUY_HOLD",
+          "total_fees_cny": 200.0,
+          "total_return": 0.5628725964306183,
+          "turnover": 1.0,
+          "volatility": 0.27670432588168703
+        }
+      ],
+      "cache_hits": 0,
+      "common_start": "2010-03-01",
+      "decisions": 1651,
+      "elapsed_seconds": 405.7809999999881,
+      "end": "2021-07-21",
+      "entries": 279,
+      "etf_qualified": false,
+      "independent_audits": [
+        {
+          "account": "KRONOS-0bp.csv",
+          "max_normalized_error": 4.365574568510055e-15
+        },
+        {
+          "account": "KRONOS-20bp.csv",
+          "max_normalized_error": 2.473825588822365e-15
+        },
+        {
+          "account": "MA20-0bp.csv",
+          "max_normalized_error": 5.329070518200751e-15
+        },
+        {
+          "account": "MA20-20bp.csv",
+          "max_normalized_error": 4.656612873077393e-15
+        },
+        {
+          "account": "BUY_HOLD-0bp.csv",
+          "max_normalized_error": 4.656612873077393e-15
+        },
+        {
+          "account": "BUY_HOLD-20bp.csv",
+          "max_normalized_error": 1.1102230246251565e-14
+        }
+      ],
+      "model": "base",
+      "neural_calls": 1651,
+      "retrospective_only": true,
+      "same_data_sha256": "6a82f8aad905edf3b32da366c46b29dfe3e63dee34c6933590fe1bf94cb30c55",
+      "symbol": "000852.SH"
+    }
+  ],
+  "audit": {
+    "passed": true,
+    "models": 2,
+    "symbols": 7,
+    "accounts": 84,
+    "checks": [
+      {
+        "model": "trained",
+        "symbol": "000300.SH",
+        "strategy": "KRONOS",
+        "cost_bps": 0,
+        "max_normalized_error": 1.4901161193847657e-13
+      },
+      {
+        "model": "trained",
+        "symbol": "000300.SH",
+        "strategy": "MA20",
+        "cost_bps": 0,
+        "max_normalized_error": 5.937181413173676e-14
+      },
+      {
+        "model": "trained",
+        "symbol": "000300.SH",
+        "strategy": "BUY_HOLD",
+        "cost_bps": 0,
+        "max_normalized_error": 1.4551915228366852e-14
+      },
+      {
+        "model": "trained",
+        "symbol": "000300.SH",
+        "strategy": "KRONOS",
+        "cost_bps": 20,
+        "max_normalized_error": 8.847564458847046e-14
+      },
+      {
+        "model": "trained",
+        "symbol": "000300.SH",
+        "strategy": "MA20",
+        "cost_bps": 20,
+        "max_normalized_error": 2.2118911147117616e-14
+      },
+      {
+        "model": "trained",
+        "symbol": "000300.SH",
+        "strategy": "BUY_HOLD",
+        "cost_bps": 20,
+        "max_normalized_error": 1.6880221664905548e-14
+      },
+      {
+        "model": "trained",
+        "symbol": "000016.SH",
+        "strategy": "KRONOS",
+        "cost_bps": 0,
+        "max_normalized_error": 7.450580596923829e-14
+      },
+      {
+        "model": "trained",
+        "symbol": "000016.SH",
+        "strategy": "MA20",
+        "cost_bps": 0,
+        "max_normalized_error": 1.3969838619232178e-14
+      },
+      {
+        "model": "trained",
+        "symbol": "000016.SH",
+        "strategy": "BUY_HOLD",
+        "cost_bps": 0,
+        "max_normalized_error": 1.3387762010097504e-14
+      },
+      {
+        "model": "trained",
+        "symbol": "000016.SH",
+        "strategy": "KRONOS",
+        "cost_bps": 20,
+        "max_normalized_error": 1.1641532182693482e-14
+      },
+      {
+        "model": "trained",
+        "symbol": "000016.SH",
+        "strategy": "MA20",
+        "cost_bps": 20,
+        "max_normalized_error": 1.4551915228366852e-14
+      },
+      {
+        "model": "trained",
+        "symbol": "000016.SH",
+        "strategy": "BUY_HOLD",
+        "cost_bps": 20,
+        "max_normalized_error": 2.3283064365386964e-14
+      },
+      {
+        "model": "trained",
+        "symbol": "000905.SH",
+        "strategy": "KRONOS",
+        "cost_bps": 0,
+        "max_normalized_error": 7.078051567077637e-13
+      },
+      {
+        "model": "trained",
+        "symbol": "000905.SH",
+        "strategy": "MA20",
+        "cost_bps": 0,
+        "max_normalized_error": 1.5133991837501525e-14
+      },
+      {
+        "model": "trained",
+        "symbol": "000905.SH",
+        "strategy": "BUY_HOLD",
+        "cost_bps": 0,
+        "max_normalized_error": 8.440110832452774e-15
+      },
+      {
+        "model": "trained",
+        "symbol": "000905.SH",
+        "strategy": "KRONOS",
+        "cost_bps": 20,
+        "max_normalized_error": 9.313225746154786e-14
+      },
+      {
+        "model": "trained",
+        "symbol": "000905.SH",
+        "strategy": "MA20",
+        "cost_bps": 20,
+        "max_normalized_error": 1.4260876923799514e-14
+      },
+      {
+        "model": "trained",
+        "symbol": "000905.SH",
+        "strategy": "BUY_HOLD",
+        "cost_bps": 20,
+        "max_normalized_error": 8.73114913702011e-15
+      },
+      {
+        "model": "trained",
+        "symbol": "399006.SZ",
+        "strategy": "KRONOS",
+        "cost_bps": 0,
+        "max_normalized_error": 2.421438694000244e-13
+      },
+      {
+        "model": "trained",
+        "symbol": "399006.SZ",
+        "strategy": "MA20",
+        "cost_bps": 0,
+        "max_normalized_error": 1.8044374883174896e-14
+      },
+      {
+        "model": "trained",
+        "symbol": "399006.SZ",
+        "strategy": "BUY_HOLD",
+        "cost_bps": 0,
+        "max_normalized_error": 1.9208528101444244e-14
+      },
+      {
+        "model": "trained",
+        "symbol": "399006.SZ",
+        "strategy": "KRONOS",
+        "cost_bps": 20,
+        "max_normalized_error": 4.1909515857696536e-14
+      },
+      {
+        "model": "trained",
+        "symbol": "399006.SZ",
+        "strategy": "MA20",
+        "cost_bps": 20,
+        "max_normalized_error": 5.820766091346741e-15
+      },
+      {
+        "model": "trained",
+        "symbol": "399006.SZ",
+        "strategy": "BUY_HOLD",
+        "cost_bps": 20,
+        "max_normalized_error": 8.149072527885436e-15
+      },
+      {
+        "model": "trained",
+        "symbol": "399001.SZ",
+        "strategy": "KRONOS",
+        "cost_bps": 0,
+        "max_normalized_error": 6.258487701416016e-12
+      },
+      {
+        "model": "trained",
+        "symbol": "399001.SZ",
+        "strategy": "MA20",
+        "cost_bps": 0,
+        "max_normalized_error": 2.2351741790771485e-13
+      },
+      {
+        "model": "trained",
+        "symbol": "399001.SZ",
+        "strategy": "BUY_HOLD",
+        "cost_bps": 0,
+        "max_normalized_error": 8.614733815193176e-14
+      },
+      {
+        "model": "trained",
+        "symbol": "399001.SZ",
+        "strategy": "KRONOS",
+        "cost_bps": 20,
+        "max_normalized_error": 2.3748725652694704e-13
+      },
+      {
+        "model": "trained",
+        "symbol": "399001.SZ",
+        "strategy": "MA20",
+        "cost_bps": 20,
+        "max_normalized_error": 1.4901161193847657e-13
+      },
+      {
+        "model": "trained",
+        "symbol": "399001.SZ",
+        "strategy": "BUY_HOLD",
+        "cost_bps": 20,
+        "max_normalized_error": 1.280568540096283e-13
+      },
+      {
+        "model": "trained",
+        "symbol": "000688.SH",
+        "strategy": "KRONOS",
+        "cost_bps": 0,
+        "max_normalized_error": 1.1641532182693482e-15
+      },
+      {
+        "model": "trained",
+        "symbol": "000688.SH",
+        "strategy": "MA20",
+        "cost_bps": 0,
+        "max_normalized_error": 4.3655745685100557e-16
+      },
+      {
+        "model": "trained",
+        "symbol": "000688.SH",
+        "strategy": "BUY_HOLD",
+        "cost_bps": 0,
+        "max_normalized_error": 1.1641532182693482e-15
+      },
+      {
+        "model": "trained",
+        "symbol": "000688.SH",
+        "strategy": "KRONOS",
+        "cost_bps": 20,
+        "max_normalized_error": 1.1641532182693482e-15
+      },
+      {
+        "model": "trained",
+        "symbol": "000688.SH",
+        "strategy": "MA20",
+        "cost_bps": 20,
+        "max_normalized_error": 5.820766091346741e-16
+      },
+      {
+        "model": "trained",
+        "symbol": "000688.SH",
+        "strategy": "BUY_HOLD",
+        "cost_bps": 20,
+        "max_normalized_error": 1.0186340659856795e-15
+      },
+      {
+        "model": "trained",
+        "symbol": "000852.SH",
+        "strategy": "KRONOS",
+        "cost_bps": 0,
+        "max_normalized_error": 1.955777406692505e-13
+      },
+      {
+        "model": "trained",
+        "symbol": "000852.SH",
+        "strategy": "MA20",
+        "cost_bps": 0,
+        "max_normalized_error": 5.238689482212067e-15
+      },
+      {
+        "model": "trained",
+        "symbol": "000852.SH",
+        "strategy": "BUY_HOLD",
+        "cost_bps": 0,
+        "max_normalized_error": 4.656612873077393e-15
+      },
+      {
+        "model": "trained",
+        "symbol": "000852.SH",
+        "strategy": "KRONOS",
+        "cost_bps": 20,
+        "max_normalized_error": 1.0244548320770264e-13
+      },
+      {
+        "model": "trained",
+        "symbol": "000852.SH",
+        "strategy": "MA20",
+        "cost_bps": 20,
+        "max_normalized_error": 4.656612873077393e-15
+      },
+      {
+        "model": "trained",
+        "symbol": "000852.SH",
+        "strategy": "BUY_HOLD",
+        "cost_bps": 20,
+        "max_normalized_error": 1.1059455573558808e-14
+      },
+      {
+        "model": "base",
+        "symbol": "000300.SH",
+        "strategy": "KRONOS",
+        "cost_bps": 0,
+        "max_normalized_error": 3.4924596548080445e-15
+      },
+      {
+        "model": "base",
+        "symbol": "000300.SH",
+        "strategy": "MA20",
+        "cost_bps": 0,
+        "max_normalized_error": 5.937181413173676e-14
+      },
+      {
+        "model": "base",
+        "symbol": "000300.SH",
+        "strategy": "BUY_HOLD",
+        "cost_bps": 0,
+        "max_normalized_error": 1.4551915228366852e-14
+      },
+      {
+        "model": "base",
+        "symbol": "000300.SH",
+        "strategy": "KRONOS",
+        "cost_bps": 20,
+        "max_normalized_error": 1.7462298274040223e-15
+      },
+      {
+        "model": "base",
+        "symbol": "000300.SH",
+        "strategy": "MA20",
+        "cost_bps": 20,
+        "max_normalized_error": 2.2118911147117616e-14
+      },
+      {
+        "model": "base",
+        "symbol": "000300.SH",
+        "strategy": "BUY_HOLD",
+        "cost_bps": 20,
+        "max_normalized_error": 1.6880221664905548e-14
+      },
+      {
+        "model": "base",
+        "symbol": "000016.SH",
+        "strategy": "KRONOS",
+        "cost_bps": 0,
+        "max_normalized_error": 1.1641532182693482e-15
+      },
+      {
+        "model": "base",
+        "symbol": "000016.SH",
+        "strategy": "MA20",
+        "cost_bps": 0,
+        "max_normalized_error": 1.3969838619232178e-14
+      },
+      {
+        "model": "base",
+        "symbol": "000016.SH",
+        "strategy": "BUY_HOLD",
+        "cost_bps": 0,
+        "max_normalized_error": 1.3387762010097504e-14
+      },
+      {
+        "model": "base",
+        "symbol": "000016.SH",
+        "strategy": "KRONOS",
+        "cost_bps": 20,
+        "max_normalized_error": 1.4551915228366853e-15
+      },
+      {
+        "model": "base",
+        "symbol": "000016.SH",
+        "strategy": "MA20",
+        "cost_bps": 20,
+        "max_normalized_error": 1.4551915228366852e-14
+      },
+      {
+        "model": "base",
+        "symbol": "000016.SH",
+        "strategy": "BUY_HOLD",
+        "cost_bps": 20,
+        "max_normalized_error": 2.3283064365386964e-14
+      },
+      {
+        "model": "base",
+        "symbol": "000905.SH",
+        "strategy": "KRONOS",
+        "cost_bps": 0,
+        "max_normalized_error": 8.440110832452774e-15
+      },
+      {
+        "model": "base",
+        "symbol": "000905.SH",
+        "strategy": "MA20",
+        "cost_bps": 0,
+        "max_normalized_error": 1.5133991837501525e-14
+      },
+      {
+        "model": "base",
+        "symbol": "000905.SH",
+        "strategy": "BUY_HOLD",
+        "cost_bps": 0,
+        "max_normalized_error": 8.440110832452774e-15
+      },
+      {
+        "model": "base",
+        "symbol": "000905.SH",
+        "strategy": "KRONOS",
+        "cost_bps": 20,
+        "max_normalized_error": 2.4010660126805305e-15
+      },
+      {
+        "model": "base",
+        "symbol": "000905.SH",
+        "strategy": "MA20",
+        "cost_bps": 20,
+        "max_normalized_error": 1.4260876923799514e-14
+      },
+      {
+        "model": "base",
+        "symbol": "000905.SH",
+        "strategy": "BUY_HOLD",
+        "cost_bps": 20,
+        "max_normalized_error": 8.73114913702011e-15
+      },
+      {
+        "model": "base",
+        "symbol": "399006.SZ",
+        "strategy": "KRONOS",
+        "cost_bps": 0,
+        "max_normalized_error": 2.9103830456733705e-15
+      },
+      {
+        "model": "base",
+        "symbol": "399006.SZ",
+        "strategy": "MA20",
+        "cost_bps": 0,
+        "max_normalized_error": 1.8044374883174896e-14
+      },
+      {
+        "model": "base",
+        "symbol": "399006.SZ",
+        "strategy": "BUY_HOLD",
+        "cost_bps": 0,
+        "max_normalized_error": 1.9208528101444244e-14
+      },
+      {
+        "model": "base",
+        "symbol": "399006.SZ",
+        "strategy": "KRONOS",
+        "cost_bps": 20,
+        "max_normalized_error": 2.473825588822365e-15
+      },
+      {
+        "model": "base",
+        "symbol": "399006.SZ",
+        "strategy": "MA20",
+        "cost_bps": 20,
+        "max_normalized_error": 5.820766091346741e-15
+      },
+      {
+        "model": "base",
+        "symbol": "399006.SZ",
+        "strategy": "BUY_HOLD",
+        "cost_bps": 20,
+        "max_normalized_error": 8.149072527885436e-15
+      },
+      {
+        "model": "base",
+        "symbol": "399001.SZ",
+        "strategy": "KRONOS",
+        "cost_bps": 0,
+        "max_normalized_error": 3.055902197957039e-15
+      },
+      {
+        "model": "base",
+        "symbol": "399001.SZ",
+        "strategy": "MA20",
+        "cost_bps": 0,
+        "max_normalized_error": 2.2351741790771485e-13
+      },
+      {
+        "model": "base",
+        "symbol": "399001.SZ",
+        "strategy": "BUY_HOLD",
+        "cost_bps": 0,
+        "max_normalized_error": 8.614733815193176e-14
+      },
+      {
+        "model": "base",
+        "symbol": "399001.SZ",
+        "strategy": "KRONOS",
+        "cost_bps": 20,
+        "max_normalized_error": 1.8189894035458565e-15
+      },
+      {
+        "model": "base",
+        "symbol": "399001.SZ",
+        "strategy": "MA20",
+        "cost_bps": 20,
+        "max_normalized_error": 1.4901161193847657e-13
+      },
+      {
+        "model": "base",
+        "symbol": "399001.SZ",
+        "strategy": "BUY_HOLD",
+        "cost_bps": 20,
+        "max_normalized_error": 1.280568540096283e-13
+      },
+      {
+        "model": "base",
+        "symbol": "000688.SH",
+        "strategy": "KRONOS",
+        "cost_bps": 0,
+        "max_normalized_error": 5.820766091346741e-16
+      },
+      {
+        "model": "base",
+        "symbol": "000688.SH",
+        "strategy": "MA20",
+        "cost_bps": 0,
+        "max_normalized_error": 4.3655745685100557e-16
+      },
+      {
+        "model": "base",
+        "symbol": "000688.SH",
+        "strategy": "BUY_HOLD",
+        "cost_bps": 0,
+        "max_normalized_error": 1.1641532182693482e-15
+      },
+      {
+        "model": "base",
+        "symbol": "000688.SH",
+        "strategy": "KRONOS",
+        "cost_bps": 20,
+        "max_normalized_error": 7.275957614183426e-16
+      },
+      {
+        "model": "base",
+        "symbol": "000688.SH",
+        "strategy": "MA20",
+        "cost_bps": 20,
+        "max_normalized_error": 5.820766091346741e-16
+      },
+      {
+        "model": "base",
+        "symbol": "000688.SH",
+        "strategy": "BUY_HOLD",
+        "cost_bps": 20,
+        "max_normalized_error": 1.0186340659856795e-15
+      },
+      {
+        "model": "base",
+        "symbol": "000852.SH",
+        "strategy": "KRONOS",
+        "cost_bps": 0,
+        "max_normalized_error": 4.365574568510055e-15
+      },
+      {
+        "model": "base",
+        "symbol": "000852.SH",
+        "strategy": "MA20",
+        "cost_bps": 0,
+        "max_normalized_error": 5.238689482212067e-15
+      },
+      {
+        "model": "base",
+        "symbol": "000852.SH",
+        "strategy": "BUY_HOLD",
+        "cost_bps": 0,
+        "max_normalized_error": 4.656612873077393e-15
+      },
+      {
+        "model": "base",
+        "symbol": "000852.SH",
+        "strategy": "KRONOS",
+        "cost_bps": 20,
+        "max_normalized_error": 2.473825588822365e-15
+      },
+      {
+        "model": "base",
+        "symbol": "000852.SH",
+        "strategy": "MA20",
+        "cost_bps": 20,
+        "max_normalized_error": 4.656612873077393e-15
+      },
+      {
+        "model": "base",
+        "symbol": "000852.SH",
+        "strategy": "BUY_HOLD",
+        "cost_bps": 20,
+        "max_normalized_error": 1.1059455573558808e-14
+      }
+    ],
+    "auditor_sha256": "4568971de78019e7744689c843bfbb0b19f36486f1f662aa8ba9519cc49d72c0",
+    "no_orders": true,
+    "retrospective_only": true,
+    "weights_were_not_available_at_simulated_dates": true,
+    "etf_qualified": false
+  }
+}
