@@ -22,13 +22,14 @@ def main():
     models=BASE/request.get('models','stock-model-v1')
     for name,identity in done['files'].items():
         assert hashlib.sha256((run/name).read_bytes()).hexdigest()==identity
-    data=json.loads((BASE/'native-prepared-v1/dataset.json').read_text(encoding='utf-8'))
+    prepared=BASE/request.get('prepared','native-prepared-v1')
+    data=json.loads((prepared/'dataset.json').read_text(encoding='utf-8'))
     calendar={d:i for i,d in enumerate(data['calendar'])}
     selection=json.loads((run/'selection_audit.json').read_text(encoding='utf-8'))
     price_cache={}
     def bar(symbol,day):
         if symbol not in price_cache:
-            price_cache[symbol]=np.load(BASE/'native-prepared-v1/market'/(symbol+'.npz'))['values']
+            price_cache[symbol]=np.load(prepared/'market'/(symbol+'.npz'))['values']
         return price_cache[symbol][calendar[day]]
     for decision in selection:
         execution,signal=decision['execution_date'],decision['signal_date']
@@ -52,10 +53,20 @@ def main():
     by_event={d:g for d,g in corporate.groupby(corporate.strategy_time.str[:10],sort=False)} if not corporate.empty else {}
     by_trade={d:g for d,g in trades.groupby('day',sort=False)}
     by_position={d:g for d,g in positions.groupby('day',sort=False)}
+    raw=json.loads((prepared/'corporate-actions.json').read_text(encoding='utf-8'))
+    actions={r['symbol'].replace('.SH','.XSHG').replace('.SZ','.XSHE'):r['events'] for r in raw['rows']}
+    marks={};suspended_valuations=[];max_raw_difference=0.
+    effective_policy='corporate_policy' in request
     cash=100000.;amounts=defaultdict(int);max_cash=0.;max_nav=0.;max_quote=0.;max_open=0.;budget_checks=0
     held_pairs=set()
     for record in daily.itertuples():
         day=record.day
+        for symbol in list(marks):
+            for event in actions.get(symbol,[]):
+                if event['date']==day:
+                    # Native split bookkeeping preserves position market value;
+                    # a suspended row is a carried stale quote, not a new close.
+                    marks[symbol]=(marks[symbol]-(event['interest'] if effective_policy and bool(bar(symbol,day)[6]) else 0.))/(1+event['stock_bonus']+event['stock_gift'])
         for event in by_event.get(day,pd.DataFrame()).itertuples():
             if pd.notna(getattr(event,'new_amount',np.nan)):amounts[event.code]=int(event.new_amount)
             if pd.notna(getattr(event,'cash_in',np.nan)):cash+=float(event.cash_in)
@@ -84,14 +95,23 @@ def main():
         expected={s:q for s,q in amounts.items() if q}
         assert actual==expected,(day,'share reconciliation')
         for r in snapshot.itertuples():
-            max_quote=max(max_quote,abs(float(r.price)-float(bar(r.code,day)[3])))
+            frozen=bar(r.code,day);quoted=float(frozen[3]);paused=bool(frozen[6])
+            expected_mark=marks[r.code] if paused else quoted
+            difference=abs(float(r.price)-expected_mark);max_quote=max(max_quote,difference)
+            max_raw_difference=max(max_raw_difference,abs(float(r.price)-quoted))
+            if paused and abs(expected_mark-quoted)>=.00001:
+                suspended_valuations.append({'date':day,'symbol':r.code,'native_mark':expected_mark,'stale_carried_raw':quoted})
+            if difference>=.00001:
+                failure={'date':day,'symbol':r.code,'position_price':float(r.price),'independent_expected_mark':expected_mark,'frozen_raw_close':quoted,'raw_bar':frozen.tolist()}
+                (run/'AUDIT_FAILURE.json').write_text(json.dumps(failure,indent=2)+'\n',encoding='utf-8')
+                raise AssertionError(failure)
+            marks[r.code]=expected_mark
             held_pairs.add((day,r.code))
         nav=cash+math.fsum(float(r.amount)*float(r.price) for r in snapshot.itertuples())
         max_cash=max(max_cash,abs(cash-record.cash));max_nav=max(max_nav,abs(nav-record.total_value))
         assert abs(cash-record.cash)<.02 and abs(nav-record.total_value)<.02,(day,'cash/NAV reconciliation')
     assert max_quote<.00001
     rights=[]
-    raw=json.loads((BASE/'native-prepared-v1/corporate-actions.json').read_text(encoding='utf-8'))
     before={(r['execution_date'],s) for r in selection for s in r['holdings_before']}
     for asset in raw['rows']:
         s=asset['symbol'].replace('.SH','.XSHG').replace('.SZ','.XSHE')
@@ -100,7 +120,7 @@ def main():
                 rights.append({'date':event['date'],'symbol':s,'allot_num':event['allot_num']})
     result={'arithmetic_and_causality_passed':True,'days':len(daily),'decisions':len(selection),
         'fills':len(trades),'buy_budget_checks':budget_checks,'max_cash_error_cny':max_cash,'max_NAV_error_cny':max_nav,
-        'max_frozen_close_error':max_quote,'max_opening_fill_error':max_open,
+        'max_independent_mark_error':max_quote,'max_raw_or_stale_close_difference':max_raw_difference,'suspended_split_adjusted_marks':suspended_valuations,'max_opening_fill_error':max_open,
         'held_rights_issues_not_modeled_by_native_event_adapter':rights,
         'strict_reproduction_accepted':False,'live_trades':False,
         'qualification':'native next-open daily approximation; industry, historical-vintage and author-convention gaps remain'}

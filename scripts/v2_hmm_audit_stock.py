@@ -15,8 +15,8 @@ BASE=ROOT/'var/quantradar2/research/hmm-papers'
 
 
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('--output',default='stock-model-v1');args=parser.parse_args()
-    out=BASE/args.output;panel=BASE/'stock-panel-v1'
+    parser=argparse.ArgumentParser();parser.add_argument('--output',default='stock-model-v1');parser.add_argument('--panel',default='stock-panel-v1');args=parser.parse_args()
+    out=BASE/args.output;panel=BASE/args.panel
     dates=json.loads((panel/'dates.json').read_text(encoding='utf-8'))
     symbols=np.asarray(json.loads((panel/'symbols.json').read_text(encoding='utf-8')))
     x=np.load(panel/'features.npy',mmap_mode='r');prices=np.load(panel/'economic_close.npy',mmap_mode='r')

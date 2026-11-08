@@ -134,7 +134,7 @@ def select_decile(scores: pd.Series, held=(), *, retention=True) -> tuple[pd.Ser
     return weights,audit
 
 
-def industry_weights(scores, industries, industry_caps, *, held=()):
+def industry_weights(scores, industries, industry_caps, *, held=(), allow_unallocated_cash=False):
     """Paper1 p21: positive industry gets max(1,round(weight*N)) names.
 
     The rounded total need not equal N; each stock receives industry_weight/si.
@@ -156,8 +156,10 @@ def industry_weights(scores, industries, industry_caps, *, held=()):
     for industry,weight in allocation.items():
         available = ranked.index[industries.reindex(ranked.index).eq(industry)]
         if not len(available):
+            if allow_unallocated_cash:continue
             raise ValueError('Positive-weight industry has no eligible names')
         count = min(len(available),max(1,int(Decimal(str(weight*n)).quantize(Decimal('1'),rounding=ROUND_HALF_UP))))
         for symbol in available[:count]:result[symbol]=float(weight)/count
-    if abs(sum(result.values())-1)>1e-12:raise ValueError('Unallocated industry weight')
+    if sum(result.values())>1+1e-12 or not allow_unallocated_cash and abs(sum(result.values())-1)>1e-12:
+        raise ValueError('Unallocated industry weight')
     return pd.Series(result,name='weight')

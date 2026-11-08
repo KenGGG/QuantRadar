@@ -15,9 +15,9 @@ BASE=ROOT/'var/quantradar2/research/hmm-papers'
 
 
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('--models',default='stock-model-v1');parser.add_argument('--output',default='stock-accounts-v1');args=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument('--models',default='stock-model-v1');parser.add_argument('--output',default='stock-accounts-v1');parser.add_argument('--panel',default='stock-panel-v1');args=parser.parse_args()
     if any(Path(v).name!=v for v in [args.models,args.output]):raise ValueError('Use study subdirectory names')
-    models=BASE/args.models;panel=BASE/'stock-panel-v1';out=BASE/args.output
+    models=BASE/args.models;panel=BASE/args.panel;out=BASE/args.output
     if not (models/'result.json').exists():raise ValueError('Full factor-stage result required')
     if (out/'result.json').exists():raise SystemExit('Existing account result retained')
     result=json.loads((models/'result.json').read_text(encoding='utf-8'))

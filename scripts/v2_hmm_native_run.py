@@ -17,14 +17,14 @@ def dump(path,value):path.write_text(json.dumps(value,ensure_ascii=False,indent=
 
 
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('--smoke',action='store_true');parser.add_argument('--replay',action='store_true');parser.add_argument('--models',default='stock-model-v1');parser.add_argument('--output');args=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument('--smoke',action='store_true');parser.add_argument('--replay',action='store_true');parser.add_argument('--models',default='stock-model-v1');parser.add_argument('--panel',default='stock-panel-v1');parser.add_argument('--prepared',default='native-prepared-v1');parser.add_argument('--output');args=parser.parse_args()
     from quantradar2.hmm_native import HMMNativeProvider
     from quantradar2.compat_engine import JoinQuantBacktestEngine
     from quantradar2.runner import plain
     from bullet_trade.data.api import set_data_provider
     from bullet_trade.core.analysis import generate_report
     if Path(args.models).name!=args.models or args.output and Path(args.output).name!=args.output:raise ValueError('Use study subdirectory names')
-    models=BASE/args.models;prepared=BASE/'native-prepared-v1'
+    models=BASE/args.models;prepared=BASE/args.prepared
     out=BASE/(args.output or ('native-smoke-v1' if args.smoke else 'native-run-v1'))
     if args.replay:out=out.with_name(out.name+'-replay')
     if out.exists():raise ValueError('Native output exists; preserve it and select a new version')
@@ -33,7 +33,7 @@ def main():
     if not args.smoke and not (models/'result.json').exists():raise ValueError('Full-date factor stage required')
     if not args.smoke and not json.loads((models/'result.json').read_text(encoding='utf-8'))['full_requested_dates']:
         raise ValueError('Partial factors cannot support a full native account')
-    dates=json.loads((BASE/'stock-panel-v1/dates.json').read_text(encoding='utf-8'))
+    dates=json.loads((BASE/args.panel/'dates.json').read_text(encoding='utf-8'))
     schedule={};signal_dates={};source_hashes={}
     for file in sorted((models/'factors').glob('*.csv')):
         signal=file.stem;t=dates.index(signal)
@@ -51,7 +51,7 @@ def main():
         ROOT/'backend/quantradar2/hmm_reproduction.py']
     identities={str(p):digest(p) for p in code_paths}
     request={'start':'2007-02-01','end':end,'initial_cash':100000.,'execution':'next-session daily-open approximation',
-        'factor_files':source_hashes,'models':args.models,'code':identities,'snapshot_sha256':digest(prepared/'manifest.json'),
+        'factor_files':source_hashes,'models':args.models,'prepared':args.prepared,'panel':args.panel,'code':identities,'snapshot_sha256':digest(prepared/'manifest.json'),
         'strict_reproduction_accepted':False,'retention':'actual native positions; frozen past-only factors'}
     dump(out/'request.json',request)
     source=(ROOT/'examples/v2/hmm_stock_selection.py').read_text(encoding='utf-8')

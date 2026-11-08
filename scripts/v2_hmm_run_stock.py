@@ -28,10 +28,11 @@ def dump(path,value):path.write_text(json.dumps(value,ensure_ascii=False,indent=
 
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('--limit',type=int)
-    parser.add_argument('--output',default='stock-model-v1');parser.add_argument('--workers',type=int,default=1);args=parser.parse_args()
+    parser.add_argument('--output',default='stock-model-v1');parser.add_argument('--panel',default='stock-panel-v1');parser.add_argument('--iterations',type=int,default=100);parser.add_argument('--workers',type=int,default=1);args=parser.parse_args()
+    if Path(args.panel).name!=args.panel or not 1<=args.iterations<=2000:raise ValueError('Invalid panel/iteration bound')
     if not 1<=args.workers<=16:raise ValueError('Worker count out of bounds')
     if Path(args.output).name!=args.output:raise ValueError('Output must be a study subdirectory name')
-    panel=BASE/'stock-panel-v1';out=BASE/args.output;out.mkdir(parents=True,exist_ok=True)
+    panel=BASE/args.panel;out=BASE/args.output;out.mkdir(parents=True,exist_ok=True)
     if (out/'result.json').exists():raise SystemExit('Completed immutable result retained')
     for folder in ['factors','models','training','scores']:(out/folder).mkdir(exist_ok=True)
     panel_manifest=json.loads((panel/'manifest.json').read_text(encoding='utf-8'))
@@ -47,7 +48,7 @@ def main():
         'code_sha256':digest(Path(__file__)),'model_code_sha256':digest(ROOT/'backend/quantradar2/hmm_reproduction.py'),
         'batched_estep_sha256':digest(ROOT/'backend/quantradar2/hmm_batched.py'),
         'worker_sha256':digest(ROOT/'scripts/v2_hmm_stock_worker.py'),
-        'seed':20261108,'components':3,'mixtures':2,'covariance':'diag','iterations':100,'tolerance':.001,
+        'seed':20261108,'components':3,'mixtures':2,'covariance':'diag','iterations':args.iterations,'tolerance':.001,
         'horizon':5,'periods':10,'length':10,'dates':[dates[t] for t in decisions],
         'status':'DIAGNOSTIC_DATA_GAPS_NOT_STRICT_REPRODUCTION',
         'library':__import__('hmmlearn').__version__,

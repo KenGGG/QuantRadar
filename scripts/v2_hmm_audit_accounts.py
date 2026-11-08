@@ -13,8 +13,8 @@ BASE=ROOT/'var/quantradar2/research/hmm-papers'
 
 
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('--output',default='stock-accounts-v1');args=parser.parse_args()
-    source=BASE/args.output;panel=BASE/'stock-panel-v1'
+    parser=argparse.ArgumentParser();parser.add_argument('--output',default='stock-accounts-v1');parser.add_argument('--panel',default='stock-panel-v1');args=parser.parse_args()
+    source=BASE/args.output;panel=BASE/args.panel
     results=json.loads((source/'result.json').read_text(encoding='utf-8'))
     dates=json.loads((panel/'dates.json').read_text(encoding='utf-8'))
     symbols=json.loads((panel/'symbols.json').read_text(encoding='utf-8'))

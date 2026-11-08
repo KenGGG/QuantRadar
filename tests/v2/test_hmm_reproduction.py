@@ -85,3 +85,5 @@ def test_industry_rounding_keeps_industry_weight_not_equal_stock_weights():
     assert w.drop('S099').sum()==pytest.approx(.99)
     with pytest.raises(ValueError,match='Missing historical industry'):
         industry_weights(scores,industries.drop('S099'),pd.Series({'A':99.,'B':1.}))
+    retained=industry_weights(scores,industries,pd.Series({'A':90.,'B':1.,'C':9.}),allow_unallocated_cash=True)
+    assert retained.sum()==pytest.approx(.91)

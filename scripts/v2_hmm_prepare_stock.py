@@ -7,6 +7,7 @@ from pathlib import Path
 import hashlib
 import json
 import sys
+import argparse
 from datetime import datetime,timezone,timedelta
 
 import numpy as np
@@ -28,11 +29,24 @@ def digest(path):return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def main():
+    global OUT
+    parser=argparse.ArgumentParser();parser.add_argument('--output',default='stock-panel-v1');parser.add_argument('--aliases',action='store_true');args=parser.parse_args()
+    if Path(args.output).name!=args.output:raise ValueError('Use a study subdirectory name')
+    OUT=BASE/args.output
     if (OUT/'manifest.json').exists():raise SystemExit('Existing immutable stock panel retained')
     OUT.mkdir(parents=True,exist_ok=True)
     inventory=json.loads((BASE/'intake/manifest.json').read_text(encoding='utf-8'))
     actions=json.loads((BASE/'intake/corporate-actions.json').read_text(encoding='utf-8'))
     event_map={r['symbol']:r['events'] for r in actions['rows']}
+    aliases={}
+    if args.aliases:
+        aliasdir=BASE/'alias-intake-v1'
+        alias_manifest=json.loads((aliasdir/'manifest.json').read_text(encoding='utf-8'))
+        for name,item in alias_manifest['files'].items():
+            if digest(aliasdir/name)!=item['sha256']:raise ValueError('Altered alias source')
+        aliases={r['historical']:r for r in alias_manifest['aliases']}
+        extra=json.loads((aliasdir/'historical-actions.json').read_text(encoding='utf-8'))
+        for r in extra['rows']:event_map[r['symbol']]=r['events']
     st=StHistory.from_file(BASE/'intake/raw/st-transitions.csv')
     calendar=json.loads((BASE/'qmt-probe/calendar-SH.json').read_text(encoding='utf-8'))['result']
     days=[d[:4]+'-'+d[4:6]+'-'+d[6:] for d in calendar if '20060101'<=d<='20180815']
@@ -56,6 +70,7 @@ def main():
             if ((intervals.start<=first)&(intervals.end_exclusive>first)).any():
                 member[dayarr<first,j]=True
             path=BASE/'intake/raw/stocks'/(symbol+'.DAT')
+            if symbol in aliases:path=BASE/'alias-intake-v1'/aliases[symbol]['price_file']
             if path.exists():
                 data=reader.read(path)
                 frame=pd.DataFrame(data)
@@ -89,11 +104,12 @@ def main():
             ret=pd.Series(np.where(references>0,frame.close.to_numpy()/references-1,np.nan),index=frame.index)
             economic=(1+ret.fillna(0)).cumprod()
             cap_path=BASE/'intake/raw/capital'/(symbol+'.DAT')
+            if symbol in aliases:cap_path=BASE/'alias-intake-v1'/aliases[symbol]['capital_file']
             capital=[]
             if cap_path.exists():
                 # The fixed parser derives the financial table type from its
                 # original code_7004.DAT filename. Keep archived bytes unchanged.
-                reader_path=OUT/'capital-reader'/symbol/(symbol[:6]+'_7004.DAT')
+                reader_path=OUT/'capital-reader'/symbol/(cap_path.name if symbol in aliases else symbol[:6]+'_7004.DAT')
                 reader_path.parent.mkdir(parents=True,exist_ok=True)
                 reader_path.write_bytes(cap_path.read_bytes())
                 for record in reader.read(reader_path,'finance'):
@@ -111,7 +127,7 @@ def main():
             obs=stock_observations(frame,share,ret).reindex(days)
             raw[:,j]=obs.to_numpy()
             close[:,j]=economic.reindex(days).ffill().to_numpy()
-            tradeflags=pd.Series(True,index=frame.index).reindex(days).fillna(False).to_numpy(dtype=bool)
+            tradeflags=pd.Series(True,index=frame.index,dtype='boolean').reindex(days).fillna(False).to_numpy(dtype=bool)
             stflags=np.array([st.is_st(symbol,d) for d in days])
             eligible[:,j]=tradeflags&~stflags
             facts.append({'symbol':symbol,'traded_days':int(tradeflags.sum()),'ST_days':int(stflags.sum()),
@@ -134,7 +150,9 @@ def main():
             'return':'QMT local-event theoretical ex-reference ratio; full-precision, no tick rounding',
             'suspension':'trade-day records with positive volume; explicit paused excluded when provider supplies it',
             'pre_index_warmup':'earliest2007-01-15 members frozen for earlier training observations; original author convention unknown'},
-        'unresolved':['historical SW1 labels/weights','two old-code capital/actions','original author conventions and data vintage',
+        'aliases':aliases,
+        'alias_manifest_sha256':digest(BASE/'alias-intake-v1/manifest.json') if args.aliases else None,
+        'unresolved':['historical SW1 labels/weights',*([] if args.aliases else ['two old-code capital/actions']),'original author conventions and data vintage',
                       'independent historical suspension completeness'],
         'models_trained':False}
     dump(OUT/'manifest.json',manifest)
