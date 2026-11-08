@@ -31,6 +31,26 @@ def assess(source,request,plan=None):
             name=node.func.id if isinstance(node.func,ast.Name) else node.func.attr if isinstance(node.func,ast.Attribute) else ''
             calls.append(aliases.get(name,name))
     requirements=sorted(set(calls)&set(UNQUALIFIED))
+    if set(calls)&{'get_index_stocks','get_fundamentals'}:
+        from .dynamic_plan import plan as dynamic_plan
+        try: dynamic=dynamic_plan(source,request.get('benchmark'))
+        except ValueError as error:
+            report.update(status='blocked',reasons=[str(error)]);return report
+        if dynamic is not None:
+            remaining=set(requirements)-{'get_index_stocks','get_fundamentals'}
+            declared=set(request.get('research_requirements',[]))
+            supported={'daily_price','trade_calendar','security_metadata','corporate_actions',
+                       'historical_financial','historical_constituents','historical_st'}
+            if remaining or declared-supported:
+                report.update(status='blocked',reasons=['尚未接入的动态数据需求：'+', '.join(sorted(remaining|(declared-supported)))]);return report
+            if request.get('execution_model')!='daily_open_approximation' or request.get('frequency','day')!='day':
+                report.update(status='blocked',requirements=requirements,
+                    reasons=['历史动态选股请明确选择“日线开盘近似成交”；真实分钟准备尚未接入']);return report
+            from .dynamic_prepared import LIMITATIONS
+            report.update(status='limited',requirements=['historical_constituents','historical_financial','historical_st','daily_price'],
+                indexes=dynamic['indexes'],limitations=LIMITATIONS,final_check_required=True,
+                next_step='Prepare frozen QMT historical universe, publication-aligned financials and daily prices')
+            return report
     declared=request.get('research_requirements',[])
     known={'daily_price','trade_calendar','security_metadata','corporate_actions','historical_financial',
            'historical_constituents','historical_st','historical_industry','tick'}
@@ -73,6 +93,13 @@ def require(report):
 def prepared_check(dataset,request,plan):
     """Validate actual stored inputs, never mutate prices or fill missing bars."""
     from .prepared import decode_frame,dates
+    if dataset.get('kind')=='historical_equity':
+        reasons=[]
+        if dataset.get('execution_model')!='daily_open_approximation': reasons.append('Dynamic execution approximation missing')
+        if not dataset.get('metadata') or not dataset.get('calendar'): reasons.append('Dynamic snapshot incomplete')
+        return {'status':'blocked' if reasons else 'limited','stage':'prepared','reasons':reasons,
+                'limitations':dataset.get('limitations',[]),'source':'frozen QMT historical equity files',
+                'missing_files':dataset.get('missing',[]),'securities':len(dataset.get('symbols',[]))}
     report={'checked_at':datetime.now(CHINA).isoformat(),'status':'limited','stage':'prepared',
             'requirements':['daily_price','trade_calendar','security_metadata','corporate_actions'],
             'reasons':[],'limitations':['Fixed-pool observation; historical ST and exact price limits remain unqualified'],

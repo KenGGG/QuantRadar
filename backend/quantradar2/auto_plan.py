@@ -13,14 +13,11 @@ OPS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul,
        ast.FloorDiv: operator.floordiv}
 
 def automatic_requirements(source, extras=None, benchmark=None):
+    from .dynamic_plan import plan as dynamic_plan
+    dynamic = dynamic_plan(source, benchmark)
+    if dynamic is not None: return dynamic
     tree = ast.parse(source)
     extras = extras or {}
-    unsupported = {'get_all_securities', 'get_index_stocks', 'get_fundamentals'}
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Call):
-            name = node.func.id if isinstance(node.func, ast.Name) else node.func.attr if isinstance(node.func, ast.Attribute) else ''
-            if name in unsupported:
-                raise ValueError('当前策略使用 '+name+'；该动态选股/财务数据接口尚未支持本地缓存预准备，系统不会启动在线回测。')
     securities = set()
     def collect(value):
         if isinstance(value, str) and CODE.fullmatch(value):
@@ -111,6 +108,10 @@ def automatic_requirements(source, extras=None, benchmark=None):
     return {'securities':sorted(securities), 'warmup_bars':max(counts)}
 
 def resolve_requirements(source, explicit=None, extras=None, benchmark=None):
+    from .dynamic_plan import plan as dynamic_plan
+    dynamic = dynamic_plan(source, benchmark)
+    if dynamic is not None:
+        return dynamic, 'historical-index-and-financial-query'
     from .prepared import requirements
     tree = ast.parse(source)
     declared = any(

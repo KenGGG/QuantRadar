@@ -1,5 +1,5 @@
 //! Minimal file-only JSON bridge. No SDK, networking, downloads or services.
-use std::{env, fs, io::{self, Read}, path::Path};
+use std::{env, fs, io::{self, Read, BufRead, Write}, path::Path};
 use qmt_parser::{FinanceData, FinanceReader};
 use serde_json::{Value, json};
 
@@ -89,6 +89,21 @@ fn parse(request: &Value) -> Result<Value, Box<dyn std::error::Error>> {
 fn main() {
     if env::args().any(|a| a == "--version") {
         println!("{}", parse(&json!({"operation":"version"})).unwrap());return;
+    }
+    if env::args().any(|a| a == "--stream") {
+        // Same pinned parser, one request/response per line. Used for large
+        // offline universes without spawning one Windows process per file.
+        let stdin = io::stdin();
+        let stdout = io::stdout();
+        let mut out = stdout.lock();
+        for line in stdin.lock().lines() {
+            let result = line.map_err(|e| e.to_string())
+                .and_then(|s| serde_json::from_str::<Value>(&s).map_err(|e| e.to_string()))
+                .and_then(|request| parse(&request).map_err(|e| e.to_string()));
+            let value = match result { Ok(v) => v, Err(e) => json!({"error":e}) };
+            writeln!(out, "{value}").unwrap();out.flush().unwrap();
+        }
+        return;
     }
     let mut input = String::new();
     let result = io::stdin().read_to_string(&mut input).map_err(|e| e.to_string())

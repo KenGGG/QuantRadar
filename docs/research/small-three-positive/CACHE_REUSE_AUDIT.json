@@ -1,0 +1,10 @@
+{
+  "previous_dataset_key": "817fa49d41bc30b480c4af12d648c21d4550a6d7631d6946771bcc598d656f50",
+  "producing_module_sha256": "e9e4e016735cbe72a864327903eebe3df88686ab8577a211022fe8013106ba36",
+  "preparation_ast_unchanged": true,
+  "old_manifest_verified": true,
+  "qmt_source_identities_unchanged": true,
+  "runtime_only_fix": "ex-day price-limit reference and empty reporting metadata",
+  "new_dataset_key": "cb0f367100332cf2d34c651ccafe7672a9e310c9a5303f49cd2132b05312ec7a",
+  "preparation_fingerprint": "3765e2967c8ca40e0669b7d8f23ff7ca5765fd3e7dd4dc1e2cbd04e011a6e693"
+}

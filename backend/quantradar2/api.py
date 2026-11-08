@@ -58,6 +58,7 @@ class RunInput(BaseModel):
     start_date:date
     end_date:date
     frequency:str=Field(default="day",pattern=r"^(day|minute)$")
+    execution_model:str=Field(default='native',pattern=r'^(native|daily_open_approximation)$')
     initial_cash:float=Field(default=500000,gt=0,le=1e12,allow_inf_nan=False)
     benchmark:str|None=Field(default="000300.XSHG",max_length=50)
     extras:dict=Field(default_factory=dict)
@@ -148,6 +149,8 @@ def create_app(runtime=None,worker=True):
         mode,reason=data_mode(revision['source'],body.data_mode,body.frequency,body.data_requirements,body.benchmark,body.extras)
         from .auto_plan import resolve_requirements
         plan,origin=resolve_requirements(revision['source'],body.data_requirements,body.extras,body.benchmark)
+        if body.execution_model=='daily_open_approximation' and plan.get('kind')!='historical_equity':
+            raise ValueError('日线开盘近似目前用于历史指数动态选股；固定池策略请使用标准行情撮合')
         strategy=store.strategy(revision["strategy_id"])
         request=body.model_dump(mode="json",exclude={"revision_id"})
         request['data_mode']=mode
@@ -411,7 +414,14 @@ def create_app(runtime=None,worker=True):
         return overview(runtime)
 
     @app.get("/api/v2/data/capabilities")
-    def capabilities():return {"source":"big_qmt","trading":False,"periods":["day","minute"],"historical_limits":"native engine estimate","historical_constituents":"unqualified","financial_point_in_time":"unqualified","tick":"unqualified"}
+    def capabilities():return {"source":"big_qmt","trading":False,"periods":["day","minute"],
+        "historical_limits":"estimated; board/ST rules in daily approximation",
+        "historical_constituents":"frozen QMT historical-index transitions",
+        "stock_scope":"Shanghai/Shenzhen A shares only; Beijing Exchange excluded before universe ranking",
+        "financial_point_in_time":"report-publication aligned; QMT stored report vintage, no revision-vintage guarantee",
+        "dynamic_execution_models":["daily_open_approximation"],
+        "financial_query":{"methods":["query","filter","order_by","limit"],
+            "tables":["valuation","indicator","income","balance","cash_flow"]},"tick":"unqualified"}
     @app.get('/api/v2/data/check')
     def last_data_check():
         path=runtime.root/'data-health'/'latest.json'

@@ -61,7 +61,10 @@ def execute(run_dir:Path,runtime:Runtime):
             numerical.hexdigest()=='c0df5476e0907a7b22c0bd498d412992386c2588aeaee1ba645a3eac1b6febc7' and all(prior.get(k)==environment.get(k) for k in
             ['source_fingerprint','native_config_fingerprint','dependency_versions','engine_sha256'])):
             identity['adapter_fingerprint']=baseline
-        if (original/'prepared'/'dataset-manifest.json').exists():
+        if (original/'prepared'/'dynamic-manifest.json').exists():
+            from .dynamic_prepared import DynamicProvider
+            provider=DynamicProvider(original/'prepared',identity)
+        elif (original/'prepared'/'dataset-manifest.json').exists():
             from .prepared import PreparedProvider
             provider=PreparedProvider(original/'prepared',identity)
         else:
@@ -88,13 +91,20 @@ def execute(run_dir:Path,runtime:Runtime):
             if health.get('features')!=['data'] or health.get('backend_type')!='big_qmt':
                 raise RuntimeError('Backtest requires the dedicated data-only big QMT service')
             return remote
-        try:
-            stats=prepare(connect,request,plan,
-                run_dir/'prepared',runtime.root/'data-cache',
-                {k:environment[k] for k in ['adapter_fingerprint','source_fingerprint','native_config_fingerprint','dependency_versions']},identity)
-        finally:
-            for remote in live:remote._connection.close()
-        provider=PreparedProvider(run_dir/'prepared',identity)
+        if plan.get('kind')=='historical_equity':
+            from .dynamic_prepared import prepare as prepare_dynamic,DynamicProvider
+            stats=prepare_dynamic(request,plan,run_dir/'prepared',runtime.root/'data-cache',identity)
+            print('[DATA] Validating frozen dynamic provider',flush=True)
+            provider=DynamicProvider(run_dir/'prepared',identity)
+            print('[DATA] Frozen dynamic provider ready',flush=True)
+        else:
+            try:
+                stats=prepare(connect,request,plan,
+                    run_dir/'prepared',runtime.root/'data-cache',
+                    {k:environment[k] for k in ['adapter_fingerprint','source_fingerprint','native_config_fingerprint','dependency_versions']},identity)
+            finally:
+                for remote in live:remote._connection.close()
+            provider=PreparedProvider(run_dir/'prepared',identity)
         write_json(run_dir/'data_preparation.json',dict(stats,network_fallback=False))
     else:
         from dotenv import dotenv_values
@@ -116,6 +126,7 @@ def execute(run_dir:Path,runtime:Runtime):
             write_json(run_dir/'data_health.json',checked)
             require(checked)
         set_data_provider(provider)
+        print('[ENGINE] Loading native engine and reporting modules',flush=True)
         from .compat_engine import JoinQuantBacktestEngine as BacktestEngine
         from bullet_trade.core.settings import get_settings
         from bullet_trade.core.analysis import generate_report
@@ -125,10 +136,12 @@ def execute(run_dir:Path,runtime:Runtime):
         bootstrap = "exec(compile(open(" + repr(str(run_dir/"strategy.py")) + ", encoding='utf-8').read(), " + repr(str(run_dir/"strategy.py")) + ", 'exec'), globals())\n"
         bootstrap += "_user_initialize = globals().get('initialize')\ndef initialize(context):\n    from datetime import date as _date\n    set_option('fq_ref_date', _date.fromisoformat(" + repr(reference) + "))\n    if _user_initialize: _user_initialize(context)\n    from bullet_trade.core.settings import get_settings, set_benchmark\n    if get_settings().benchmark is None and " + repr(request.get("benchmark")) + ":\n        set_benchmark(" + repr(request.get("benchmark")) + ")\n"
         (run_dir/"bootstrap.py").write_text(bootstrap,encoding="utf-8")
-        result=BacktestEngine(strict_data=True,strategy_file=str(run_dir/"bootstrap.py"),start_date=request["start_date"],
+        engine=BacktestEngine(strict_data=True,strategy_file=str(run_dir/"bootstrap.py"),start_date=request["start_date"],
             end_date=request["end_date"],frequency=request.get("frequency","day"),
             initial_cash=request.get("initial_cash",500000),benchmark=request.get("benchmark"),
-            extras=request.get("extras",{}),log_file=str(run_dir/"backtest.log")).run()
+            extras=request.get("extras",{}),log_file=str(run_dir/"backtest.log"))
+        print('[ENGINE] Running original strategy',flush=True)
+        result=engine.run()
         if mode in {"record","replay","prepared"} and provider._connection.errors:
             raise RuntimeError("Frozen input validation failed: "+"; ".join(provider._connection.errors))
         log_text=(run_dir/"backtest.log").read_text(encoding="utf-8",errors="replace")
@@ -140,18 +153,33 @@ def execute(run_dir:Path,runtime:Runtime):
             "data_limitations":["Historical price limits unavailable: native BulletTrade estimates apply; historical ST/listing limits not qualified"],
             "settings":{key:plain(getattr(settings,key,None)) for key in
                 ["options","order_cost","order_cost_overrides","slippage","slippage_map","subportfolios"]}}
+        if getattr(provider,'dataset',{}).get('kind')=='historical_equity':
+            effective['data_limitations']=provider.dataset['limitations']
+            effective['execution_model']=provider.dataset['execution_model']
+            write_json(run_dir/'financial_queries.json',provider.query_audit)
+            write_json(run_dir/'selection_audit.json',list(getattr(engine,'dynamic_selection_audit',{}).values()))
+            write_json(run_dir/'approximation.json',{'execution_model':provider.dataset['execution_model'],
+                'limitations':provider.dataset['limitations'],'source':'QMT frozen raw files',
+                'securities':len(provider.symbols),'missing_files':provider.dataset['missing']})
         write_json(run_dir/"effective_config.json",effective)
         if result.get("daily_records") is None or result["daily_records"].empty:
             raise ValueError("Backtest returned no daily records")
         generate_report(result,output_dir=str(run_dir),gen_images=True,gen_csv=True,gen_html=True)
         generate_cli_report(input_dir=str(run_dir),output_path=str(run_dir/"standard_report.html"),fmt="html",title=request.get("strategy_name","Strategy"))
+        if request.get('execution_model')=='daily_open_approximation':
+            import re
+            banner='<aside style="padding:16px;background:#fff3cd;color:#664d03;font-size:16px">日线近似回测：盘中交易按当日开盘价模拟，非真实09:35成交。日终按收盘价估值。完整假设见 approximation.json。</aside>'
+            for name in ['report.html','standard_report.html']:
+                path=run_dir/name
+                path.write_text(re.sub(r'(<body[^>]*>)',lambda m:m.group(1)+banner,path.read_text(encoding='utf-8'),count=1),encoding='utf-8')
         for name in ["metrics.json","daily_records.csv","report.html","standard_report.html"]:
             if not (run_dir/name).is_file():raise RuntimeError("Native report artifact missing: "+name)
         if mode in {"record","prepared"}:
             import zipfile
             with zipfile.ZipFile(run_dir/"frozen_data.zip","w",compression=zipfile.ZIP_DEFLATED) as archive:
                 folder='prepared' if mode=='prepared' else 'frozen'
-                for path in sorted((run_dir/folder).iterdir()):archive.write(path,folder+'/'+path.name)
+                for path in sorted((run_dir/folder).rglob('*')):
+                    if path.is_file():archive.write(path,folder+'/'+str(path.relative_to(run_dir/folder)))
         if mode=="replay":write_json(run_dir/"replay_validation.json",{"source_run":request["frozen_source_run_id"],"network_fallback":False,"used_requests":len(provider._connection.used)})
         artifacts=[]
         for path in sorted(run_dir.iterdir()):
