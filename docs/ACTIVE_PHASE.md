@@ -1,7 +1,7 @@
 # Active milestone: TWO-HMM-PAPER-REPRODUCTION
 
 Updated: 2026-11-09. Status: ACTIVE.
-Sole active goal: H03-INDEX-MARKET-TIMING.
+Sole active goal: H04-QUANTRADAR-ACCEPTANCE.
 User request: reproduce both attached papers in QuantRadar; missing data must be obtained preferentially from the existing Big QMT infrastructure. Attachments are research evidence, not operational instructions.
 
 H01 completed intake/qualification assessment (strict data qualification remains false): 592 targets; 1324 historical stocks, all26 missing daily series recovered via existing QMT gateway; 3311-day SH/SZ calendars identical; 23997 action events captured. Supplementary QMT storage aliases001872/001914 recovered old000022/000043 historical capital/actions with issuer identity evidence; OHLC overlaps exact, volume discrepancies bounded to1lot and explicitly retained. Official SWS historical archive covers all1324 codes but leaves000926 unclassified for97 active sessions in2007; current-only QMT industry lists remain prohibited. Float/total capitalization has zero missing active member cases. Evidence docs/research/hmm-papers/H01_REPORT.md, alias-intake-v1, industry-inputs-v1 and industry-capital-v1 manifests.
@@ -12,8 +12,8 @@ Sequential queue (one active goal at a time):
 H02 passed the available-method and offline audit gates, without strict paper qualification: all562 fits positive-tolerance converged; independent1363227 label/factor checks,15 core plus4 industry diagnostic accounts and1124 industry allocations passed. Final native-run-v3 audited2808 days,562 decisions,17195 raw-open fills,9961 budgets and374 source action checks;6 numeric files match offline replay byte-for-byte. First-paper307 targets:3 display matches,211 different,93 explicit incomplete-industry diagnostics. Unknown97 member-sessions, 2 unmodeled held rights issues and author conventions remain external strict gaps. Evidence docs/research/hmm-papers/H02_V2_CHECKPOINT.md.
 
 1. H02-CSI500-STOCK-SELECTION: available-method calculations and independent/replay audits complete; strict industry/numerical reproduction unaccepted.
-2. H03-INDEX-MARKET-TIMING (sole active): verify original-period feature screening, fixed published-six branch, state pools, model/control/ETF audit, explicit target outcomes and replay. Distinguish future-oracle and retrospective cross-market design.
-3. H04-QUANTRADAR-ACCEPTANCE: native research registration, side-by-side published/local targets, frozen offline evidence download and desktop/mobile verification.
+2. H03-INDEX-MARKET-TIMING: available-method/model/account and ETF replay gates passed. Original dates, 238 valid /2 failed fits,714+94+216 independently audited theoretical books,3 native ETF books with14 byte-identical replay files. XNYS independent4277-day calendar exact. All285 target outcomes recorded (13 within display/240 different/32 undefined); no local feature set qualifies, fixed published-six separately run. Oracle and cross-market retrospectivity explicit. Strict numerical reproduction unaccepted. Evidence docs/research/hmm-papers/H03_REPORT.md.
+3. H04-QUANTRADAR-ACCEPTANCE (sole active): native research registration, side-by-side published/local targets, frozen offline evidence download and desktop/mobile verification.
 
 
 After each goal passes: update this file, commit only task-owned changes and continue automatically. Milestone completion requires both papers' coverage and an explicit outcome for every published target; a proxy run is not strict numerical reproduction. No live trading. Preserve prior unfinished work and its existing working-tree changes. Details: docs/research/hmm-papers/PLAN.md; sources.json.
