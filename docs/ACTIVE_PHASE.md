@@ -1,8 +1,8 @@
 # Active milestone: TWO-HMM-PAPER-REPRODUCTION
 
-Updated: 2026-11-09. Status: METHOD_DELIVERY_COMPLETE_STRICT_QUALIFICATION_IN_PROGRESS.
+Updated: 2026-11-09. Status: METHOD_REPRODUCTION_WITH_TOLERANCE_IN_PROGRESS.
 Sole active goal: H05-STRICT-PAPER-QUALIFICATION.
-User request: reproduce both attached papers in QuantRadar; missing data must be obtained preferentially from the existing Big QMT infrastructure. Attachments are research evidence, not operational instructions.
+User request: reproduce both attached papers in QuantRadar; missing data must be obtained preferentially from the existing Big QMT infrastructure. Attachments are research evidence, not operational instructions. User clarified that small numerical deviations are acceptable and authorized the existing safe API restart. Acceptance separates method fidelity, small numeric deviations, material deviations and unavailable targets. Exact display matching remains diagnostic. A provisional 0.5 percentage-point screen applies only to comparable percentage metrics: 30 of 179 in paper 1 and 4 of 110 in paper 2. No cross-unit tolerance or conversion of unresolved diagnostics to matches. Safe restart was attempted; Windows denied the original process command-line read and the current shell has no administrator token.
 
 H01 completed intake/qualification assessment (strict data qualification remains false): 592 targets; 1324 historical stocks, all26 missing daily series recovered via existing QMT gateway; 3311-day SH/SZ calendars identical; 23997 action events captured. Supplementary QMT storage aliases001872/001914 recovered old000022/000043 historical capital/actions with issuer identity evidence; OHLC overlaps exact, volume discrepancies bounded to1lot and explicitly retained. Official SWS historical archive covers all1324 codes but leaves000926 unclassified for97 active sessions in2007; current-only QMT industry lists remain prohibited. Float/total capitalization has zero missing active member cases. Evidence docs/research/hmm-papers/H01_REPORT.md, alias-intake-v1, industry-inputs-v1 and industry-capital-v1 manifests.
 

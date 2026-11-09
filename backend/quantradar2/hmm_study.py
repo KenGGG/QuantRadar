@@ -75,14 +75,27 @@ def overview(root,paper):
         elif t['status']=='unavailable':t['reason']='部分预设组合无闭合交易，胜率／评分未定义，或模型退化；保留空值，见特征筛选明细。'
         elif paper==2 and t['metric']=='annual_pct':t['reason']='本地采用实际日历年复利；原文年化数值与标准口径不一致。'
     if paper==1:
+        tolerance_source=read(study/'PAPER1_COMPARISON_JUNE2007_PROXY.json',comparison)
         factor=read(study/'stock-model-v2/result.json',{})
         diagnostic={'ic':[{'date':r['date'],'value':r.get('rank_IC'),'iterations':r['iterations']} for r in factor.get('records',[])],
           'deciles':[{'label':r['label'],'return_pct':r['metrics']['return_pct']} for r in rows if r['id'].startswith('decile')]}
-    else:diagnostic={'states':read(study/'STATE_DIAGNOSTICS.json',{}).get('series',[])}
+    else:
+        tolerance_source=comparison
+        diagnostic={'states':read(study/'STATE_DIAGNOSTICS.json',{}).get('series',[])}
+    comparable_percentages=[t for t in tolerance_source.get('targets',tolerance_source.get('comparison',[]))
+                            if t['metric'].endswith('_pct') and t['status'] in ('different','matched_display_precision')
+                            and t.get('local_value') is not None]
+    tolerance_by_id={t['id']:abs(t['local_value']-t['displayed_value'])<=0.5
+                     for t in comparable_percentages}
+    for target in targets:
+        target['within_provisional_percentage_tolerance']=tolerance_by_id.get(target['id'])
+    near=sum(tolerance_by_id.values())
+    tolerance_note=(f'暂以 0.5 个百分点筛查可比百分比指标，{near}/{len(comparable_percentages)} 项在范围内。'
+                    '不可比、未定义及其他单位的指标单独核对。')
     return {'paper':paper,'title':TITLES[paper],'strict_reproduction_accepted':False,'counts':comparison.get('counts',{}),
       'comparisons':targets,'accounts':rows,'diagnostic':diagnostic,'feature_screen':comparison.get('feature_screen',[]),
       'local_selected_features':comparison.get('locally_selected_features'),'pool_comparison':comparison.get('published_pool_cardinalities_not_forced',[]),
-      'notes':(['完整2007-02-01—2018-08-15；562次滚动训练均达预设正向收敛阈值。',
+      'notes':[tolerance_note]+(['完整2007-02-01—2018-08-15；562次滚动训练均达预设正向收敛阈值。',
         '理论账户同日收盘调仓；原生账户下一交易日开盘、实际份额。两者分别展示。',
         '行业归类仍有97个成员交易日缺失；行业诊断保留未知预算现金，不作为原文完整行业结果。',
         ('两笔配股全额认购情景以首个缴款日扣款，待上市股份于上市日转入可卖持仓。作者认购口径待核。'
