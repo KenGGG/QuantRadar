@@ -8,9 +8,14 @@ ROOT=Path(__file__).resolve().parents[1];BASE=ROOT/'var/quantradar2/research/hmm
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--june-2007-proxy',action='store_true')
-    proxy=parser.parse_args().june_2007_proxy
+    parser.add_argument('--raw-industry-rank',action='store_true')
+    args=parser.parse_args()
+    proxy=args.june_2007_proxy
+    if args.raw_industry_rank and not proxy:
+        parser.error('--raw-industry-rank requires --june-2007-proxy')
     panel=BASE/'stock-panel-v2'
-    out=BASE/('industry-accounts-june2007-v1' if proxy else 'industry-accounts-v1')
+    out=BASE/('industry-accounts-june2007-raw-v1' if args.raw_industry_rank else
+              'industry-accounts-june2007-v1' if proxy else 'industry-accounts-v1')
     dates=json.loads((panel/'dates.json').read_text());symbols=json.loads((panel/'symbols.json').read_text())
     member=np.load(panel/'member.npy');groups=np.load(BASE/'industry-inputs-v1/industry.npy')
     records=json.loads((out/'allocation-audit.json').read_text());checked=0;unknown_dates=[];maximum=0.
@@ -22,7 +27,10 @@ def main():
         day=record['date'];t=dates.index(day)
         factors=pd.read_csv(BASE/f'stock-model-v2/factors/{day}.csv').set_index('symbol')
         # Reconstruct base score from audited deciles, without production selector.
-        ranked=sorted(factors.index,key=lambda s:(-(11-int(factors.loc[s,'decile']))*(1.15 if s in held else 1),-float(factors.loc[s,'factor']),s))
+        if args.raw_industry_rank:
+            ranked=sorted(factors.index,key=lambda s:(-float(factors.loc[s,'factor']),s))
+        else:
+            ranked=sorted(factors.index,key=lambda s:(-(11-int(factors.loc[s,'decile']))*(1.15 if s in held else 1),-float(factors.loc[s,'factor']),s))
         capital={};labels={s:int(groups[t,j]) for j,s in enumerate(symbols)}
         if proxy and '2007-02-01'<=day<='2007-06-30' and member[t,symbols.index('000926.SZ')] and labels['000926.SZ']==0:
             labels['000926.SZ']=230000

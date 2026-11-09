@@ -20,7 +20,8 @@ def accounts(root,paper):
         paths[identity]=(directory,variant)
     if paper==1:
         for folder,kind in [('stock-accounts-v2','理论账户'),('industry-accounts-v1','行业缺口诊断'),
-                            ('industry-accounts-june2007-v1','行业临时填补情景')]:
+                            ('industry-accounts-june2007-v1','行业临时填补情景'),
+                            ('industry-accounts-june2007-raw-v1','行业原始因子排序情景')]:
             result=read(study/folder/'result.json',{})
             audited=bool(read(study/folder/'independent-account-audit.json',{}).get('passed'))
             labels={'long_short':'最高档／最低档多空 · 零成本','buffered_long':'持仓保留多头 · 买卖各千二','buffered_index_hedge':'持仓保留＋实际中证500对冲 · 买卖各千二','CSI500_INDEX':'实际中证500指数','equal_eligible_universe':'合格成员等权对照'}
@@ -30,7 +31,11 @@ def accounts(root,paper):
                 if name.startswith('industry_'):
                     policy='六月末分类代理' if '_june2007_proxy' in name else '未知留现金'
                     label=('流通市值' if '_float_' in name else '总市值')+'行业分配 · '+policy+('＋指数对冲' if name.endswith('_hedge') else '')
-                add(name,label,'CSI500',kind,record['metrics'],study/folder/name,qualified=audited)
+                identity=name
+                if folder=='industry-accounts-june2007-raw-v1':
+                    identity=name+'_raw_rank'
+                    label+=' · 原始因子排序'
+                add(identity,label,'CSI500',kind,record['metrics'],study/folder/name,qualified=audited)
         native=[('native-next-open',study/'native-run-v3','实际股票 · 下一开盘 · 整手／T+1')]
         rights=study/'native-rights-v3'
         if read(rights/'INDEPENDENT_AUDIT.json',{}).get('independent_rights_lifecycle_checks',0)>0:

@@ -17,8 +17,9 @@ def main():
     rights_audit=BASE/'native-rights-v3/INDEPENDENT_AUDIT.json'
     rights_available=rights_audit.is_file()
     proxy_available=(BASE/'industry-accounts-june2007-v1/result.json').is_file()
+    raw_rank_available=(BASE/'industry-accounts-june2007-raw-v1/result.json').is_file()
     for paper,identity,ntargets,naccounts,case,days in [
-      (1,'hmm-stock-selection',307,20+int(rights_available)+4*int(proxy_available),'native-next-open',2808),(2,'hmm-market-timing',285,1027,'ETF-dynamic',733)]:
+      (1,'hmm-stock-selection',307,20+int(rights_available)+4*sum((proxy_available,raw_rank_available)),'native-next-open',2808),(2,'hmm-market-timing',285,1027,'ETF-dynamic',733)]:
         assert items[identity]['hmm_paper']==paper
         detail=get('/api/v2/report-reproduction/reports/'+identity);assert detail['hmm_paper']==paper
         view=get(f'/api/v2/hmm-papers/{paper}');assert view['strict_reproduction_accepted'] is False

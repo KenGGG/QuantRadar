@@ -16,8 +16,13 @@ BASE=ROOT/'var/quantradar2/research/hmm-papers'
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--june-2007-proxy',action='store_true')
-    proxy=parser.parse_args().june_2007_proxy
-    out=BASE/('industry-accounts-june2007-v1' if proxy else 'industry-accounts-v1')
+    parser.add_argument('--raw-industry-rank',action='store_true')
+    args=parser.parse_args()
+    proxy=args.june_2007_proxy
+    if args.raw_industry_rank and not proxy:
+        parser.error('--raw-industry-rank requires --june-2007-proxy')
+    out=BASE/('industry-accounts-june2007-raw-v1' if args.raw_industry_rank else
+              'industry-accounts-june2007-v1' if proxy else 'industry-accounts-v1')
     if (out/'result.json').exists():raise SystemExit('Existing result retained')
     out.mkdir(exist_ok=True)
     panel=BASE/'stock-panel-v2';models=BASE/'stock-model-v2'
@@ -48,7 +53,8 @@ def main():
         labels=pd.Series(industries[t],index=symbols);capital=pd.Series(cap[t],index=symbols)[members[t]]
         if not np.isfinite(capital).all() or (capital<=0).any():raise ValueError('Missing member capitalization')
         budgets=capital.groupby(labels.reindex(capital.index)).sum()/capital.sum()
-        _,ranks=select_decile(factors.factor,held);ranked=ranks.sort_values(['selection_score','factor'],ascending=False,kind='stable')
+        _,ranks=select_decile(factors.factor,() if args.raw_industry_rank else held)
+        ranked=ranks.sort_values(['selection_score','factor'],ascending=False,kind='stable')
         n=len(factors)//10;weights={};details=[]
         for group,budget in budgets.items():
           available=ranked.index[labels.reindex(ranked.index).eq(group)] if group!=0 else []
@@ -71,6 +77,7 @@ def main():
     (out/'allocation-audit.json').write_text(json.dumps(audits,indent=2)+'\n')
     (out/'result.json').write_text(json.dumps({'status':'INCOMPLETE_INDUSTRY_DIAGNOSTIC','strict_reproduction_accepted':False,'accounts':summaries,
       'missing_industry_member_sessions':97,'imputation':imputation,
+      'industry_ranking':'raw HMM factor without retention bonus' if args.raw_industry_rank else 'incumbent retention bonus',
       'assumptions':[('June month-end proxy uses the first archive entry effective July 2 for the 97 missing sessions.'
                       if proxy else 'Unknown industry budget remains cash; no future labels backfilled.'),
       'Industry with no eligible stock leaves its budget cash; no renormalization.',
