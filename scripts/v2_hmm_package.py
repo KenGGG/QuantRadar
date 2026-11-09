@@ -42,6 +42,19 @@ def main():
         for name in ['prepare_rawfirst.py','fit_rawfirst_2009.py','replay_rawfirst_2009_hedge.py',
                      'stock-rawfirst-2009-v1/result.json','stock-rawfirst-2009-v1/hedge-result.json']:
             include(BASE/name)
+        for name in ['full_stock_batched.py','fit_fullcov_2009.py','replay_fullcov_2009_hedge.py',
+                     'stock-fullcov-2009-v1/result.json','stock-fullcov-2009-v1/hedge-result.json']:
+            include(BASE/name)
+        for directory in ['stock-rawfirst-2009-v1','stock-fullcov-2009-v1']:
+            diagnostic=BASE/directory
+            if (diagnostic/'hedge-result.json').is_file():
+                fits=json.loads((diagnostic/'result.json').read_text(encoding='utf-8'))
+                dates={fit['date'] for fit in fits}
+                assert len(dates)==len(fits)==49
+                for date in sorted(dates):
+                    score=diagnostic/'scores'/f'{date}.npz'
+                    assert score.is_file(),score
+                    include(score)
         for path in (BASE/'industry-capital-v1').glob('*'):include(path)
         for path in (BASE/'alias-intake-v1').glob('*.json'):include(path)
         membership=BASE/'stock-membership-2009-v1'
@@ -61,7 +74,7 @@ def main():
             for path in BASE.glob(pattern):include(path)
         for name in ['TIMING_VIRTUAL_FEE_SENSITIVITY.json','TIMING_FULL_COVARIANCE_SENSITIVITY.json',
                      'TIMING_SEED_SENSITIVITY.json','TIMING_RAW_FEATURE_SENSITIVITY.json',
-                     'TIMING_BR_STATE_COUNT_SELECTION_DIAGNOSTIC.json']:
+                     'TIMING_BR_STATE_COUNT_SELECTION_DIAGNOSTIC.json','TIMING_BR_REALIZED_POOL_DIAGNOSTIC.json']:
             include(BASE/name)
     for path in (ROOT/'docs/research/hmm-papers').glob('*'):include(path)
     for pattern in ['scripts/v2_hmm*.py','backend/quantradar2/hmm*.py','examples/v2/hmm*.py','tests/v2/test_hmm*.py']:

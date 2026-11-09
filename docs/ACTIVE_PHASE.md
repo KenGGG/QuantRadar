@@ -19,6 +19,8 @@ H02 passed the available-method and offline audit gates, without strict paper qu
 
 Latest parallel diagnostics: alternate index notional affects only three rebalances. Raw-first preprocessing was tested on all 49 decisions in 2009 and widened the index hedge return gap. A state-return-only reconstruction of the BR state count disagrees with the published selections in both markets. Results and assumptions are recorded in H05_RIGHTS_EVIDENCE.md and H03_REPORT.md.
 
+Additional parallel evidence: frozen-score raw-first hedge replay matched byte-for-byte in an isolated bundle extraction; the 96 BR state-count rows were regenerated exactly. Closed-trade BR state balances and full stock emission covariance did not close the material gaps. The full-covariance hedge fallback retained one diagonal score when the alternative fit failed the positive convergence requirement.
+
 After each goal passes: update this file, commit only task-owned changes and continue automatically. Milestone completion requires both papers' coverage and an explicit outcome for every published target; a proxy run is not strict numerical reproduction. No live trading. Preserve prior unfinished work and its existing working-tree changes. Details: docs/research/hmm-papers/PLAN.md; sources.json.
 
 Previous milestone below is superseded for scheduling and remains incomplete; its external-access blocker and evidence are preserved.
