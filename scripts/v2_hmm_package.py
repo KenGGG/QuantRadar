@@ -51,6 +51,8 @@ def main():
             include(BASE/name)
         include(BASE/'check_stock_560_ledger.py')
         include(BASE/'STOCK_560_LEDGER_CONSTRUCTION.json')
+        include(BASE/'check_stock_560_decile_shape.py')
+        include(BASE/'STOCK_560_DECILE_SHAPE.json')
         include(BASE/'intake/000905.SH.csv')
         include(BASE/'csi-000905-official-20070201-20180815.json')
         for name in ['prepare_rawfirst.py','fit_rawfirst_2009.py','replay_rawfirst_2009_hedge.py']:
@@ -94,7 +96,8 @@ def main():
                      'TIMING_BENCHMARK_BOUNDARY_CANDIDATES.json','TIMING_BR_SP500_FIGURE7_SIGNATURES.json',
                      'TIMING_SOURCE_PREPARATION_REPLAY.json','TIMING_BR_POSITIVE_STATE_CONTROL.json',
                      'TIMING_BR_SIGN_LONG_SHORT_CONTROL.json','TIMING_TABLE2_ANNUALIZATION_CONSTRAINTS.json',
-                     'TIMING_PUBLISHED_FEE_CAPITAL_BOUNDS.json','TIMING_TABLE3_EXCESS_RETURN_CONSTRAINT.json']:
+                     'TIMING_PUBLISHED_FEE_CAPITAL_BOUNDS.json','TIMING_TABLE3_EXCESS_RETURN_CONSTRAINT.json',
+                     'TIMING_TABLE5_MA_TERMINAL_EXPOSURE.json','TIMING_TABLE5_MA_BOUNDARY_RULES.json']:
             include(BASE/name)
     for path in (ROOT/'docs/research/hmm-papers').glob('*'):include(path)
     for pattern in ['scripts/v2_hmm*.py','backend/quantradar2/hmm*.py','examples/v2/hmm*.py','tests/v2/test_hmm*.py']:
