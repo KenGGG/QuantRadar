@@ -57,10 +57,25 @@ def main():
     actions={r['symbol'].replace('.SH','.XSHG').replace('.SZ','.XSHE'):r['events'] for r in raw['rows']}
     marks={};suspended_valuations=[];max_raw_difference=0.
     effective_policy='corporate_policy' in request
+    source_entitlement_checks=0
     cash=100000.;amounts=defaultdict(int);max_cash=0.;max_nav=0.;max_quote=0.;max_open=0.;budget_checks=0
     held_pairs=set()
     for record in daily.itertuples():
         day=record.day
+        if effective_policy:
+            expected_cash=0.;expected_splits={}
+            for symbol,quantity in amounts.items():
+                if not quantity:continue
+                for event in actions.get(symbol,[]):
+                    if event['date']!=day:continue
+                    scale=1+event['stock_bonus']+event['stock_gift']
+                    if abs(scale-1)>1e-9:expected_splits[symbol]=round(quantity*scale)
+                    expected_cash+=quantity*event['interest']*.8
+            reported_cash=sum(float(e.cash_in) for e in by_event.get(day,pd.DataFrame()).itertuples() if pd.notna(getattr(e,'cash_in',np.nan)))
+            reported_splits={e.code:int(e.new_amount) for e in by_event.get(day,pd.DataFrame()).itertuples() if pd.notna(getattr(e,'new_amount',np.nan))}
+            assert abs(expected_cash-reported_cash)<.00001,(day,'independent source dividend cash',expected_cash,reported_cash)
+            assert expected_splits==reported_splits,(day,'independent source split entitlement',expected_splits,reported_splits)
+            source_entitlement_checks+=len(expected_splits)+(expected_cash>0)
         for symbol in list(marks):
             for event in actions.get(symbol,[]):
                 if event['date']==day:
@@ -121,6 +136,7 @@ def main():
     result={'arithmetic_and_causality_passed':True,'days':len(daily),'decisions':len(selection),
         'fills':len(trades),'buy_budget_checks':budget_checks,'max_cash_error_cny':max_cash,'max_NAV_error_cny':max_nav,
         'max_independent_mark_error':max_quote,'max_raw_or_stale_close_difference':max_raw_difference,'suspended_split_adjusted_marks':suspended_valuations,'max_opening_fill_error':max_open,
+        'independent_source_entitlement_checks':source_entitlement_checks,
         'held_rights_issues_not_modeled_by_native_event_adapter':rights,
         'strict_reproduction_accepted':False,'live_trades':False,
         'qualification':'native next-open daily approximation; industry, historical-vintage and author-convention gaps remain'}
