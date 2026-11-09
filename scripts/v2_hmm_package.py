@@ -85,6 +85,8 @@ def main():
         include(BASE/'STOCK_SCORE_EQUATION_AUDIT.json')
         include(BASE/'check_stock_full_window_benchmark_win.py')
         include(BASE/'STOCK_FULL_WINDOW_BENCHMARK_WIN_AUDIT.json')
+        include(BASE/'check_stock_year_win_mapping.py')
+        include(BASE/'STOCK_YEAR_WIN_MAPPING_AUDIT.json')
         include(BASE/'check_stock_figure14_equal_weight.py')
         include(BASE/'STOCK_FIG14_EQUAL_WEIGHT_BENCHMARK.json')
         for name in ['check_stock_index_560_grid.py','check_stock_560_account_controls.py',
