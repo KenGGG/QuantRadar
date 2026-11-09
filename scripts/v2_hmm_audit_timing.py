@@ -44,7 +44,21 @@ def main():
             for mode in record['variants']:
                 # Avoid copying exports: pass explicit variant paths to audit.
                 evidence.append(audit_variant(directory,mode,bars[record['market']]))
-        else:evidence.append(audit(directory,bars[record['market']]))
+        else:
+            account=audit(directory,bars[record['market']])
+            if args.output=='timing-append-only-v1':
+                for name,identity in record['sources'].items():
+                    assert hashlib.sha256((BASE/name).read_bytes()).hexdigest()==identity
+                states=pd.read_csv(directory/'states.csv').set_index('date')
+                ledger=pd.read_csv(directory/'daily.csv')
+                assert states.index.is_unique and states.index.is_monotonic_increasing
+                expected=states.signal.shift().reindex(ledger.date)
+                assert expected.notna().all() and expected.tolist()==ledger.target.tolist()
+                assert (states.pool_size.diff().loc[ledger.date]>=0).all()
+                assert states.pool_size.loc[ledger.signal_date.iloc[0]]==len(record['initial_pool'])
+                assert states.pool_size.iloc[-1]==len(record['terminal_pool'])
+                account['prior_signal_targets_checked']=len(ledger)
+            evidence.append(account)
     report={'passed':True,'accounts':len(evidence),'failed_models':failed,'evidence':evidence,
         'scope':'Independent next-open raw prices, strict previous-session signal dates, fills, fees, realized profits, cash/units/NAV; model methodology separate.'}
     (root/'independent-account-audit.json').write_text(json.dumps(report,indent=2)+'\n')
