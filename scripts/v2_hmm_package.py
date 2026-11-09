@@ -63,8 +63,11 @@ def main():
         include(BASE/'replay_training_eligibility_2009_hedge.py')
         include(BASE/'replay_unadjusted_return_2009_hedge.py')
         include(BASE/'stock-unadjusted-return-2009-v1/top-decile-result.json')
+        include(BASE/'replay_observed_label_close_2009_hedge.py')
+        include(BASE/'STOCK_OBSERVED_LABEL_COUNTS.json')
+        include(BASE/'stock-observed-label-close-2009-v1/top-decile-result.json')
         for directory in ['stock-rawfirst-2009-v1','stock-fullcov-2009-v1','stock-training-eligibility-2009-v1',
-                          'stock-unadjusted-return-2009-v1']:
+                          'stock-unadjusted-return-2009-v1','stock-observed-label-close-2009-v1']:
             diagnostic=BASE/directory
             if (diagnostic/'hedge-result.json').is_file():
                 include(diagnostic/'result.json')
@@ -102,7 +105,7 @@ def main():
                      'TIMING_PUBLISHED_FEE_CAPITAL_BOUNDS.json','TIMING_TABLE3_EXCESS_RETURN_CONSTRAINT.json',
                      'TIMING_TABLE5_MA_TERMINAL_EXPOSURE.json','TIMING_TABLE5_MA_BOUNDARY_RULES.json',
                      'TIMING_BR_PRINTED_VITERBI_SUBSCRIPT.json',
-                     'TIMING_BR_CSI300_JOINT_TRADE_SIGNATURE.json']:
+                     'TIMING_BR_CSI300_JOINT_TRADE_SIGNATURE.json','TIMING_BR_SMA_ATR14_SENSITIVITY.json']:
             include(BASE/name)
     for path in (ROOT/'docs/research/hmm-papers').glob('*'):include(path)
     for pattern in ['scripts/v2_hmm*.py','backend/quantradar2/hmm*.py','examples/v2/hmm*.py','tests/v2/test_hmm*.py']:
