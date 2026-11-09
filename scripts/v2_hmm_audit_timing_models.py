@@ -1,6 +1,6 @@
 """Independent train-scaler/emission/causal-prefix checks for every valid HMM."""
 from pathlib import Path
-import sys,json
+import argparse,sys,json
 import numpy as np
 import pandas as pd
 from hmmlearn.hmm import GaussianHMM
@@ -9,7 +9,10 @@ from quantradar2.hmm_timing import causal_viterbi_states
 BASE=ROOT/'var/quantradar2/research/hmm-papers'
 
 def main():
-    out=BASE/'timing-models-v2';records=json.loads((out/'result.json').read_text())['records'];checked=[];failed=[]
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--output',choices=['timing-models-v2','timing-models-v3'],default='timing-models-v2')
+    out=BASE/parser.parse_args().output
+    records=json.loads((out/'result.json').read_text())['records'];checked=[];failed=[]
     for r in records:
         if not r['variants']:failed.append(r['id']);continue
         market=r['market'];start,split=('2005-01-01','2013-12-31') if market=='CSI300' else ('2000-01-01','2006-12-31')

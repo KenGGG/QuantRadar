@@ -7,15 +7,15 @@ import numpy as np
 BASE=Path(__file__).resolve().parents[1]/'var/quantradar2/research/hmm-papers'
 
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('--replay',action='store_true');args=parser.parse_args()
-    root=BASE/('timing-native-v3'+('-replay' if args.replay else ''));prepared=BASE/'timing-native-prepared-v2'
+    parser=argparse.ArgumentParser();parser.add_argument('--replay',action='store_true');parser.add_argument('--output',choices=['timing-native-v3','timing-native-v4','timing-native-v5'],default='timing-native-v3');parser.add_argument('--models',choices=['timing-models-v2','timing-models-v3'],default='timing-models-v2');args=parser.parse_args()
+    root=BASE/(args.output+('-replay' if args.replay else ''));prepared=BASE/('timing-native-prepared-v3' if args.models=='timing-models-v3' else 'timing-native-prepared-v2')
     meta=json.loads((prepared/'dataset.json').read_text());quotes=np.load(prepared/'market/510300.XSHG.npz')['values']
     bars=dict(zip(meta['calendar'],quotes));actions=json.loads((prepared/'corporate-actions.json').read_text())['rows'][0]['events'];results=[]
     for mode in ['static','dynamic','oracle']:
         directory=root/mode;done=json.loads((directory/'DONE.json').read_text())
         assert done['network_fallback'] is False
         for name,identity in done['files'].items():assert hashlib.sha256((directory/name).read_bytes()).hexdigest()==identity
-        decisions=json.loads((directory/'selection_audit.json').read_text());source=pd.read_csv(BASE/f'timing-models-v2/CSI300-published_six-9/{mode}-daily.csv').set_index('date')
+        decisions=json.loads((directory/'selection_audit.json').read_text());source=pd.read_csv(BASE/args.models/f'CSI300-published_six-9/{mode}-daily.csv').set_index('date')
         assert len(decisions)==733
         for row in decisions:
             assert row['signal_date']<row['execution_date']

@@ -55,12 +55,15 @@ def main():
             predecessor=parent/key/'result.json' if parent else None
             if not resultpath.exists() and predecessor and predecessor.exists():
                 cached=json.loads(predecessor.read_text())
-                for filename,identity in cached['files'].items():
-                    if digest(predecessor.parent/filename)!=identity:raise ValueError('Corrupt predecessor artifact')
-                for source in predecessor.parent.iterdir():
-                    if source.is_file():shutil.copyfile(source,directory/source.name)
+                if cached['features']==features:
+                    for filename,identity in cached['files'].items():
+                        if digest(predecessor.parent/filename)!=identity:raise ValueError('Corrupt predecessor artifact')
+                    for source in predecessor.parent.iterdir():
+                        if source.is_file():shutil.copyfile(source,directory/source.name)
             if resultpath.exists():
-                result=json.loads(resultpath.read_text());records.append(result);continue
+                result=json.loads(resultpath.read_text())
+                if result['features']!=features:raise ValueError('Frozen result has different features')
+                records.append(result);continue
             raw=frame[features].to_numpy();mean=raw[train].mean(axis=0);std=raw[train].std(axis=0)
             if not np.isfinite(raw).all() or (std<=0).any():raise ValueError('Invalid feature scale')
             x=(raw-mean)/std

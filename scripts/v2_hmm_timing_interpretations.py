@@ -6,19 +6,19 @@ import pandas as pd
 from hmmlearn.hmm import GaussianHMM
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'backend'))
 from quantradar2.hmm_timing import causal_viterbi_states,virtual_state_wealth,state_pool_signals,timing_book,timing_metrics
-BASE=ROOT/'var/quantradar2/research/hmm-papers';OUT=BASE/'timing-interpretations-v1'
+BASE=ROOT/'var/quantradar2/research/hmm-papers';OUT=BASE/'timing-interpretations-v2';MODELS=BASE/'timing-models-v3'
 def digest(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 
 def main():
     if (OUT/'result.json').exists():raise SystemExit('Existing ambiguity results retained')
     OUT.mkdir(exist_ok=True);records=[]
-    sources=[Path(__file__),ROOT/'backend/quantradar2/hmm_timing.py',BASE/'timing-models-v2/result.json',BASE/'timing-inputs-v1/manifest.json']
+    sources=[Path(__file__),ROOT/'backend/quantradar2/hmm_timing.py',MODELS/'result.json',BASE/'timing-inputs-v1/manifest.json']
     identities={str(p):digest(p) for p in sources}
-    result=json.loads((BASE/'timing-models-v2/result.json').read_text())['records']
-    for r in [r for r in result if len(r['features'])==6]:
+    result=json.loads((MODELS/'result.json').read_text())['records']
+    for r in [r for r in result if len(r['features'])==6 and r['variants']]:
         start,split=('2005-01-01','2013-12-31') if r['market']=='CSI300' else ('2000-01-01','2006-12-31')
         frame=pd.read_csv(BASE/f"timing-inputs-v1/{r['market']}.csv",index_col='date').loc[start:];ntrain=int((frame.index<=split).sum())
-        fitted=np.load(BASE/f"timing-models-v2/{r['id']}/model.npz");model=GaussianHMM(n_components=r['states'],covariance_type='diag')
+        fitted=np.load(MODELS/r['id']/'model.npz');model=GaussianHMM(n_components=r['states'],covariance_type='diag')
         model.startprob_=fitted['startprob'];model.transmat_=fitted['transmat'];model.means_=fitted['means'];model.covars_=fitted['covars'];model.n_features=6
         x=(frame[r['features']].to_numpy()-fitted['scale_mean'])/fitted['scale_std']
         for projected,interpretations in [(False,['literal_exists']),(True,['all_path_floor','literal_exists'])]:

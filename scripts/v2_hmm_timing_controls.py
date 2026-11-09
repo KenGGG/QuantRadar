@@ -1,7 +1,7 @@
 """Fixed MA pairs and train-only k-means paper2 controls, no parameter search."""
 from pathlib import Path
 from itertools import combinations
-import os,sys,json,hashlib
+import argparse,os,sys,json,hashlib
 os.environ.setdefault('OMP_NUM_THREADS','1')
 import numpy as np
 import pandas as pd
@@ -9,10 +9,13 @@ from sklearn.cluster import KMeans
 from threadpoolctl import threadpool_limits
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'backend'))
 from quantradar2.hmm_timing import PUBLISHED_FEATURES,virtual_state_wealth,state_pool_signals,timing_book,timing_metrics
-BASE=ROOT/'var/quantradar2/research/hmm-papers';OUT=BASE/'timing-controls-v1'
+BASE=ROOT/'var/quantradar2/research/hmm-papers'
 def digest(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 
 def main():
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--output',choices=['timing-controls-v2'],default='timing-controls-v2')
+    OUT=BASE/parser.parse_args().output
     if (OUT/'result.json').exists():raise SystemExit('Existing controls retained')
     OUT.mkdir(exist_ok=True);records=[]
     paths=[Path(__file__),ROOT/'backend/quantradar2/hmm_timing.py',BASE/'timing-inputs-v1/manifest.json']

@@ -7,19 +7,19 @@ BASE=ROOT/'var/quantradar2/research/hmm-papers'
 def digest(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('--replay',action='store_true');parser.add_argument('--output',default='timing-native-v3');args=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument('--replay',action='store_true');parser.add_argument('--output',default='timing-native-v3');parser.add_argument('--models',choices=['timing-models-v2','timing-models-v3'],default='timing-models-v2');args=parser.parse_args()
     if Path(args.output).name!=args.output:raise ValueError('Study directory required')
     from quantradar2.hmm_native import HMMNativeProvider
     from quantradar2.hmm_stock_engine import HMMStockEngine
     from bullet_trade.data.api import set_data_provider
     from bullet_trade.core.analysis import generate_report
-    prepared=BASE/'timing-native-prepared-v2';source=ROOT/'examples/v2/hmm_market_timing.py'
+    prepared=BASE/('timing-native-prepared-v3' if args.models=='timing-models-v3' else 'timing-native-prepared-v2');source=ROOT/'examples/v2/hmm_market_timing.py'
     for mode in ['static','dynamic','oracle']:
         out=BASE/(args.output+('-replay' if args.replay else ''))/mode
         if (out/'DONE.json').exists():continue
         if out.exists():raise ValueError('Preserve incomplete run under separate version')
         out.mkdir(parents=True)
-        signalfile=BASE/f'timing-models-v2/CSI300-published_six-9/{mode}-daily.csv'
+        signalfile=BASE/args.models/f'CSI300-published_six-9/{mode}-daily.csv'
         daily=pd.read_csv(signalfile);schedule={r.date:{'signal_date':r.signal_date,'target':int(r.target)} for r in daily.itertuples()}
         files=[source,Path(__file__),ROOT/'backend/quantradar2/hmm_native.py',ROOT/'backend/quantradar2/hmm_stock_engine.py',ROOT/'backend/quantradar2/dynamic_prepared.py',ROOT/'backend/quantradar2/compat_engine.py',prepared/'manifest.json',signalfile]
         identities={str(p):digest(p) for p in files}

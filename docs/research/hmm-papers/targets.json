@@ -4046,11 +4046,11 @@
       "units": "as displayed; percentages are percentage points, ratios unscaled"
     },
     {
-      "id": "p2.table1.AR.score",
+      "id": "p2.table1.BR.score",
       "paper": 2,
       "table": "table1",
       "pdf_page": 5,
-      "row": "AR",
+      "row": "BR",
       "metric": "score",
       "displayed_value": 12.9,
       "tolerance_display_units": 0.05,
@@ -4072,11 +4072,11 @@
       "units": "as displayed; percentages are percentage points, ratios unscaled"
     },
     {
-      "id": "p2.table1.BR.score",
+      "id": "p2.table1.AR.score",
       "paper": 2,
       "table": "table1",
       "pdf_page": 5,
-      "row": "BR",
+      "row": "AR",
       "metric": "score",
       "displayed_value": 6.9,
       "tolerance_display_units": 0.05,
@@ -5216,11 +5216,11 @@
       "units": "as displayed; percentages are percentage points, ratios unscaled"
     },
     {
-      "id": "p2.table2.AR.average.win_pct",
+      "id": "p2.table2.BR.average.win_pct",
       "paper": 2,
       "table": "table2",
       "pdf_page": 5,
-      "row": "AR.average",
+      "row": "BR.average",
       "metric": "win_pct",
       "displayed_value": 51.58,
       "tolerance_display_units": 0.005,
@@ -5229,11 +5229,11 @@
       "units": "as displayed; percentages are percentage points, ratios unscaled"
     },
     {
-      "id": "p2.table2.AR.average.opens",
+      "id": "p2.table2.BR.average.opens",
       "paper": 2,
       "table": "table2",
       "pdf_page": 5,
-      "row": "AR.average",
+      "row": "BR.average",
       "metric": "opens",
       "displayed_value": 31,
       "tolerance_display_units": 0.05,
@@ -5242,11 +5242,11 @@
       "units": "as displayed; percentages are percentage points, ratios unscaled"
     },
     {
-      "id": "p2.table2.AR.average.closes",
+      "id": "p2.table2.BR.average.closes",
       "paper": 2,
       "table": "table2",
       "pdf_page": 5,
-      "row": "AR.average",
+      "row": "BR.average",
       "metric": "closes",
       "displayed_value": 31,
       "tolerance_display_units": 0.05,
@@ -5255,11 +5255,11 @@
       "units": "as displayed; percentages are percentage points, ratios unscaled"
     },
     {
-      "id": "p2.table2.AR.average.return_pct",
+      "id": "p2.table2.BR.average.return_pct",
       "paper": 2,
       "table": "table2",
       "pdf_page": 5,
-      "row": "AR.average",
+      "row": "BR.average",
       "metric": "return_pct",
       "displayed_value": 37.01,
       "tolerance_display_units": 0.005,
@@ -5268,11 +5268,11 @@
       "units": "as displayed; percentages are percentage points, ratios unscaled"
     },
     {
-      "id": "p2.table2.AR.average.annual_pct",
+      "id": "p2.table2.BR.average.annual_pct",
       "paper": 2,
       "table": "table2",
       "pdf_page": 5,
-      "row": "AR.average",
+      "row": "BR.average",
       "metric": "annual_pct",
       "displayed_value": 11.9,
       "tolerance_display_units": 0.005,
@@ -5281,11 +5281,11 @@
       "units": "as displayed; percentages are percentage points, ratios unscaled"
     },
     {
-      "id": "p2.table2.AR.average.drawdown_pct",
+      "id": "p2.table2.BR.average.drawdown_pct",
       "paper": 2,
       "table": "table2",
       "pdf_page": 5,
-      "row": "AR.average",
+      "row": "BR.average",
       "metric": "drawdown_pct",
       "displayed_value": 22.68,
       "tolerance_display_units": 0.005,
@@ -5294,11 +5294,11 @@
       "units": "as displayed; percentages are percentage points, ratios unscaled"
     },
     {
-      "id": "p2.table2.AR.average.sharpe",
+      "id": "p2.table2.BR.average.sharpe",
       "paper": 2,
       "table": "table2",
       "pdf_page": 5,
-      "row": "AR.average",
+      "row": "BR.average",
       "metric": "sharpe",
       "displayed_value": 1.24,
       "tolerance_display_units": 0.005,
@@ -5307,11 +5307,11 @@
       "units": "as displayed; percentages are percentage points, ratios unscaled"
     },
     {
-      "id": "p2.table2.AR.average.cost_cny",
+      "id": "p2.table2.BR.average.cost_cny",
       "paper": 2,
       "table": "table2",
       "pdf_page": 5,
-      "row": "AR.average",
+      "row": "BR.average",
       "metric": "cost_cny",
       "displayed_value": 10529,
       "tolerance_display_units": 0.5,
@@ -5320,11 +5320,11 @@
       "units": "as displayed; percentages are percentage points, ratios unscaled"
     },
     {
-      "id": "p2.table2.AR.average.return_drawdown",
+      "id": "p2.table2.BR.average.return_drawdown",
       "paper": 2,
       "table": "table2",
       "pdf_page": 5,
-      "row": "AR.average",
+      "row": "BR.average",
       "metric": "return_drawdown",
       "displayed_value": 1.64,
       "tolerance_display_units": 0.005,
@@ -5333,11 +5333,11 @@
       "units": "as displayed; percentages are percentage points, ratios unscaled"
     },
     {
-      "id": "p2.table2.AR.parentheses_best_return.win_pct",
+      "id": "p2.table2.BR.parentheses_best_return.win_pct",
       "paper": 2,
       "table": "table2",
       "pdf_page": 5,
-      "row": "AR.parentheses_best_return",
+      "row": "BR.parentheses_best_return",
       "metric": "win_pct",
       "displayed_value": 48.48,
       "tolerance_display_units": 0.005,
@@ -5346,11 +5346,11 @@
       "units": "as displayed; percentages are percentage points, ratios unscaled"
     },
     {
-      "id": "p2.table2.AR.parentheses_best_return.opens",
+      "id": "p2.table2.BR.parentheses_best_return.opens",
       "paper": 2,
       "table": "table2",
       "pdf_page": 5,
-      "row": "AR.parentheses_best_return",
+      "row": "BR.parentheses_best_return",
       "metric": "opens",
       "displayed_value": 33,
       "tolerance_display_units": 0.05,
@@ -5359,11 +5359,11 @@
       "units": "as displayed; percentages are percentage points, ratios unscaled"
     },
     {
-      "id": "p2.table2.AR.parentheses_best_return.closes",
+      "id": "p2.table2.BR.parentheses_best_return.closes",
       "paper": 2,
       "table": "table2",
       "pdf_page": 5,
-      "row": "AR.parentheses_best_return",
+      "row": "BR.parentheses_best_return",
       "metric": "closes",
       "displayed_value": 33,
       "tolerance_display_units": 0.05,
@@ -5372,11 +5372,11 @@
       "units": "as displayed; percentages are percentage points, ratios unscaled"
     },
     {
-      "id": "p2.table2.AR.parentheses_best_return.return_pct",
+      "id": "p2.table2.BR.parentheses_best_return.return_pct",
       "paper": 2,
       "table": "table2",
       "pdf_page": 5,
-      "row": "AR.parentheses_best_return",
+      "row": "BR.parentheses_best_return",
       "metric": "return_pct",
       "displayed_value": 49.1,
       "tolerance_display_units": 0.005,
@@ -5385,11 +5385,11 @@
       "units": "as displayed; percentages are percentage points, ratios unscaled"
     },
     {
-      "id": "p2.table2.AR.parentheses_best_return.annual_pct",
+      "id": "p2.table2.BR.parentheses_best_return.annual_pct",
       "paper": 2,
       "table": "table2",
       "pdf_page": 5,
-      "row": "AR.parentheses_best_return",
+      "row": "BR.parentheses_best_return",
       "metric": "annual_pct",
       "displayed_value": 15.7,
       "tolerance_display_units": 0.005,
@@ -5398,11 +5398,11 @@
       "units": "as displayed; percentages are percentage points, ratios unscaled"
     },
     {
-      "id": "p2.table2.AR.parentheses_best_return.drawdown_pct",
+      "id": "p2.table2.BR.parentheses_best_return.drawdown_pct",
       "paper": 2,
       "table": "table2",
       "pdf_page": 5,
-      "row": "AR.parentheses_best_return",
+      "row": "BR.parentheses_best_return",
       "metric": "drawdown_pct",
       "displayed_value": 23.14,
       "tolerance_display_units": 0.005,
@@ -5411,11 +5411,11 @@
       "units": "as displayed; percentages are percentage points, ratios unscaled"
     },
     {
-      "id": "p2.table2.AR.parentheses_best_return.sharpe",
+      "id": "p2.table2.BR.parentheses_best_return.sharpe",
       "paper": 2,
       "table": "table2",
       "pdf_page": 5,
-      "row": "AR.parentheses_best_return",
+      "row": "BR.parentheses_best_return",
       "metric": "sharpe",
       "displayed_value": 1.29,
       "tolerance_display_units": 0.005,
@@ -5424,11 +5424,11 @@
       "units": "as displayed; percentages are percentage points, ratios unscaled"
     },
     {
-      "id": "p2.table2.AR.parentheses_best_return.cost_cny",
+      "id": "p2.table2.BR.parentheses_best_return.cost_cny",
       "paper": 2,
       "table": "table2",
       "pdf_page": 5,
-      "row": "AR.parentheses_best_return",
+      "row": "BR.parentheses_best_return",
       "metric": "cost_cny",
       "displayed_value": 11789,
       "tolerance_display_units": 0.5,
@@ -5437,11 +5437,11 @@
       "units": "as displayed; percentages are percentage points, ratios unscaled"
     },
     {
-      "id": "p2.table2.AR.parentheses_best_return.return_drawdown",
+      "id": "p2.table2.BR.parentheses_best_return.return_drawdown",
       "paper": 2,
       "table": "table2",
       "pdf_page": 5,
-      "row": "AR.parentheses_best_return",
+      "row": "BR.parentheses_best_return",
       "metric": "return_drawdown",
       "displayed_value": 2.12,
       "tolerance_display_units": 0.005,
@@ -5450,11 +5450,11 @@
       "units": "as displayed; percentages are percentage points, ratios unscaled"
     },
     {
-      "id": "p2.table2.AR.star_state_count",
+      "id": "p2.table2.BR.star_state_count",
       "paper": 2,
       "table": "table2",
       "pdf_page": 5,
-      "row": "AR",
+      "row": "BR",
       "metric": "star_state_count",
       "displayed_value": 9,
       "tolerance_display_units": 0,

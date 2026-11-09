@@ -13,14 +13,14 @@ from quantradar2.hmm_timing import profitable_states, timing_book, timing_metric
 
 
 def main():
-    output = BASE / "timing-append-only-v1"
+    output = BASE / "timing-append-only-v2"
     records = []
     for market, state_count, start in [
         ("CSI300", 9, "2014-01-01"),
         ("SP500", 4, "2007-01-01"),
     ]:
         model = f"{market}-published_six-{state_count}"
-        state_file = BASE / "timing-models-v2" / model / "states.csv"
+        state_file = BASE / "timing-models-v3" / model / "states.csv"
         price_file = BASE / "timing-inputs-v1" / f"{market}.csv"
         forecast = pd.read_csv(state_file, index_col="date").forecast
         bars = pd.read_csv(price_file, index_col="date").loc[forecast.index]

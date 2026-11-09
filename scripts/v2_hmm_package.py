@@ -6,12 +6,12 @@ ROOT=Path(__file__).resolve().parents[1];BASE=ROOT/'var/quantradar2/research/hmm
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('--paper',type=int,choices=[1,2],required=True);args=parser.parse_args();paper=args.paper
     required=['stock-model-v2/independent-factor-audit.json','stock-accounts-v2/independent-account-audit.json','industry-accounts-v1/independent-allocation-audit.json','native-run-v3/INDEPENDENT_AUDIT.json','REPLAY-native-run-v3.json'] if paper==1 else [
-      'timing-models-v2/independent-model-audit.json','timing-models-v2/independent-account-audit.json','timing-controls-v1/independent-account-audit.json','timing-interpretations-v1/independent-account-audit.json','timing-native-v3/independent-audit.json','REPLAY-timing-native-v3.json']
+      'timing-models-v3/independent-model-audit.json','timing-models-v3/independent-account-audit.json','timing-controls-v2/independent-account-audit.json','timing-interpretations-v2/independent-account-audit.json','timing-native-v5/independent-audit.json','REPLAY-timing-native-v5.json']
     for name in required:
         data=json.loads((BASE/name).read_text(encoding='utf-8'))
         assert data.get('passed') or data.get('arithmetic_and_causality_passed'),name
     directories=(['stock-panel-v2','stock-model-v2','stock-accounts-v2','industry-accounts-v1','industry-inputs-v1','native-prepared-v2','native-run-v3'] if paper==1 else [
-      'timing-inputs-v1','timing-models-v2','timing-controls-v1','timing-interpretations-v1','timing-append-only-v1','timing-native-prepared-v2','timing-native-v3'])
+      'timing-inputs-v1','timing-models-v3','timing-controls-v2','timing-interpretations-v2','timing-append-only-v2','timing-native-prepared-v3','timing-native-v5'])
     rights_audit=BASE/'native-rights-v3/INDEPENDENT_AUDIT.json'
     if paper==1 and rights_audit.is_file():
         rights=json.loads(rights_audit.read_text(encoding='utf-8'))
@@ -52,7 +52,7 @@ def main():
         for path in ROOT.glob(pattern):include(path)
     for name in required:include(BASE/name)
     for path in BASE.glob('PAPER*_COMPARISON*.json'):include(path)
-    for name in ['STATE_DIAGNOSTICS.json','US_CALENDAR_AUDIT.json','XNYS-2000-2016.json','REAL_EM_PARITY.json','REAL_CONTINUATION_PARITY.json','REGISTRATION.json']:
+    for name in ['STATE_DIAGNOSTICS_BR.json','US_CALENDAR_AUDIT.json','XNYS-2000-2016.json','REAL_EM_PARITY.json','REAL_CONTINUATION_PARITY.json','REGISTRATION.json']:
         include(BASE/name)
     for name in ['pyproject.toml','requirements.lock']:include(ROOT/name)
     for name in ['runtime.py','compat_engine.py','dynamic_prepared.py','prepared.py','qmt_history.py','qmt_files.py']:

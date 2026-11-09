@@ -46,18 +46,18 @@ def accounts(root,paper):
         if read(rights/'INDEPENDENT_AUDIT.json',{}).get('independent_rights_lifecycle_checks',0)>0:
             native.append(('native-rights-subscription',rights,'实际股票 · 两笔配股全额认购情景'))
     else:
-        result=read(study/'timing-models-v2/result.json',{})
-        audited=bool(read(study/'timing-models-v2/independent-account-audit.json',{}).get('passed'))
+        result=read(study/'timing-models-v3/result.json',{})
+        audited=bool(read(study/'timing-models-v3/independent-account-audit.json',{}).get('passed'))
         for r in result.get('records',[]):
             for mode,v in r.get('variants',{}).items():
                 label=f"{r['market']} · {','.join(r['features'])} · {r['states']}状态 · {mode}"
-                add(r['id']+'-'+mode,label,r['market'],'HMM理论账户',v['metrics'],study/'timing-models-v2'/r['id'],mode=mode,future=mode=='oracle',qualified=audited,variant=mode)
-        for folder,kind in [('timing-controls-v1','对照账户'),('timing-interpretations-v1','公式歧义诊断'),
-                            ('timing-append-only-v1','动态状态池仅增不减诊断')]:
+                add(r['id']+'-'+mode,label,r['market'],'HMM理论账户',v['metrics'],study/'timing-models-v3'/r['id'],mode=mode,future=mode=='oracle',qualified=audited,variant=mode)
+        for folder,kind in [('timing-controls-v2','对照账户'),('timing-interpretations-v2','公式歧义诊断'),
+                            ('timing-append-only-v2','动态状态池仅增不减诊断')]:
             audited=bool(read(study/folder/'independent-account-audit.json',{}).get('passed'))
             for r in read(study/folder/'result.json',{}).get('records',[]):
                 add(r['id'],r['id'],r['market'],kind,r['metrics'],study/folder/r['id'],future=r.get('future_information',False),qualified=audited)
-        native=[('ETF-'+mode,study/'timing-native-v3'/mode,'510300实际ETF · '+mode) for mode in ['static','dynamic','oracle']]
+        native=[('ETF-'+mode,study/'timing-native-v5'/mode,'510300实际ETF · '+mode) for mode in ['static','dynamic','oracle']]
     for name,directory,label in native:
         if not (directory/'DONE.json').is_file():continue
         daily=pd.read_csv(directory/'daily_records.csv');value=daily.total_value
@@ -72,7 +72,7 @@ def accounts(root,paper):
 
 def overview(root,paper):
     if paper not in [1,2]:raise KeyError(paper)
-    study=base(root);comparison=read(study/('PAPER1_COMPARISON_WITH_INDUSTRY.json' if paper==1 else 'PAPER2_COMPARISON.json'),{})
+    study=base(root);comparison=read(study/('PAPER1_COMPARISON_WITH_INDUSTRY.json' if paper==1 else 'PAPER2_COMPARISON_BR.json'),{})
     rows,paths=accounts(root,paper)
     targets=[dict(t) for t in comparison.get('targets',comparison.get('comparison',[]))]
     for t in targets:
@@ -86,7 +86,7 @@ def overview(root,paper):
           'deciles':[{'label':r['label'],'return_pct':r['metrics']['return_pct']} for r in rows if r['id'].startswith('decile')]}
     else:
         tolerance_source=comparison
-        diagnostic={'states':read(study/'STATE_DIAGNOSTICS.json',{}).get('series',[])}
+        diagnostic={'states':read(study/'STATE_DIAGNOSTICS_BR.json',{}).get('series',[])}
     comparable_percentages=[t for t in tolerance_source.get('targets',tolerance_source.get('comparison',[]))
                             if t['metric'].endswith('_pct') and t['status'] in ('different','matched_display_precision')
                             and t.get('local_value') is not None]
@@ -108,7 +108,7 @@ def overview(root,paper):
         '日线成交、限价估算及历史权益版本仍有资格限制。'] if paper==1 else [
         '原始国内外训练／测试日期；240个预设组合中238个有效、2个退化失败。',
         '评分中的无闭合交易胜率保留未定义；没有特征满足全部12个有效评分，不以论文六特征冒充本地筛选结果。',
-        '论文固定六特征独立分支、均线、k-means及公式歧义诊断均保留；oracle使用未来信息。',
+        '本页使用已审计的意愿指标 BR 修正版。旧版 AR 情景单独留存。oracle 使用未来信息。',
         '六特征取自国内2014—2016筛选；美国2007—2016为回顾验证，不是事前完全未见样本外。',
         '本地年化为实际日历年复利。表4标普500年化与累计收益除以2518÷250吻合；表5国内均线和k-means与累计收益除以1094÷365相容。',
         '表3和表5的国内HMM年化与累计收益除以约3.128相容；冻结沪深300测试窗为733个交易日，该除数的来源待核实。',

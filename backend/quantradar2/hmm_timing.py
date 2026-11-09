@@ -7,7 +7,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-PUBLISHED_FEATURES=['ATR14','efficiency20','return1','MACD','AR','MFI']
+PUBLISHED_FEATURES=['ATR14','efficiency20','return1','MACD','BR','MFI']
 FEATURE_CONVENTIONS={
     'ATR14':'Wilder14 seeded by first14 true ranges',
     'efficiency20':'absolute20-session price displacement / sum absolute daily displacement',

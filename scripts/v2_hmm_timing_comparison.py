@@ -6,8 +6,10 @@ BASE=Path(__file__).resolve().parents[1]/'var/quantradar2/research/hmm-papers'
 ROOT=Path(__file__).resolve().parents[1]
 
 def main():
-    models=json.loads((BASE/'timing-models-v2/result.json').read_text())['records']
-    controls=json.loads((BASE/'timing-controls-v1/result.json').read_text())['records'];byid={r['id']:r for r in models}
+    model_source=BASE/'timing-models-v3/result.json'
+    control_source=BASE/'timing-controls-v2/result.json'
+    models=json.loads(model_source.read_text())['records']
+    controls=json.loads(control_source.read_text())['records'];byid={r['id']:r for r in models}
     metrics=['win_pct','opens','closes','return_pct','annual_pct','drawdown_pct','sharpe','cost_cny','return_drawdown']
     values={};screen=[];selected=[]
     def put(table,row,m):
@@ -65,8 +67,8 @@ def main():
         'No closed trades means undefined win rate; no0/100 imputation to fabricate AHP score.',
         'Table5 SD uses population definition; sample SD is an unresolved author convention.',
         'Parenthesized best-return row is retrospective evaluation selection, matching the published table role; not a live model choice.'],
-      'sources':{str(p.relative_to(ROOT)):hashlib.sha256(p.read_bytes()).hexdigest() for p in [BASE/'timing-models-v2/result.json',BASE/'timing-controls-v1/result.json',Path(__file__)]}}
-    (BASE/'PAPER2_COMPARISON.json').write_text(json.dumps(output,ensure_ascii=False,indent=2,allow_nan=False)+'\n',encoding='utf-8')
+      'sources':{str(p.relative_to(ROOT)):hashlib.sha256(p.read_bytes()).hexdigest() for p in [model_source,control_source,Path(__file__)]}}
+    (BASE/'PAPER2_COMPARISON_BR.json').write_text(json.dumps(output,ensure_ascii=False,indent=2,allow_nan=False)+'\n',encoding='utf-8')
     print(json.dumps({'counts':output['counts'],'local_selected':selected}))
 
 if __name__=='__main__':main()

@@ -38,7 +38,7 @@ def main():
         if record.get('status')=='FAILED_NONFINITE_FIT':failed.append(record['id']);continue
         directory=root/record['id']
         for name,identity in record['files'].items():
-            p=root/name if args.output=='timing-controls-v1' else directory/name
+            p=root/name if args.output in ('timing-controls-v1','timing-controls-v2') else directory/name
             assert hashlib.sha256(p.read_bytes()).hexdigest()==identity,('file changed',p)
         if 'variants' in record:
             for mode in record['variants']:
@@ -46,7 +46,7 @@ def main():
                 evidence.append(audit_variant(directory,mode,bars[record['market']]))
         else:
             account=audit(directory,bars[record['market']])
-            if args.output=='timing-append-only-v1':
+            if args.output in ('timing-append-only-v1','timing-append-only-v2'):
                 for name,identity in record['sources'].items():
                     assert hashlib.sha256((BASE/name).read_bytes()).hexdigest()==identity
                 states=pd.read_csv(directory/'states.csv').set_index('date')
