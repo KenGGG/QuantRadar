@@ -44,7 +44,8 @@ def main():
     else:
         for pattern in ['csi-000300-official-????.json','csi-000300-official-boundary-????.json','CSI300_OFFICIAL_*.json']:
             for path in BASE.glob(pattern):include(path)
-        for name in ['TIMING_VIRTUAL_FEE_SENSITIVITY.json','TIMING_FULL_COVARIANCE_SENSITIVITY.json']:
+        for name in ['TIMING_VIRTUAL_FEE_SENSITIVITY.json','TIMING_FULL_COVARIANCE_SENSITIVITY.json',
+                     'TIMING_SEED_SENSITIVITY.json','TIMING_RAW_FEATURE_SENSITIVITY.json']:
             include(BASE/name)
     for path in (ROOT/'docs/research/hmm-papers').glob('*'):include(path)
     for pattern in ['scripts/v2_hmm*.py','backend/quantradar2/hmm*.py','examples/v2/hmm*.py','tests/v2/test_hmm*.py']:
