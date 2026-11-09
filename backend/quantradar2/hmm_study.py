@@ -154,7 +154,9 @@ def overview(root,paper):
     if paper not in [1,2]:raise KeyError(paper)
     study=base(root)
     if paper==1:
-        comparison=read(study/'PAPER1_COMPARISON_WITH_INDUSTRY_BENCHMARK_WINS.json',None)
+        comparison=read(study/'PAPER1_COMPARISON_WITH_INDUSTRY_YEARLY_ANNUAL.json',None)
+        if comparison is None:
+            comparison=read(study/'PAPER1_COMPARISON_WITH_INDUSTRY_BENCHMARK_WINS.json',None)
         if comparison is None:
             comparison=read(study/'PAPER1_COMPARISON_WITH_INDUSTRY.json',{})
     else:
@@ -169,7 +171,9 @@ def overview(root,paper):
         add_benchmark_grid(study, targets)
         account_ids={row['id'] for row in rows}
         if {'long_short_label_stable','industry_float_june2007_proxy_hedge_label_stable'} <= account_ids:
-            stable=read(study/'PAPER1_COMPARISON_LABEL_STABLE_JUNE2007_PROXY_BENCHMARK_WINS.json',None)
+            stable=read(study/'PAPER1_COMPARISON_LABEL_STABLE_JUNE2007_PROXY_YEARLY_ANNUAL.json',None)
+            if stable is None:
+                stable=read(study/'PAPER1_COMPARISON_LABEL_STABLE_JUNE2007_PROXY_BENCHMARK_WINS.json',None)
             if stable is None:
                 stable=read(study/'PAPER1_COMPARISON_LABEL_STABLE_JUNE2007_PROXY.json',{})
             stable_by_id={row['id']:row for row in stable.get('targets',[])}
@@ -178,7 +182,9 @@ def overview(root,paper):
                 if alternative is not None:
                     target['stable_label']={key:alternative[key] for key in ('local_value','status',
                         'diagnostic_local_value','diagnostic_difference','difference_display_units') if key in alternative}
-        tolerance_source=read(study/'PAPER1_COMPARISON_JUNE2007_PROXY_BENCHMARK_WINS.json',None)
+        tolerance_source=read(study/'PAPER1_COMPARISON_JUNE2007_PROXY_YEARLY_ANNUAL.json',None)
+        if tolerance_source is None:
+            tolerance_source=read(study/'PAPER1_COMPARISON_JUNE2007_PROXY_BENCHMARK_WINS.json',None)
         if tolerance_source is None:
             tolerance_source=read(study/'PAPER1_COMPARISON_JUNE2007_PROXY.json',comparison)
         factor=read(study/'stock-model-v2/result.json',{})

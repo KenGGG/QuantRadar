@@ -47,6 +47,8 @@ def main():
             first=int(np.flatnonzero(mask)[0]);base=float(ledger.nav.iloc[first-1]) if first else 1.
             part['nav']=part.nav/base
             vals=account_metrics(part)
+            if 2008<=year<=2017:
+                vals['annual_pct']=vals['return_pct']
             vals['win_pct']=wins(name,year)
             yearly[name,str(year)]=vals
     mapped={
@@ -74,7 +76,7 @@ def main():
         'metric_conventions':{'annualization':'250 sessions compound',
             'win_rate':'positive signal-close to next-signal-close post-fee NAV intervals; index uses model decision dates; terminal partial interval included',
             'turnover':'half of gross absolute traded notional divided by pretrade equity, excluding first allocation',
-            'yearly':'year-end NAV divided by previous year-end; partial years compounded by actual included sessions',
+            'yearly':'year-end NAV divided by previous year-end; full calendar years use realized return as annual return; partial years use 250-session annualization',
             'benchmark':'actual QMT CSI500 index; paper figures also label500equal-weight, whose exact convention is unresolved'},
         'strict_reproduction_accepted':False}
     (BASE/args.output).write_text(json.dumps(output,ensure_ascii=False,indent=2,allow_nan=False)+'\n',encoding='utf-8')

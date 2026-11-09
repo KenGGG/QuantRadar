@@ -59,6 +59,16 @@ def main():
         expected={r['id']:tuple(r[field] for field in target_fields) for r in published_targets if r['paper']==paper}
         actual={r['id']:tuple(r[field] for field in target_fields) for r in view['comparisons']}
         assert actual==expected,identity
+        if paper==1 and (BASE/'PAPER1_COMPARISON_WITH_INDUSTRY_YEARLY_ANNUAL.json').is_file():
+            rows={(r['table'],r['row'],r['metric']):r for r in view['comparisons']}
+            for table in ('table2','table4','table6'):
+                for year in map(str,range(2008,2018)):
+                    annual=rows[table,year,'annual_pct']
+                    realized=rows[table,year,'return_pct']
+                    for pair in ((annual,realized),(annual['stable_label'],realized['stable_label'])):
+                        left,right=(r.get('local_value') if r.get('local_value') is not None
+                                    else r['diagnostic_local_value'] for r in pair)
+                        assert left==right,(table,year)
         if paper==1 and (BASE/'PAPER1_COMPARISON_WITH_INDUSTRY_BENCHMARK_WINS.json').is_file():
             benchmark_wins=[r for r in view['comparisons'] if r['row']=='中证500' and r['metric']=='win_pct']
             assert len(benchmark_wins)==3

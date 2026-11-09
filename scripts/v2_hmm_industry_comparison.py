@@ -35,7 +35,10 @@ def main():
         for year in map(str,range(2007,2019)):
             mask=ledger.date.str.startswith(year);part=ledger.loc[mask].copy();i=np.flatnonzero(mask)[0]
             part['nav']/=float(ledger.nav.iloc[i-1]) if i else 1
-            y=account_metrics(part);y['win_pct']=wins(year);yearly[name,year]=y
+            y=account_metrics(part)
+            if '2008'<=year<='2017':
+                y['annual_pct']=y['return_pct']
+            y['win_pct']=wins(year);yearly[name,year]=y
     for row in result['targets']:
         table,label,key=row['table'],row['row'],row['metric']
         if not (table in ['table5','table6'] or table=='table7' and label=='industry_neutral'):continue
