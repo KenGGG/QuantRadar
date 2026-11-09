@@ -113,7 +113,7 @@ def main():
                      'TIMING_BR_CSI300_JOINT_TRADE_SIGNATURE.json','TIMING_BR_SMA_ATR14_SENSITIVITY.json',
                      'TIMING_BR_MACD_LINE_SENSITIVITY.json','TIMING_BR_ATR_MACD_INTERACTION.json',
                      'TIMING_BR_MACD_LINE_REPLAY.json','TIMING_BR_SIGNED_EFFICIENCY20_SENSITIVITY.json',
-                     'TIMING_BR_MFI10_SENSITIVITY.json']:
+                     'TIMING_BR_MFI10_SENSITIVITY.json','TIMING_BR20_WINDOW_SENSITIVITY.json']:
             include(BASE/name)
     for path in (ROOT/'docs/research/hmm-papers').glob('*'):include(path)
     for pattern in ['scripts/v2_hmm*.py','backend/quantradar2/hmm*.py','examples/v2/hmm*.py','tests/v2/test_hmm*.py']:
