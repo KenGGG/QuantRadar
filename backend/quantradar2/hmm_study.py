@@ -108,13 +108,30 @@ def accounts(root,paper):
 def add_benchmark_grid(study, targets):
     controls = read(study/'STOCK_INDEX_560_GRID_ACCOUNT_CONTROLS.json', {})
     official = controls.get('official_benchmark')
-    if official is None:
+    if not isinstance(official, dict):
         return
-    grid = read(study/'STOCK_INDEX_560_GRID_RECONCILIATION.json', {})
+    grid_file = study/'STOCK_INDEX_560_GRID_RECONCILIATION.json'
+    grid = read(grid_file, {})
     matches = grid.get('display_matches', [])
     if len(matches) != 1:
         return
     sample = matches[0]
+    provenance = official.get('provenance', {})
+    if not isinstance(sample, dict) or not isinstance(provenance, dict):
+        return
+    periods = grid.get('paper', {}).get('periods')
+    if (provenance.get('start'), provenance.get('end'), provenance.get('periods')) != (
+        sample.get('start'), sample.get('end'), periods
+    ) or periods != 560:
+        return
+    sources = {
+        'grid_sha256': grid_file,
+        'qmt_sha256': study/'intake/000905.SH.csv',
+        'official_sha256': study/'csi-000905-official-20070201-20180815.json',
+    }
+    for key, path in sources.items():
+        if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != provenance.get(key):
+            return
     annual = official['annualized_49_pct']
     for target in targets:
         if target.get('row') != '中证500' or target['table'] not in ('table1', 'table3', 'table5'):
@@ -129,7 +146,7 @@ def add_benchmark_grid(study, targets):
         difference = value-target['displayed_value']
         target['benchmark_grid'] = {'local_value': value, 'difference_display_units': difference,
             'matches_display': abs(difference) <= target['tolerance_display_units']+1e-12,
-            'start': sample['start'], 'end': sample['end'], 'periods': grid['paper']['periods'],
+            'start': sample['start'], 'end': sample['end'], 'periods': periods,
             'source': '中证指数公司冻结日线 · 每五个交易日收盘采样'}
 
 

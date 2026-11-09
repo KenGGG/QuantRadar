@@ -30,19 +30,36 @@ def test_downloads_require_exact_registered_account_and_file_kind(tmp_path):
     assert account_file(tmp_path,1,'long_short','trades').name=='trades.csv'
 
 
-def test_benchmark_grid_is_separate_from_full_date_comparison(tmp_path):
+@pytest.mark.parametrize('stale', [None, 'grid', 'official', 'qmt', 'end'])
+def test_benchmark_grid_is_separate_from_full_date_comparison(tmp_path, stale):
     base=fixture(tmp_path)
     target={'id':'benchmark','table':'table3','row':'中证500','metric':'volatility_pct',
             'status':'different','local_value':32.59,'displayed_value':23.79,'tolerance_display_units':.005}
     (base/'PAPER1_COMPARISON_WITH_INDUSTRY.json').write_text(
         json.dumps({'targets':[target,target|{'id':'other','row':'多头'}]}))
-    (base/'STOCK_INDEX_560_GRID_RECONCILIATION.json').write_text(json.dumps({
+    grid=base/'STOCK_INDEX_560_GRID_RECONCILIATION.json'
+    grid.write_text(json.dumps({
         'paper':{'periods':560},'display_matches':[{'start':'2007-02-01','end':'2018-08-06'}]}))
+    qmt=base/'intake/000905.SH.csv'
+    qmt.parent.mkdir()
+    qmt.write_bytes(b'fixture qmt')
+    official=base/'csi-000905-official-20070201-20180815.json'
+    official.write_bytes(b'fixture official')
+    provenance={'start':'2007-02-01','end':'2018-08-06','periods':560}
+    for name,path in [('grid',grid),('official',official),('qmt',qmt)]:
+        provenance[name+'_sha256']=hashlib.sha256(path.read_bytes()).hexdigest()
+        if stale==name:
+            path.write_bytes(path.read_bytes()+b'\n')
+    if stale=='end':
+        provenance['end']='2018-08-15'
     (base/'STOCK_INDEX_560_GRID_ACCOUNT_CONTROLS.json').write_text(json.dumps({'official_benchmark':{
         'annualized_49_pct':7.2626,'volatility_49_pct':33.6393,'volatility_24_5_pct':23.7866,
-        'compound_pct':122.8331,'drawdown_pct':-71.7214,'win_pct':56.0714}}))
+        'compound_pct':122.8331,'drawdown_pct':-71.7214,'win_pct':56.0714,'provenance':provenance}}))
     benchmark,other=overview(tmp_path,1)['comparisons']
     assert benchmark['local_value']==32.59 and benchmark['status']=='different'
+    if stale:
+        assert 'benchmark_grid' not in benchmark and 'benchmark_grid' not in other
+        return
     assert benchmark['benchmark_grid']['local_value']==23.7866
     assert benchmark['benchmark_grid']['matches_display'] is True
     assert benchmark['benchmark_grid']['end']=='2018-08-06'
