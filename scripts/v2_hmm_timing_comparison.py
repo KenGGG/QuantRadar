@@ -45,7 +45,13 @@ def main():
     groups={'HMM':[r['variants']['static']['metrics'] for r in models if r['market']=='CSI300' and len(r['features'])==6 and r['variants']],
       'MA':[r['metrics'] for r in controls if r['market']=='CSI300' and '-MA' in r['id']],
       'kmeans':[r['metrics'] for r in controls if r['market']=='CSI300' and 'kmeans' in r['id'] and r['id'].endswith('-static')]}
+    paper_control_annual={}
     for name,rows in groups.items():
+      if name in {'MA','kmeans'}:
+        # The displayed cumulative/annual pairs admit the inclusive 1094-day window.
+        linear=[r['return_pct']*365/1094 for r in rows]
+        for label,aggregate in [('Avg',np.mean),('Max',np.max),('Min',np.min),('SD',np.std)]:
+            paper_control_annual[name+'.'+label]=float(aggregate(linear))
       for key in metrics:
         vals=[r[key] for r in rows]
         if any(v is None for v in vals):continue
@@ -55,9 +61,19 @@ def main():
     for target in [t for t in targets if t['paper']==2]:
         local=values.get((target['table'],target['row'],target['metric']))
         delta=local-target['displayed_value'] if local is not None else None
-        comparison.append({**target,'local_value':local,'difference':delta,
+        entry={**target,'local_value':local,'difference':delta,
           'status':'unavailable' if local is None else 'matched_display_precision' if abs(delta)<=target['tolerance_display_units'] else 'different',
-          'metric_qualification':'Local actual-calendar CAGR; paper annualization inconsistent' if target['metric']=='annual_pct' else None})
+          'metric_qualification':'Local actual-calendar CAGR; paper annualization inconsistent' if target['metric']=='annual_pct' else None}
+        if target['table']=='table5' and target['metric']=='annual_pct' and target['row'] in paper_control_annual:
+            value=paper_control_annual[target['row']]
+            difference=value-target['displayed_value']
+            entry['paper_convention_diagnostic']={
+                'convention':'Cumulative return × 365 / 1094 inclusive calendar days, then aggregate',
+                'local_value':value,'difference':difference,
+                'within_display_tolerance':abs(difference)<=target['tolerance_display_units'],
+                'within_provisional_half_point':abs(difference)<=.5,
+            }
+        comparison.append(entry)
     output={'strict_reproduction_accepted':False,'feature_screen':screen,'locally_selected_features':selected,
       'local_composite_status':'NO_FEATURES_QUALIFY_WITH_ALL12_VALID_SCORES' if not selected else 'LOCAL_SELECTED_BRANCH_REQUIRED',
       'published_six_branch':'Independently fixed to published features; never substituted for failed local selection.',

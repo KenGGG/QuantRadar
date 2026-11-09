@@ -87,6 +87,9 @@ def main():
         else:
             assert not grids
         if paper==2:
+            overlays=[r for r in view['comparisons'] if 'paper_convention_diagnostic' in r]
+            assert len(overlays)==8
+            assert all(r['table']=='table5' and r['metric']=='annual_pct' for r in overlays)
             scores={r['row']:r['displayed_value'] for r in view['comparisons'] if r['table']=='table1'}
             assert scores['BR']==12.9 and scores['AR']==6.9
             model=next(r for r in view['accounts'] if r['id']=='CSI300-published_six-9-dynamic')

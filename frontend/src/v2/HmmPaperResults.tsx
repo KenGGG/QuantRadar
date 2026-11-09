@@ -5,8 +5,9 @@ import HmmDiagnostics,{type Diagnostic} from './HmmDiagnostics';
 type Metrics=Record<string,number|string|null>;
 type Account={id:string,label:string,market:string,kind:string,mode?:string,metrics:Metrics,future_information:boolean,arithmetic_audited:boolean};
 type BenchmarkGrid={local_value:number,difference_display_units:number,matches_display:boolean,start:string,end:string,periods:number,source:string};
+type PaperConvention={local_value:number,within_provisional_half_point:boolean};
 type StableLabel={local_value:number|null,diagnostic_local_value?:number,status:string};
-type Comparison={id:string,table:string,row:string,metric:string,pdf_page:number,displayed_value:number,local_value:number|null,diagnostic_local_value?:number,diagnostic_total_cap_value?:number,difference?:number,difference_display_units?:number,diagnostic_difference?:number,within_provisional_percentage_tolerance?:boolean|null,status:string,reason?:string,uses_future_state_set:boolean,benchmark_grid?:BenchmarkGrid,stable_label?:StableLabel};
+type Comparison={id:string,table:string,row:string,metric:string,pdf_page:number,displayed_value:number,local_value:number|null,diagnostic_local_value?:number,diagnostic_total_cap_value?:number,difference?:number,difference_display_units?:number,diagnostic_difference?:number,within_provisional_percentage_tolerance?:boolean|null,status:string,reason?:string,uses_future_state_set:boolean,benchmark_grid?:BenchmarkGrid,stable_label?:StableLabel,paper_convention_diagnostic?:PaperConvention};
 type Screen={feature:string,valid_scores:number,score:number|null,available_case_score_diagnostic:number|null,selected:boolean,failure_reason:string};
 type View={notes:string[],counts:Record<string,number>,comparisons:Comparison[],accounts:Account[],diagnostic:Diagnostic,feature_screen:Screen[],pool_comparison:{row:string,local_initial_pool:number[],local_terminal_pool:number[],future_information:boolean}[]};
 type Curve={id:string,points:{date:string,nav:number}[],files:Record<string,string>};
@@ -59,7 +60,7 @@ export default function HmmPaperResults({paper}:{paper:number}){
             稳定标签 {number(r.stable_label.local_value??r.stable_label.diagnostic_local_value)} · {status[r.stable_label.status]??r.stable_label.status}
           </div>}</>},{title:'本地减原文',render:(_,r)=>number(r.difference_display_units??r.difference??r.diagnostic_difference)},
           {title:'核对状态',render:(_,r)=><><Tag color={r.status==='matched_display_precision'?'blue':'orange'}>{status[r.status]??r.status}</Tag>{r.within_provisional_percentage_tolerance===true&&<Tag color="green">暂定容差内</Tag>}{r.uses_future_state_set&&<Tag color="red">原文未来状态集</Tag>}</>},
-          {title:'可比性说明',render:(_,r)=><>{r.reason??(r.metric==='annual_pct'&&paper===2?'本地标准CAGR，原文年化口径不一致':'显示容差内也不代表严格复现')}{r.benchmark_grid&&<div>
+          {title:'可比性说明',render:(_,r)=><>{r.reason??(r.metric==='annual_pct'&&paper===2?'本地标准CAGR，原文年化口径不一致':'显示容差内也不代表严格复现')}{r.paper_convention_diagnostic&&<div>按论文表格推断的线性年化 {number(r.paper_convention_diagnostic.local_value)} · {r.paper_convention_diagnostic.within_provisional_half_point?'暂定容差内':'超出暂定容差'}</div>}{r.benchmark_grid&&<div>
             <strong>{r.benchmark_grid.periods} 期基准采样值 {number(r.benchmark_grid.local_value)}</strong> · {r.benchmark_grid.matches_display?'显示容差内':'数值不同'}<br/>
             {r.benchmark_grid.start} 至 {r.benchmark_grid.end}<br/>{r.benchmark_grid.source}
           </div>}</>} ]}/></>},
