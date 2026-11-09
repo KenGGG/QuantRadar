@@ -58,6 +58,8 @@ def main():
         include(BASE/'check_native_rights_holdings.py')
         include(BASE/'RIGHTS_SCREEN_native-label-stable-v1.json')
         include(BASE/'compare_native_rights_stable.py')
+        include(BASE/'RIGHTS_SCREEN_native-label-stable-rights-v1.json')
+        include(BASE/'RIGHTS_COMPARISON_native-label-stable-rights-v1.json')
         include(BASE/'replay_decile_boundaries.py')
         include(BASE/'stock-decile-boundary-v1/result.json')
         include(BASE/'check_stock_win_counts.py')
