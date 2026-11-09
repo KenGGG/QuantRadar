@@ -47,7 +47,8 @@ def accounts(root,paper):
             for mode,v in r.get('variants',{}).items():
                 label=f"{r['market']} · {','.join(r['features'])} · {r['states']}状态 · {mode}"
                 add(r['id']+'-'+mode,label,r['market'],'HMM理论账户',v['metrics'],study/'timing-models-v2'/r['id'],mode=mode,future=mode=='oracle',qualified=audited,variant=mode)
-        for folder,kind in [('timing-controls-v1','对照账户'),('timing-interpretations-v1','公式歧义诊断')]:
+        for folder,kind in [('timing-controls-v1','对照账户'),('timing-interpretations-v1','公式歧义诊断'),
+                            ('timing-append-only-v1','动态状态池仅增不减诊断')]:
             audited=bool(read(study/folder/'independent-account-audit.json',{}).get('passed'))
             for r in read(study/folder/'result.json',{}).get('records',[]):
                 add(r['id'],r['id'],r['market'],kind,r['metrics'],study/folder/r['id'],future=r.get('future_information',False),qualified=audited)

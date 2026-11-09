@@ -11,7 +11,7 @@ def main():
         data=json.loads((BASE/name).read_text(encoding='utf-8'))
         assert data.get('passed') or data.get('arithmetic_and_causality_passed'),name
     directories=(['stock-panel-v2','stock-model-v2','stock-accounts-v2','industry-accounts-v1','industry-inputs-v1','native-prepared-v2','native-run-v3'] if paper==1 else [
-      'timing-inputs-v1','timing-models-v2','timing-controls-v1','timing-interpretations-v1','timing-native-prepared-v2','timing-native-v3'])
+      'timing-inputs-v1','timing-models-v2','timing-controls-v1','timing-interpretations-v1','timing-append-only-v1','timing-native-prepared-v2','timing-native-v3'])
     rights_audit=BASE/'native-rights-v3/INDEPENDENT_AUDIT.json'
     if paper==1 and rights_audit.is_file():
         rights=json.loads(rights_audit.read_text(encoding='utf-8'))
