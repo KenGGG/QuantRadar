@@ -37,6 +37,9 @@ def main():
         include(BASE/'csi-000905-official-20070201-20180815.json')
         for path in (BASE/'industry-capital-v1').glob('*'):include(path)
         for path in (BASE/'alias-intake-v1').glob('*.json'):include(path)
+    else:
+        for pattern in ['csi-000300-official-????.json','csi-000300-official-boundary-????.json','CSI300_OFFICIAL_*.json']:
+            for path in BASE.glob(pattern):include(path)
     for path in (ROOT/'docs/research/hmm-papers').glob('*'):include(path)
     for pattern in ['scripts/v2_hmm*.py','backend/quantradar2/hmm*.py','examples/v2/hmm*.py','tests/v2/test_hmm*.py']:
         for path in ROOT.glob(pattern):include(path)
