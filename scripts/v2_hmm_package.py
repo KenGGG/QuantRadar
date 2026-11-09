@@ -17,6 +17,11 @@ def main():
         rights=json.loads(rights_audit.read_text(encoding='utf-8'))
         assert rights['arithmetic_and_causality_passed'] and rights['independent_rights_lifecycle_checks']>0
         directories.append('native-rights-v3')
+    proxy=BASE/'industry-accounts-june2007-v1'
+    if paper==1 and (proxy/'result.json').is_file():
+        for name in ['independent-account-audit.json','independent-allocation-audit.json']:
+            assert json.loads((proxy/name).read_text(encoding='utf-8'))['passed'],name
+        directories.append(proxy.name)
     files={}
     def include(path,archive=None):
         if not path.is_file() or path.suffix in ['.log','.pyc'] or '__pycache__' in path.parts:return

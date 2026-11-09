@@ -1,6 +1,6 @@
 """Attach incomplete-industry diagnostics without treating them as paper matches."""
 from pathlib import Path
-import sys,json
+import argparse,sys,json
 import pandas as pd
 import numpy as np
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'backend'))
@@ -8,11 +8,15 @@ from quantradar2.hmm_accounts import account_metrics
 BASE=ROOT/'var/quantradar2/research/hmm-papers'
 
 def main():
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--june-2007-proxy',action='store_true')
+    proxy=parser.parse_args().june_2007_proxy
+    directory=BASE/('industry-accounts-june2007-v1' if proxy else 'industry-accounts-v1')
     result=json.loads((BASE/'PAPER1_COMPARISON_V2.json').read_text(encoding='utf-8'))
-    accounts=json.loads((BASE/'industry-accounts-v1/result.json').read_text())['accounts'];stats={};yearly={}
+    accounts=json.loads((directory/'result.json').read_text())['accounts'];stats={};yearly={}
     for account in accounts:
-        name=account['id'];ledger=pd.read_csv(BASE/f'industry-accounts-v1/{name}/daily.csv');nav=ledger.set_index('date').nav
-        days=pd.read_csv(BASE/f'industry-accounts-v1/{name}/targets.csv').date.unique().tolist()
+        name=account['id'];ledger=pd.read_csv(directory/name/'daily.csv');nav=ledger.set_index('date').nav
+        days=pd.read_csv(directory/name/'targets.csv').date.unique().tolist()
         intervals=[(d,days[i+1] if i+1<len(days) else nav.index[-1]) for i,d in enumerate(days)]
         def wins(year=None):
             values=[nav.loc[b]/nav.loc[a]-1 for a,b in intervals if a<b and (year is None or a.startswith(year))]
@@ -31,15 +35,18 @@ def main():
             continue
         values={}
         for basis in ['float','total']:
-            name=f'industry_{basis}_unknown_cash'+('' if table=='table5' and label=='多头' else '_hedge')
+            suffix='june2007_proxy' if proxy else 'unknown_cash'
+            name=f'industry_{basis}_{suffix}'+('' if table=='table5' and label=='多头' else '_hedge')
             values[basis]=(yearly[name,label] if table=='table6' else stats[name]).get(key)
         row['diagnostic_local_value']=values['float'];row['diagnostic_total_cap_value']=values['total']
         row['diagnostic_difference']=values['float']-row['displayed_value'] if values['float'] is not None else None
         row['status']='diagnostic_not_comparable';row['numerical_match']=None
-        row['reason']='Official history leaves97 member-sessions unclassified; unknown and empty eligible-industry budgets remain cash. Historical taxonomy/vintage and cap convention differ or are undisclosed. These are full-date diagnostic values, not completed original industry reproduction.'
+        row['reason']=('June month-end proxy assigns the July 2 archive classification to 97 missing member-sessions. Historical taxonomy/vintage and cap convention remain unresolved.'
+                       if proxy else 'Official history leaves97 member-sessions unclassified; unknown and empty eligible-industry budgets remain cash. Historical taxonomy/vintage and cap convention differ or are undisclosed. These are full-date diagnostic values, not completed original industry reproduction.')
     result['counts']={s:sum(r['status']==s for r in result['targets']) for s in ['unavailable','diagnostic_not_comparable','matched_display_precision','different']}
     result['industry_diagnostic_metrics']=stats
-    (BASE/'PAPER1_COMPARISON_WITH_INDUSTRY.json').write_text(json.dumps(result,indent=2,ensure_ascii=False,allow_nan=False)+'\n',encoding='utf-8')
+    filename='PAPER1_COMPARISON_JUNE2007_PROXY.json' if proxy else 'PAPER1_COMPARISON_WITH_INDUSTRY.json'
+    (BASE/filename).write_text(json.dumps(result,indent=2,ensure_ascii=False,allow_nan=False)+'\n',encoding='utf-8')
     print(json.dumps(result['counts']))
 
 if __name__=='__main__':main()

@@ -5,7 +5,7 @@ result. No current industry, future backfill or shortened evaluation is used.
 """
 from pathlib import Path
 from decimal import Decimal,ROUND_HALF_UP
-import sys,json,hashlib
+import argparse,sys,json,hashlib
 import pandas as pd
 import numpy as np
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'backend'))
@@ -14,12 +14,30 @@ from quantradar2.hmm_reproduction import select_decile
 BASE=ROOT/'var/quantradar2/research/hmm-papers'
 
 def main():
-    out=BASE/'industry-accounts-v1'
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--june-2007-proxy',action='store_true')
+    proxy=parser.parse_args().june_2007_proxy
+    out=BASE/('industry-accounts-june2007-v1' if proxy else 'industry-accounts-v1')
     if (out/'result.json').exists():raise SystemExit('Existing result retained')
     out.mkdir(exist_ok=True)
     panel=BASE/'stock-panel-v2';models=BASE/'stock-model-v2'
     dates=json.loads((panel/'dates.json').read_text());symbols=json.loads((panel/'symbols.json').read_text())
     members=np.load(panel/'member.npy');industries=np.load(BASE/'industry-inputs-v1/industry.npy')
+    imputation=None
+    if proxy:
+        history=pd.read_csv(BASE/'industry-inputs-v1/effective-history.csv')
+        history=history[history.symbol.eq('000926.SZ')].sort_values('effective_date')
+        source=history.iloc[0]
+        if source.effective_date!='2007-07-02' or source.industry_level1!=230000:
+            raise ValueError('Unexpected source for the June 2007 proxy')
+        column=symbols.index('000926.SZ')
+        period=np.array(['2007-02-01'<=day<='2007-06-30' for day in dates])
+        missing=period & members[:,column] & (industries[:,column]==0)
+        if missing.sum()!=97:
+            raise ValueError('Unexpected missing industry coverage')
+        industries[missing,column]=int(source.industry_level1)
+        imputation=dict(symbol='000926.SZ',sessions=97,anchor='2007-06-30',
+                        source_effective_date=source.effective_date,industry_level1=int(source.industry_level1))
     prices=pd.DataFrame(np.load(panel/'economic_close.npy'),index=dates,columns=symbols).loc['2007-02-01':'2018-08-15'].copy()
     index=pd.read_csv(BASE/'intake/000905.SH.csv').set_index('date').close;prices['CSI500_INDEX']=index/index.iloc[0]
     result=json.loads((models/'result.json').read_text());summaries=[];audits=[]
@@ -41,7 +59,7 @@ def main():
         target=pd.Series(weights,dtype=float);targets[day]=target;held=list(target.index)
         audits.append({'basis':basis,'date':day,'target_count_N':n,'cash_weight':1-float(target.sum()),'industries':details})
       for hedge in [False,True]:
-        name=f'industry_{basis}_unknown_cash'+('_hedge' if hedge else '')
+        name=f'industry_{basis}_'+('june2007_proxy' if proxy else 'unknown_cash')+('_hedge' if hedge else '')
         schedule={d:pd.concat([w,pd.Series({'CSI500_INDEX':-1.})]) if hedge else w for d,w in targets.items()}
         ledger,trades=fractional_book(prices,schedule,cost=.002)
         directory=out/name;directory.mkdir(exist_ok=True)
@@ -52,7 +70,9 @@ def main():
         summaries.append(summary);print(json.dumps({'id':name,'metrics':summary['metrics']}),flush=True)
     (out/'allocation-audit.json').write_text(json.dumps(audits,indent=2)+'\n')
     (out/'result.json').write_text(json.dumps({'status':'INCOMPLETE_INDUSTRY_DIAGNOSTIC','strict_reproduction_accepted':False,'accounts':summaries,
-      'missing_industry_member_sessions':97,'assumptions':['Unknown industry budget remains cash; no future labels backfilled.',
+      'missing_industry_member_sessions':97,'imputation':imputation,
+      'assumptions':[('June month-end proxy uses the first archive entry effective July 2 for the 97 missing sessions.'
+                      if proxy else 'Unknown industry budget remains cash; no future labels backfilled.'),
       'Industry with no eligible stock leaves its budget cash; no renormalization.',
       'Primary float cap and disclosed full-cap sensitivity; both costs0.2% each side.',
       'Theoretical same-close economic units; not native deliverable shares.'],
