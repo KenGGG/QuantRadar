@@ -14,8 +14,10 @@ def main():
     assert get('/api/v2/health')['trading'] is False
     items={r['id']:r for r in get('/api/v2/report-reproduction')['items']};evidence=[]
     sources=json.loads((ROOT/'docs/research/hmm-papers/sources.json').read_text(encoding='utf-8'))
+    rights_audit=BASE/'native-rights-v3/INDEPENDENT_AUDIT.json'
+    rights_available=rights_audit.is_file()
     for paper,identity,ntargets,naccounts,case,days in [
-      (1,'hmm-stock-selection',307,20,'native-next-open',2808),(2,'hmm-market-timing',285,1027,'ETF-dynamic',733)]:
+      (1,'hmm-stock-selection',307,20+int(rights_available),'native-next-open',2808),(2,'hmm-market-timing',285,1027,'ETF-dynamic',733)]:
         assert items[identity]['hmm_paper']==paper
         detail=get('/api/v2/report-reproduction/reports/'+identity);assert detail['hmm_paper']==paper
         view=get(f'/api/v2/hmm-papers/{paper}');assert view['strict_reproduction_accepted'] is False
@@ -24,6 +26,12 @@ def main():
         account=next(r for r in view['accounts'] if r['id']==case);assert account['arithmetic_audited'] and account['metrics']['fills']>0 and account['metrics']['fees_cny']>0
         series=get(f'/api/v2/hmm-papers/{paper}/accounts/{case}');assert len(series['points'])==days
         assert abs(series['points'][-1]['nav']*100000-account['metrics']['ending_cny'])<1e-6
+        if paper==1 and rights_available:
+            rights=next(r for r in view['accounts'] if r['id']=='native-rights-subscription')
+            assert rights['arithmetic_audited'] and not rights['strict_reproduction_accepted']
+            rights_series=get('/api/v2/hmm-papers/1/accounts/native-rights-subscription')
+            assert len(rights_series['points'])==2808
+            assert abs(rights_series['points'][-1]['nav']*100000-rights['metrics']['ending_cny'])<1e-6
         csv=file_hash(series['files']['daily']);assert csv['bytes']>1000
         pdf=file_hash(detail['source_api']);assert pdf['sha256']==next(s['sha256'] for s in sources if s['id']==paper)
         bundle=file_hash(detail['export_api']);receipt=json.loads((BASE/f'paper{paper}-bundle-receipt.json').read_text());assert bundle['sha256']==receipt['sha256'] and bundle['bytes']==receipt['bytes']

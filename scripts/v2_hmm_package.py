@@ -12,6 +12,11 @@ def main():
         assert data.get('passed') or data.get('arithmetic_and_causality_passed'),name
     directories=(['stock-panel-v2','stock-model-v2','stock-accounts-v2','industry-accounts-v1','industry-inputs-v1','native-prepared-v2','native-run-v3'] if paper==1 else [
       'timing-inputs-v1','timing-models-v2','timing-controls-v1','timing-interpretations-v1','timing-native-prepared-v2','timing-native-v3'])
+    rights_audit=BASE/'native-rights-v3/INDEPENDENT_AUDIT.json'
+    if paper==1 and rights_audit.is_file():
+        rights=json.loads(rights_audit.read_text(encoding='utf-8'))
+        assert rights['arithmetic_and_causality_passed'] and rights['independent_rights_lifecycle_checks']>0
+        directories.append('native-rights-v3')
     files={}
     def include(path,archive=None):
         if not path.is_file() or path.suffix in ['.log','.pyc'] or '__pycache__' in path.parts:return
@@ -20,6 +25,7 @@ def main():
         for path in (BASE/directory).rglob('*'):include(path)
     for path in (BASE/'runtime-snapshot').glob('*'):include(path)
     if paper==1:
+        include(BASE/'REPLAY-native-rights-v3.json')
         include(BASE/'intake/000905.SH.csv')
         for path in (BASE/'industry-capital-v1').glob('*'):include(path)
         for path in (BASE/'alias-intake-v1').glob('*.json'):include(path)

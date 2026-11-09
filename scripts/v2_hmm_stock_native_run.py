@@ -17,7 +17,9 @@ def dump(path,value):path.write_text(json.dumps(value,ensure_ascii=False,indent=
 
 
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('--smoke',action='store_true');parser.add_argument('--replay',action='store_true');parser.add_argument('--models',default='stock-model-v1');parser.add_argument('--panel',default='stock-panel-v1');parser.add_argument('--prepared',default='native-prepared-v1');parser.add_argument('--output');args=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument('--smoke',action='store_true');parser.add_argument('--replay',action='store_true');parser.add_argument('--models',default='stock-model-v1');parser.add_argument('--panel',default='stock-panel-v1');parser.add_argument('--prepared',default='native-prepared-v1');parser.add_argument('--output');
+    parser.add_argument('--subscribe-rights', action='store_true')
+    args=parser.parse_args()
     from quantradar2.hmm_native import HMMNativeProvider
     from quantradar2.hmm_stock_engine import HMMStockEngine as JoinQuantBacktestEngine
     from quantradar2.runner import plain
@@ -49,16 +51,27 @@ def main():
     code_paths=[Path(__file__),ROOT/'examples/v2/hmm_stock_selection.py',ROOT/'backend/quantradar2/hmm_native.py',
         ROOT/'backend/quantradar2/dynamic_prepared.py',ROOT/'backend/quantradar2/compat_engine.py',
         ROOT/'backend/quantradar2/hmm_reproduction.py',ROOT/'backend/quantradar2/hmm_stock_engine.py']
+    rights_options={}
+    if args.subscribe_rights:
+        if args.smoke or not args.output:
+            parser.error("--subscribe-rights requires a full run with a distinct --output")
+        from quantradar2.hmm_rights_engine import HMMRightsEngine
+        from v2_hmm_rights_diagnostic import ISSUES
+        JoinQuantBacktestEngine = HMMRightsEngine
+        rights_options["rights_issues"] = ISSUES
+        code_paths.extend([ROOT/'backend/quantradar2/hmm_rights_engine.py', ROOT/'scripts/v2_hmm_rights_diagnostic.py'])
     identities={str(p):digest(p) for p in code_paths}
     request={'start':'2007-02-01','end':end,'initial_cash':100000.,'execution':'next-session daily-open approximation',
         'factor_files':source_hashes,'models':args.models,'prepared':args.prepared,'panel':args.panel,'code':identities,'snapshot_sha256':digest(prepared/'manifest.json'),
         'strict_reproduction_accepted':False,'corporate_policy':'frozen action effective date even if paused; suspended split/cash-adjusted carry mark','retention':'actual native positions; frozen past-only factors'}
+    if args.subscribe_rights:request['rights_policy']='Full subscription on first payment day before open; listing-day release; pending marks use cost before ex-date and raw close thereafter'
     dump(out/'request.json',request)
     source=(ROOT/'examples/v2/hmm_stock_selection.py').read_text(encoding='utf-8')
     (out/'strategy.py').write_text(source,encoding='utf-8')
     provider=HMMNativeProvider(prepared);set_data_provider(provider)
+    if args.subscribe_rights:rights_options['frozen_provider']=provider
     try:
-        engine=JoinQuantBacktestEngine(strict_data=True,strategy_file=str(out/'strategy.py'),
+        engine=JoinQuantBacktestEngine(**rights_options,strict_data=True,strategy_file=str(out/'strategy.py'),
             start_date='2007-02-01',end_date=end,frequency='day',initial_cash=100000.,benchmark='000905.XSHG',
             extras={'schedule':schedule,'signal_dates':signal_dates},log_file=str(out/'backtest.log'))
         result=engine.run()
@@ -71,6 +84,10 @@ def main():
         dump(out/'selection_audit.json',plain(engine.context.selection_audit))
         dump(out/'corporate_events.json',plain(result.get('events',[])))
         dump(out/'meta.json',plain(result.get('meta',{})))
+        if args.subscribe_rights:
+            if len(engine.rights_events)!=2*len(ISSUES) or engine.pending_rights:
+                raise ValueError('Incomplete rights lifecycle')
+            dump(out/'rights.json',{'events':engine.rights_events,'pending_marks':engine.pending_marks})
         (out/'LIMITATIONS.txt').write_text('\n'.join(provider.dataset['limitations'])+'\n',encoding='utf-8')
         files={p.name:digest(p) for p in out.iterdir() if p.is_file() and p.name!='DONE.json'}
         dump(out/'DONE.json',{'status':'NATIVE_DIAGNOSTIC_SUCCEEDED','network_fallback':False,

@@ -2,7 +2,7 @@
 from pathlib import Path
 import argparse,json,hashlib
 BASE=Path(__file__).resolve().parents[1]/'var/quantradar2/research/hmm-papers'
-FILES=['daily_records.csv','daily_positions.csv','trades.csv','dividend_split_events.csv','selection_audit.json','corporate_events.json']
+FILES=['daily_records.csv','daily_positions.csv','trades.csv','dividend_split_events.csv','selection_audit.json','corporate_events.json','rights.json']
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('--run',required=True);parser.add_argument('--timing',action='store_true');args=parser.parse_args()
     if Path(args.run).name!=args.run:raise ValueError('Study subdirectory required')

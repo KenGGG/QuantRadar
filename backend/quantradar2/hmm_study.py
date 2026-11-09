@@ -29,6 +29,9 @@ def accounts(root,paper):
                 if name.startswith('industry_'):label=('流通市值' if '_float_' in name else '总市值')+'行业分配 · 未知留现金'+('＋指数对冲' if name.endswith('_hedge') else '')
                 add(name,label,'CSI500',kind,record['metrics'],study/folder/name,qualified=audited)
         native=[('native-next-open',study/'native-run-v3','实际股票 · 下一开盘 · 整手／T+1')]
+        rights=study/'native-rights-v3'
+        if read(rights/'INDEPENDENT_AUDIT.json',{}).get('independent_rights_lifecycle_checks',0)>0:
+            native.append(('native-rights-subscription',rights,'实际股票 · 两笔配股全额认购情景'))
     else:
         result=read(study/'timing-models-v2/result.json',{})
         audited=bool(read(study/'timing-models-v2/independent-account-audit.json',{}).get('passed'))
@@ -73,7 +76,9 @@ def overview(root,paper):
       'notes':(['完整2007-02-01—2018-08-15；562次滚动训练均达预设正向收敛阈值。',
         '理论账户同日收盘调仓；原生账户下一交易日开盘、实际份额。两者分别展示。',
         '行业归类仍有97个成员交易日缺失；行业诊断保留未知预算现金，不作为原文完整行业结果。',
-        '原生持仓涉及2次配股，缴款／上市时点尚未建模；日线成交、限价估算及历史权益版本也有资格限制。'] if paper==1 else [
+        ('两笔配股全额认购情景以首个缴款日扣款，待上市股份于上市日转入可卖持仓。作者认购口径待核。'
+         if any(r['id']=='native-rights-subscription' for r in rows) else '原生持仓涉及两次配股，基线未模拟认购。'),
+        '日线成交、限价估算及历史权益版本仍有资格限制。'] if paper==1 else [
         '原始国内外训练／测试日期；240个预设组合中238个有效、2个退化失败。',
         '评分中的无闭合交易胜率保留未定义；没有特征满足全部12个有效评分，不以论文六特征冒充本地筛选结果。',
         '论文固定六特征独立分支、均线、k-means及公式歧义诊断均保留；oracle使用未来信息。',

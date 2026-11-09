@@ -1,8 +1,10 @@
 from datetime import datetime,date
 from types import SimpleNamespace
+import pandas as pd
 import pytest
 from bullet_trade.core.models import Position,Portfolio
 from quantradar2.hmm_stock_engine import HMMStockEngine
+from quantradar2.hmm_rights_engine import HMMRightsEngine
 from quantradar2.compat_engine import JoinQuantBacktestEngine
 
 
@@ -27,3 +29,37 @@ def test_native_action_pipeline_on_suspended_day_and_no_duplicate(monkeypatch):
     engine._apply_dividends_for_day(engine.context.current_dt)
     assert pos.total_amount==200 and portfolio.available_cash==pytest.approx(1016)
     assert engine._normalize_split_day_close_price(symbol,10)==pytest.approx(4.9)
+
+
+def test_subscription_survives_sale_of_original_position(monkeypatch):
+    monkeypatch.setattr(HMMStockEngine, "_update_positions", lambda self: None)
+    symbol = "000589.XSHE"
+    engine = object.__new__(HMMRightsEngine)
+    engine.rights_issues = ((symbol, "2011-01-10", "2011-01-11", "2011-01-17",
+                             "2011-01-19", "2011-01-31", 30, 686),)
+    engine.rights_entitlements = {}
+    engine.pending_rights = {}
+    engine.rights_events = []
+    engine.pending_marks = []
+    engine.rights_error = None
+    engine.frozen_provider = SimpleNamespace(
+        _frame=lambda _: pd.DataFrame({"close": [9.0]}, index=["2011-01-19"]))
+    portfolio = Portfolio(available_cash=2000, transferable_cash=2000, positions={
+        symbol: Position(symbol, total_amount=800, closeable_amount=800, value=8000)})
+    engine.context = SimpleNamespace(portfolio=portfolio, current_dt=datetime(2011, 1, 10, 15))
+    engine._update_positions()
+    engine._process_rights_open("2011-01-11")
+    assert portfolio.available_cash == pytest.approx(353.60)
+    assert portfolio.locked_cash == pytest.approx(1646.40)
+    assert portfolio.positions[symbol].closeable_amount == 800
+    del portfolio.positions[symbol]
+    engine.context.current_dt = datetime(2011, 1, 19, 15)
+    engine._update_positions()
+    assert portfolio.locked_cash == pytest.approx(2160)
+    assert symbol not in portfolio.positions
+    engine.context.current_dt = datetime(2011, 1, 31, 9)
+    engine._process_rights_open("2011-01-31")
+    assert portfolio.locked_cash == pytest.approx(0)
+    assert portfolio.positions[symbol].closeable_amount == 240
+    assert portfolio.positions[symbol].avg_cost == pytest.approx(6.86)
+    assert portfolio.total_value == pytest.approx(2513.60)

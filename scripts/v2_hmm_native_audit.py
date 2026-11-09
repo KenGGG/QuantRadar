@@ -60,6 +60,15 @@ def main():
     source_entitlement_checks=0
     cash=100000.;amounts=defaultdict(int);max_cash=0.;max_nav=0.;max_quote=0.;max_open=0.;budget_checks=0
     held_pairs=set()
+    rights_issues=()
+    if 'rights_policy' in request:
+        from v2_hmm_rights_diagnostic import ISSUES
+        rights_issues=ISSUES
+        reported_rights=json.loads((run/'rights.json').read_text(encoding='utf-8'))
+    rights_entitlements={}
+    pending_rights={}
+    rights_events=[]
+    pending_marks=[]
     for record in daily.itertuples():
         day=record.day
         if effective_policy:
@@ -85,6 +94,24 @@ def main():
         for event in by_event.get(day,pd.DataFrame()).itertuples():
             if pd.notna(getattr(event,'new_amount',np.nan)):amounts[event.code]=int(event.new_amount)
             if pd.notna(getattr(event,'cash_in',np.nan)):cash+=float(event.cash_in)
+        pending_value=0.
+        for symbol, record_date, payment, _, ex_date, listing, percent, cents in rights_issues:
+            if day==payment:
+                quantity, remainder=divmod(rights_entitlements[symbol]*percent,100)
+                cost=quantity*cents/100
+                assert not remainder and cash>=cost-1e-8
+                pending_rights[symbol]=quantity
+                cash-=cost
+                rights_events.append(dict(date=day,symbol=symbol,event='subscribe',shares=quantity,cash=-cost))
+            if payment<=day<listing:
+                quantity=pending_rights[symbol]
+                value=quantity*cents/100 if day<ex_date else quantity*float(bar(symbol,day)[3])
+                pending_value+=value
+                pending_marks.append(dict(date=day,symbol=symbol,shares=quantity,value=value))
+            if day==listing:
+                quantity=pending_rights.pop(symbol)
+                amounts[symbol]+=quantity
+                rights_events.append(dict(date=day,symbol=symbol,event='list',shares=quantity,cash=0.))
         available=dict(amounts)
         for _,fill in by_trade.get(day,pd.DataFrame()).iterrows():
             values=fill.tolist();symbol=values[1];amount=abs(int(values[2]));price=float(values[3]);turnover=float(values[4]);buy=values[8]=='买入'
@@ -104,6 +131,8 @@ def main():
                 assert amount<=available.get(symbol,0),(day,symbol,'T+1 violation')
                 available[symbol]=available.get(symbol,0)-amount
             cash+=(-turnover if buy else turnover)-float(fill['cost'])
+            if rights_issues:
+                assert cash>=-1e-8,(day,symbol,'cash shortfall')
             amounts[symbol]+=amount if buy else -amount
         snapshot=by_position.get(day,pd.DataFrame())
         actual={r.code:int(r.amount) for r in snapshot.itertuples()}
@@ -122,21 +151,30 @@ def main():
                 raise AssertionError(failure)
             marks[r.code]=expected_mark
             held_pairs.add((day,r.code))
-        nav=cash+math.fsum(float(r.amount)*float(r.price) for r in snapshot.itertuples())
+        nav=cash+pending_value+math.fsum(float(r.amount)*float(r.price) for r in snapshot.itertuples())
+        for symbol, record_date, *_ in rights_issues:
+            if day==record_date:
+                rights_entitlements[symbol]=amounts[symbol]
         max_cash=max(max_cash,abs(cash-record.cash));max_nav=max(max_nav,abs(nav-record.total_value))
         assert abs(cash-record.cash)<.02 and abs(nav-record.total_value)<.02,(day,'cash/NAV reconciliation')
     assert max_quote<.00001
+    if rights_issues:
+        assert not pending_rights
+        assert reported_rights==dict(events=rights_events,pending_marks=pending_marks)
     rights=[]
     before={(r['execution_date'],s) for r in selection for s in r['holdings_before']}
     for asset in raw['rows']:
         s=asset['symbol'].replace('.SH','.XSHG').replace('.SZ','.XSHE')
         for event in asset['events']:
+            if any(s==issue[0] and event['date']==issue[4] for issue in rights_issues):
+                continue
             if event['allot_num'] and ((event['date'],s) in held_pairs or (event['date'],s) in before):
                 rights.append({'date':event['date'],'symbol':s,'allot_num':event['allot_num']})
     result={'arithmetic_and_causality_passed':True,'days':len(daily),'decisions':len(selection),
         'fills':len(trades),'buy_budget_checks':budget_checks,'max_cash_error_cny':max_cash,'max_NAV_error_cny':max_nav,
         'max_independent_mark_error':max_quote,'max_raw_or_stale_close_difference':max_raw_difference,'suspended_split_adjusted_marks':suspended_valuations,'max_opening_fill_error':max_open,
         'independent_source_entitlement_checks':source_entitlement_checks,
+        'independent_rights_lifecycle_checks':len(rights_events)+len(pending_marks),
         'held_rights_issues_not_modeled_by_native_event_adapter':rights,
         'strict_reproduction_accepted':False,'live_trades':False,
         'qualification':'native next-open daily approximation; industry, historical-vintage and author-convention gaps remain'}
