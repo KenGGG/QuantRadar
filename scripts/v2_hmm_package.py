@@ -18,6 +18,14 @@ def main():
         assert rights['arithmetic_and_causality_passed'] and rights['independent_rights_lifecycle_checks']>0
         directories.append('native-rights-v3')
     if paper==1:
+        for folder in ['native-label-stable-v1','native-label-stable-rights-v1']:
+            native_audit=BASE/folder/'INDEPENDENT_AUDIT.json'
+            if native_audit.is_file():
+                proof=json.loads(native_audit.read_text(encoding='utf-8'))
+                assert proof['arithmetic_and_causality_passed'] and proof['days']==2808
+                if folder=='native-label-stable-rights-v1':
+                    assert proof['independent_rights_lifecycle_checks']>0
+                directories.append(folder)
         stable_audits={
             'stock-model-label-stable-v1':['independent-factor-audit.json'],
             'stock-accounts-label-stable-v1':['independent-account-audit.json'],
@@ -47,6 +55,9 @@ def main():
     for path in (BASE/'runtime-snapshot').glob('*'):include(path)
     if paper==1:
         include(BASE/'REPLAY-native-rights-v3.json')
+        include(BASE/'check_native_rights_holdings.py')
+        include(BASE/'RIGHTS_SCREEN_native-label-stable-v1.json')
+        include(BASE/'compare_native_rights_stable.py')
         include(BASE/'replay_decile_boundaries.py')
         include(BASE/'stock-decile-boundary-v1/result.json')
         include(BASE/'check_stock_win_counts.py')

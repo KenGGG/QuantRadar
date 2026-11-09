@@ -77,6 +77,26 @@ def test_stable_label_accounts_and_comparisons_require_audits(tmp_path):
     assert target['diagnostic_local_value']==12.6 and target['stable_label']['diagnostic_local_value']==12.4
 
 
+def test_stable_native_accounts_require_completion_and_separate_rights_audit(tmp_path):
+    base=fixture(tmp_path)
+    for folder in ('native-label-stable-v1','native-label-stable-rights-v1'):
+        path=base/folder
+        path.mkdir()
+        (path/'DONE.json').write_text('{}')
+        (path/'daily_records.csv').write_text('date,total_value\n2007-02-01,100000\n')
+    assert len(overview(tmp_path,1)['accounts'])==1
+    audit={'arithmetic_and_causality_passed':True,'days':2808,'decisions':562}
+    (base/'native-label-stable-v1/INDEPENDENT_AUDIT.json').write_text(json.dumps(audit))
+    rights=base/'native-label-stable-rights-v1/INDEPENDENT_AUDIT.json'
+    rights.write_text(json.dumps(audit))
+    assert {r['id'] for r in overview(tmp_path,1)['accounts']}=={'long_short','native-next-open-label-stable'}
+    rights.write_text(json.dumps(audit|{'independent_rights_lifecycle_checks':31}))
+    view=overview(tmp_path,1)
+    assert len(view['accounts'])==3
+    assert view['accounts'][-1]['id']=='native-rights-subscription-label-stable'
+    assert view['accounts'][-1]['arithmetic_audited']
+
+
 def test_original_pdf_identity_checked_before_serving(tmp_path):
     directory=tmp_path/'docs/research/hmm-papers';directory.mkdir(parents=True)
     pdf=tmp_path/'source.pdf';pdf.write_bytes(b'original')

@@ -22,6 +22,15 @@ def main():
     raw_rank_available=(BASE/'industry-accounts-june2007-raw-v1/result.json').is_file()
     fee_scenarios_available=(BASE/'hedge-round-trip-fee-v1/result.json').is_file()
     stable_accounts={}
+    for folder,account_id in (
+        ('native-label-stable-v1','native-next-open-label-stable'),
+        ('native-label-stable-rights-v1','native-rights-subscription-label-stable'),
+    ):
+        directory=BASE/folder
+        if (directory/'INDEPENDENT_AUDIT.json').is_file():
+            proof=json.loads((directory/'INDEPENDENT_AUDIT.json').read_text(encoding='utf-8'))
+            assert proof['arithmetic_and_causality_passed'] and proof['days']==2808
+            stable_accounts[account_id]=directory/'daily_records.csv'
     for folder in ('stock-accounts-label-stable-v1','industry-accounts-label-stable-v1'):
         directory=BASE/folder
         if (directory/'independent-account-audit.json').is_file():
@@ -47,7 +56,8 @@ def main():
         actual={r['id']:tuple(r[field] for field in target_fields) for r in view['comparisons']}
         assert actual==expected,identity
         if paper==1 and stable_accounts:
-            assert len(stable_accounts)==19 and all('stable_label' in row for row in view['comparisons'])
+            assert sum(account.endswith('_label_stable') for account in stable_accounts)==19
+            assert all('stable_label' in row for row in view['comparisons'])
             registered={row['id']:row for row in view['accounts']}
             for account_id,path in stable_accounts.items():
                 assert registered[account_id]['arithmetic_audited']

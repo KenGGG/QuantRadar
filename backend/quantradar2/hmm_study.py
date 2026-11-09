@@ -68,6 +68,16 @@ def accounts(root,paper):
         rights=study/'native-rights-v3'
         if read(rights/'INDEPENDENT_AUDIT.json',{}).get('independent_rights_lifecycle_checks',0)>0:
             native.append(('native-rights-subscription',rights,'实际股票 · 两笔配股全额认购情景'))
+        for identity,folder,label,requires_rights in (
+                ('native-next-open-label-stable','native-label-stable-v1','实际股票 · 稳定标签 · 下一开盘 · 整手／T+1',False),
+                ('native-rights-subscription-label-stable','native-label-stable-rights-v1',
+                 '实际股票 · 稳定标签 · 配股全额认购情景',True)):
+            directory=study/folder
+            audit=read(directory/'INDEPENDENT_AUDIT.json',{})
+            if (audit.get('arithmetic_and_causality_passed') and audit.get('days')==2808
+                    and audit.get('decisions')==562
+                    and (not requires_rights or audit.get('independent_rights_lifecycle_checks',0)>0)):
+                native.append((identity,directory,label))
     else:
         result=read(study/'timing-models-v3/result.json',{})
         audited=bool(read(study/'timing-models-v3/independent-account-audit.json',{}).get('passed'))
