@@ -158,7 +158,8 @@ def main():
                      'TIMING_BR_MACD_LINE_REPLAY.json','TIMING_BR_SIGNED_EFFICIENCY20_SENSITIVITY.json',
                      'TIMING_BR_MFI10_SENSITIVITY.json','TIMING_BR20_WINDOW_SENSITIVITY.json',
                      'TIMING_BR_CSI300_WARMUP_EXCLUSION.json','CSI300_QMT_TURNOVER.csv',
-                     'CSI300_QMT_TURNOVER_MANIFEST.json','TIMING_BR_MFI_TURNOVER_SENSITIVITY.json']:
+                     'CSI300_QMT_TURNOVER_MANIFEST.json','TIMING_BR_MFI_TURNOVER_SENSITIVITY.json',
+                     'TIMING_BR_PRIOR_CLOSE_POOL_ORDERING.json']:
             include(BASE/name)
     for path in (ROOT/'docs/research/hmm-papers').glob('*'):include(path)
     for pattern in ['scripts/v2_hmm*.py','backend/quantradar2/hmm*.py','examples/v2/hmm*.py','tests/v2/test_hmm*.py']:
