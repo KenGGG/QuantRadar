@@ -31,7 +31,7 @@ def audit(directory,bars):
     return {'directory':directory.name,'days':checks,'fills':len(trades),'max_absolute_error':maxerror}
 
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('--output',default='timing-models-v2');args=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument('--output',default='timing-models-v3');args=parser.parse_args()
     root=BASE/args.output;result=json.loads((root/'result.json').read_text());evidence=[];failed=[]
     bars={m:pd.read_csv(BASE/f'timing-inputs-v1/{m}.csv',index_col='date') for m in ['CSI300','SP500']}
     for record in result['records']:

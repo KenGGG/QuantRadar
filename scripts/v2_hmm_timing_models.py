@@ -16,7 +16,7 @@ BASE=ROOT/'var/quantradar2/research/hmm-papers'
 def digest(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('--output',default='timing-models-v2');parser.add_argument('--parent');parser.add_argument('--smoke',action='store_true');args=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument('--output',default='timing-models-v3');parser.add_argument('--parent');parser.add_argument('--smoke',action='store_true');args=parser.parse_args()
     if Path(args.output).name!=args.output:raise ValueError('Study directory required')
     out=BASE/args.output;out.mkdir(exist_ok=True)
     code=[Path(__file__),ROOT/'backend/quantradar2/hmm_timing.py']

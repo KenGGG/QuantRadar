@@ -7,7 +7,7 @@ BASE=ROOT/'var/quantradar2/research/hmm-papers'
 def digest(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('--replay',action='store_true');parser.add_argument('--output',default='timing-native-v3');parser.add_argument('--models',choices=['timing-models-v2','timing-models-v3'],default='timing-models-v2');args=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument('--replay',action='store_true');parser.add_argument('--output',default='timing-native-v5');parser.add_argument('--models',choices=['timing-models-v2','timing-models-v3'],default='timing-models-v3');args=parser.parse_args()
     if Path(args.output).name!=args.output:raise ValueError('Study directory required')
     from quantradar2.hmm_native import HMMNativeProvider
     from quantradar2.hmm_stock_engine import HMMStockEngine

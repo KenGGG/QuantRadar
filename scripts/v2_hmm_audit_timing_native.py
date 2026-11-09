@@ -7,7 +7,7 @@ import numpy as np
 BASE=Path(__file__).resolve().parents[1]/'var/quantradar2/research/hmm-papers'
 
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('--replay',action='store_true');parser.add_argument('--output',choices=['timing-native-v3','timing-native-v4','timing-native-v5'],default='timing-native-v3');parser.add_argument('--models',choices=['timing-models-v2','timing-models-v3'],default='timing-models-v2');args=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument('--replay',action='store_true');parser.add_argument('--output',choices=['timing-native-v3','timing-native-v4','timing-native-v5'],default='timing-native-v5');parser.add_argument('--models',choices=['timing-models-v2','timing-models-v3'],default='timing-models-v3');args=parser.parse_args()
     root=BASE/(args.output+('-replay' if args.replay else ''));prepared=BASE/('timing-native-prepared-v3' if args.models=='timing-models-v3' else 'timing-native-prepared-v2')
     meta=json.loads((prepared/'dataset.json').read_text());quotes=np.load(prepared/'market/510300.XSHG.npz')['values']
     bars=dict(zip(meta['calendar'],quotes));actions=json.loads((prepared/'corporate-actions.json').read_text())['rows'][0]['events'];results=[]

@@ -30,29 +30,36 @@
       "CSI300-BR-11",
       "CSI300-efficiency5-12"
     ],
-    "accounts": 1024,
+    "accounts": 1028,
     "native_ETF": [
       {
         "mode": "static",
         "future_information": false,
         "days": 733,
-        "fills": 20,
-        "ending_cny": 121277.0162,
-        "max_cash_NAV_error": 4.3655745685100555e-11,
-        "independent_fund_entitlements": []
+        "fills": 22,
+        "ending_cny": 123843.74340587102,
+        "max_cash_NAV_error": 2.9103830456733704e-11,
+        "independent_fund_entitlements": [
+          {
+            "date": "2015-01-20",
+            "amount_before": 39400,
+            "gross_cash": 1379.0000058710575,
+            "fund_tax": 0.0
+          }
+        ]
       },
       {
         "mode": "dynamic",
         "future_information": false,
         "days": 733,
-        "fills": 40,
-        "ending_cny": 107071.7748550813,
-        "max_cash_NAV_error": 4.3655745685100555e-11,
+        "fills": 24,
+        "ending_cny": 122706.27030587102,
+        "max_cash_NAV_error": 2.9103830456733704e-11,
         "independent_fund_entitlements": [
           {
             "date": "2015-01-20",
-            "amount_before": 34100,
-            "gross_cash": 1193.500005081296,
+            "amount_before": 39400,
+            "gross_cash": 1379.0000058710575,
             "fund_tax": 0.0
           }
         ]
@@ -61,14 +68,20 @@
         "mode": "oracle",
         "future_information": true,
         "days": 733,
-        "fills": 30,
-        "ending_cny": 154454.82200575183,
-        "max_cash_NAV_error": 5.820766091346741e-11,
+        "fills": 27,
+        "ending_cny": 152806.4547244856,
+        "max_cash_NAV_error": 2.9103830456733704e-11,
         "independent_fund_entitlements": [
           {
+            "date": "2014-01-21",
+            "amount_before": 43900,
+            "gross_cash": 2107.2000183165073,
+            "fund_tax": 0.0
+          },
+          {
             "date": "2015-01-20",
-            "amount_before": 38600,
-            "gross_cash": 1351.0000057518482,
+            "amount_before": 41400,
+            "gross_cash": 1449.0000061690807,
             "fund_tax": 0.0
           }
         ]
@@ -77,9 +90,9 @@
     "ETF_replay_numeric_files": 14,
     "independent_XNYS_calendar": true,
     "target_outcomes": {
-      "unavailable": 32,
-      "different": 240,
-      "matched_display_precision": 13
+      "unavailable": 41,
+      "different": 229,
+      "matched_display_precision": 15
     }
   },
   "strict_gaps": [

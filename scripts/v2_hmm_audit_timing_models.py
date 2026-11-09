@@ -10,7 +10,7 @@ BASE=ROOT/'var/quantradar2/research/hmm-papers'
 
 def main():
     parser=argparse.ArgumentParser()
-    parser.add_argument('--output',choices=['timing-models-v2','timing-models-v3'],default='timing-models-v2')
+    parser.add_argument('--output',choices=['timing-models-v2','timing-models-v3'],default='timing-models-v3')
     out=BASE/parser.parse_args().output
     records=json.loads((out/'result.json').read_text())['records'];checked=[];failed=[]
     for r in records:

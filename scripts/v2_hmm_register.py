@@ -14,7 +14,7 @@ def main():
     existing=request('/strategies?include_archived=true');records=[]
     for paper,name,file,run,report in [
       (1,'HMM选股：中证500论文复现（冻结信号）','hmm_stock_selection.py','native-run-v3','hmm-stock-selection'),
-      (2,'HMM择时：510300论文复现（冻结信号）','hmm_market_timing.py','timing-native-v3/dynamic','hmm-market-timing')]:
+      (2,'HMM择时：510300论文复现（冻结信号）','hmm_market_timing.py','timing-native-v5/dynamic','hmm-market-timing')]:
         source=(ROOT/'examples/v2'/file).read_text(encoding='utf-8')
         assert source==(BASE/run/'strategy.py').read_text(encoding='utf-8')
         matches=[r for r in existing if r['name']==name];assert len(matches)<=1

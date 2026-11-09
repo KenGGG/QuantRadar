@@ -7,7 +7,7 @@ def read(name):return json.loads((BASE/name).read_text(encoding='utf-8'))
 
 def main():
     factor=read('stock-model-v2/result.json');native=read('native-run-v3/INDEPENDENT_AUDIT.json')
-    models=read('timing-models-v2/independent-model-audit.json');p1=read('PAPER1_COMPARISON_WITH_INDUSTRY.json');p2=read('PAPER2_COMPARISON.json')
+    models=read('timing-models-v3/independent-model-audit.json');p1=read('PAPER1_COMPARISON_WITH_INDUSTRY.json');p2=read('PAPER2_COMPARISON_BR.json')
     summary={'schema':2,'strict_reproduction_accepted':False,'live_trades':False,
       'schedule_authority':'docs/ACTIVE_PHASE.md',
       'stock_selection':{'factor_decisions':factor['decisions'],'IC_mean':factor['mean_IC'],'IC_std_ddof1':factor['std_IC_ddof1'],
@@ -15,9 +15,9 @@ def main():
         'native':{k:native[k] for k in ['days','decisions','fills','buy_budget_checks','independent_source_entitlement_checks','arithmetic_and_causality_passed']},
         'replay_numeric_files':len(read('REPLAY-native-run-v3.json')['numeric_files']),'target_outcomes':p1['counts']},
       'market_timing':{'valid_models':models['models'],'failed_fits':models['failed_fits'],
-        'accounts':sum(read(f'{folder}/independent-account-audit.json')['accounts'] for folder in ['timing-models-v2','timing-controls-v1','timing-interpretations-v1']),
-        'native_ETF':read('timing-native-v3/independent-audit.json')['accounts'],
-        'ETF_replay_numeric_files':len(read('REPLAY-timing-native-v3.json')['numeric_files']),
+        'accounts':sum(read(f'{folder}/independent-account-audit.json')['accounts'] for folder in ['timing-models-v3','timing-controls-v2','timing-interpretations-v2','timing-append-only-v2']),
+        'native_ETF':read('timing-native-v5/independent-audit.json')['accounts'],
+        'ETF_replay_numeric_files':len(read('REPLAY-timing-native-v5.json')['numeric_files']),
         'independent_XNYS_calendar':read('US_CALENDAR_AUDIT.json')['passed'],'target_outcomes':p2['counts']},
       'strict_gaps':['000926.SZ 97 pre-July2007 industry member-sessions; no future-label backfill',
         'Two held stock rights issues and original entitlement/quote vintages',
