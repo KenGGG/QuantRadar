@@ -34,6 +34,7 @@ def main():
     if paper==1:
         include(BASE/'REPLAY-native-rights-v3.json')
         include(BASE/'intake/000905.SH.csv')
+        include(BASE/'csi-000905-official-20070201-20180815.json')
         for path in (BASE/'industry-capital-v1').glob('*'):include(path)
         for path in (BASE/'alias-intake-v1').glob('*.json'):include(path)
     for path in (ROOT/'docs/research/hmm-papers').glob('*'):include(path)
