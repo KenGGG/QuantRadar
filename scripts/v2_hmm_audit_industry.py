@@ -9,13 +9,18 @@ def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--june-2007-proxy',action='store_true')
     parser.add_argument('--raw-industry-rank',action='store_true')
+    parser.add_argument('--models',default='stock-model-v2')
+    parser.add_argument('--output')
     args=parser.parse_args()
     proxy=args.june_2007_proxy
     if args.raw_industry_rank and not proxy:
         parser.error('--raw-industry-rank requires --june-2007-proxy')
     panel=BASE/'stock-panel-v2'
-    out=BASE/('industry-accounts-june2007-raw-v1' if args.raw_industry_rank else
-              'industry-accounts-june2007-v1' if proxy else 'industry-accounts-v1')
+    output=args.output or ('industry-accounts-june2007-raw-v1' if args.raw_industry_rank else
+                           'industry-accounts-june2007-v1' if proxy else 'industry-accounts-v1')
+    if any(name=='..' or Path(name).name!=name for name in (args.models,output)):
+        parser.error('Use study subdirectory names for models and output')
+    out=BASE/output
     dates=json.loads((panel/'dates.json').read_text());symbols=json.loads((panel/'symbols.json').read_text())
     member=np.load(panel/'member.npy');groups=np.load(BASE/'industry-inputs-v1/industry.npy')
     records=json.loads((out/'allocation-audit.json').read_text());checked=0;unknown_dates=[];maximum=0.
@@ -25,7 +30,7 @@ def main():
       targets=pd.read_csv(out/f'industry_{basis}_{suffix}/targets.csv')
       for record in [r for r in records if r['basis']==basis]:
         day=record['date'];t=dates.index(day)
-        factors=pd.read_csv(BASE/f'stock-model-v2/factors/{day}.csv').set_index('symbol')
+        factors=pd.read_csv(BASE/args.models/'factors'/f'{day}.csv').set_index('symbol')
         # Reconstruct base score from audited deciles, without production selector.
         if args.raw_industry_rank:
             ranked=sorted(factors.index,key=lambda s:(-float(factors.loc[s,'factor']),s))

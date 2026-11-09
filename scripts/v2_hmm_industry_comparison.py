@@ -10,9 +10,19 @@ BASE=ROOT/'var/quantradar2/research/hmm-papers'
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--june-2007-proxy',action='store_true')
-    proxy=parser.parse_args().june_2007_proxy
-    directory=BASE/('industry-accounts-june2007-v1' if proxy else 'industry-accounts-v1')
-    result=json.loads((BASE/'PAPER1_COMPARISON_V2.json').read_text(encoding='utf-8'))
+    parser.add_argument('--accounts')
+    parser.add_argument('--comparison',default='PAPER1_COMPARISON_V2.json')
+    parser.add_argument('--output')
+    args=parser.parse_args()
+    proxy=args.june_2007_proxy
+    accounts_name=args.accounts or ('industry-accounts-june2007-v1' if proxy else 'industry-accounts-v1')
+    filename=args.output or ('PAPER1_COMPARISON_JUNE2007_PROXY.json' if proxy else 'PAPER1_COMPARISON_WITH_INDUSTRY.json')
+    if any(name=='..' or Path(name).name!=name for name in (accounts_name,args.comparison,filename)):
+        parser.error('Use study-local names for accounts, comparison and output')
+    if args.output and (BASE/filename).exists():
+        raise SystemExit('Existing comparison retained')
+    directory=BASE/accounts_name
+    result=json.loads((BASE/args.comparison).read_text(encoding='utf-8'))
     accounts=json.loads((directory/'result.json').read_text())['accounts'];stats={};yearly={}
     for account in accounts:
         name=account['id'];ledger=pd.read_csv(directory/name/'daily.csv');nav=ledger.set_index('date').nav
@@ -45,7 +55,6 @@ def main():
                        if proxy else 'Official history leaves97 member-sessions unclassified; unknown and empty eligible-industry budgets remain cash. Historical taxonomy/vintage and cap convention differ or are undisclosed. These are full-date diagnostic values, not completed original industry reproduction.')
     result['counts']={s:sum(r['status']==s for r in result['targets']) for s in ['unavailable','diagnostic_not_comparable','matched_display_precision','different']}
     result['industry_diagnostic_metrics']=stats
-    filename='PAPER1_COMPARISON_JUNE2007_PROXY.json' if proxy else 'PAPER1_COMPARISON_WITH_INDUSTRY.json'
     (BASE/filename).write_text(json.dumps(result,indent=2,ensure_ascii=False,allow_nan=False)+'\n',encoding='utf-8')
     print(json.dumps(result['counts']))
 

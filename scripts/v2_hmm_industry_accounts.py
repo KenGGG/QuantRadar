@@ -17,15 +17,20 @@ def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--june-2007-proxy',action='store_true')
     parser.add_argument('--raw-industry-rank',action='store_true')
+    parser.add_argument('--models',default='stock-model-v2')
+    parser.add_argument('--output')
     args=parser.parse_args()
     proxy=args.june_2007_proxy
     if args.raw_industry_rank and not proxy:
         parser.error('--raw-industry-rank requires --june-2007-proxy')
-    out=BASE/('industry-accounts-june2007-raw-v1' if args.raw_industry_rank else
-              'industry-accounts-june2007-v1' if proxy else 'industry-accounts-v1')
+    output=args.output or ('industry-accounts-june2007-raw-v1' if args.raw_industry_rank else
+                           'industry-accounts-june2007-v1' if proxy else 'industry-accounts-v1')
+    if any(name=='..' or Path(name).name!=name for name in (args.models,output)):
+        parser.error('Use study subdirectory names for models and output')
+    out=BASE/output
     if (out/'result.json').exists():raise SystemExit('Existing result retained')
     out.mkdir(exist_ok=True)
-    panel=BASE/'stock-panel-v2';models=BASE/'stock-model-v2'
+    panel=BASE/'stock-panel-v2';models=BASE/args.models
     dates=json.loads((panel/'dates.json').read_text());symbols=json.loads((panel/'symbols.json').read_text())
     members=np.load(panel/'member.npy');industries=np.load(BASE/'industry-inputs-v1/industry.npy')
     imputation=None
@@ -45,7 +50,10 @@ def main():
                         source_effective_date=source.effective_date,industry_level1=int(source.industry_level1))
     prices=pd.DataFrame(np.load(panel/'economic_close.npy'),index=dates,columns=symbols).loc['2007-02-01':'2018-08-15'].copy()
     index=pd.read_csv(BASE/'intake/000905.SH.csv').set_index('date').close;prices['CSI500_INDEX']=index/index.iloc[0]
-    result=json.loads((models/'result.json').read_text());summaries=[];audits=[]
+    result=json.loads((models/'result.json').read_text())
+    if not result['full_requested_dates'] or result['decisions']!=562:
+        raise ValueError('Partial factor stage cannot support full-date industry accounts')
+    summaries=[];audits=[]
     for basis in ['float','total']:
       cap=np.load(BASE/f'industry-capital-v1/{basis}_cap.npy',mmap_mode='r');targets={};held=[]
       for record in result['records']:
