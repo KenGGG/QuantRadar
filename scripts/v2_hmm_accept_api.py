@@ -20,7 +20,8 @@ def main():
     raw_rank_available=(BASE/'industry-accounts-june2007-raw-v1/result.json').is_file()
     fee_scenarios_available=(BASE/'hedge-round-trip-fee-v1/result.json').is_file()
     industry_curves={}
-    for folder,suffix in [('industry-accounts-june2007-v1',''),('industry-accounts-june2007-raw-v1','_raw_rank')]:
+    for folder,suffix in [('industry-accounts-june2007-v1',''),('industry-accounts-june2007-raw-v1','_raw_rank'),
+                          ('hedge-round-trip-fee-v1','')]:
         manifest=BASE/folder/'result.json'
         if manifest.is_file():
             for record in json.loads(manifest.read_text(encoding='utf-8'))['accounts']:
@@ -55,6 +56,10 @@ def main():
                 data=source.read_bytes()
                 assert downloaded=={'sha256':hashlib.sha256(data).hexdigest(),'bytes':len(data)}
                 verified_industry_curves[account_id]=downloaded
+                if account_id.endswith('_round_trip_fee'):
+                    trades=source.with_name('trades.csv').read_bytes()
+                    assert file_hash(curve['files']['trades'])=={
+                        'sha256':hashlib.sha256(trades).hexdigest(),'bytes':len(trades)}
         pdf=file_hash(detail['source_api']);assert pdf['sha256']==next(s['sha256'] for s in sources if s['id']==paper)
         bundle=file_hash(detail['export_api']);receipt=json.loads((BASE/f'paper{paper}-bundle-receipt.json').read_text());assert bundle['sha256']==receipt['sha256'] and bundle['bytes']==receipt['bytes']
         evidence.append({'paper':paper,'report':identity,'targets':ntargets,'accounts':naccounts,'verified_curve_days':days,'source_pdf':pdf,'zip':bundle,'csv':csv,'industry_curves':verified_industry_curves})
