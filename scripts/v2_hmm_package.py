@@ -105,7 +105,8 @@ def main():
                      'TIMING_PUBLISHED_FEE_CAPITAL_BOUNDS.json','TIMING_TABLE3_EXCESS_RETURN_CONSTRAINT.json',
                      'TIMING_TABLE5_MA_TERMINAL_EXPOSURE.json','TIMING_TABLE5_MA_BOUNDARY_RULES.json',
                      'TIMING_BR_PRINTED_VITERBI_SUBSCRIPT.json',
-                     'TIMING_BR_CSI300_JOINT_TRADE_SIGNATURE.json','TIMING_BR_SMA_ATR14_SENSITIVITY.json']:
+                     'TIMING_BR_CSI300_JOINT_TRADE_SIGNATURE.json','TIMING_BR_SMA_ATR14_SENSITIVITY.json',
+                     'TIMING_BR_MACD_LINE_SENSITIVITY.json']:
             include(BASE/name)
     for path in (ROOT/'docs/research/hmm-papers').glob('*'):include(path)
     for pattern in ['scripts/v2_hmm*.py','backend/quantradar2/hmm*.py','examples/v2/hmm*.py','tests/v2/test_hmm*.py']:
