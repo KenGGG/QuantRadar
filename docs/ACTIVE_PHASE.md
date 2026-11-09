@@ -31,6 +31,8 @@ All 49 training-only eligibility refits converged and widened the 2009 hedge gap
 
 QuantRadar exposes the 18 benchmark grid diagnostics alongside primary values. On the 560 grid, charging only the long leg at 0.10% places two hedge annual returns inside the provisional tolerance, while the 2009 return and drawdown remain materially different.
 
+Replacing only the adjusted daily stock return feature with raw previous-close return widened both the 2009 long-short and hedge gaps. All 49 fits converged with unchanged training and candidate identities.
+
 After each goal passes: update this file, commit only task-owned changes and continue automatically. Milestone completion requires both papers' coverage and an explicit outcome for every published target; a proxy run is not strict numerical reproduction. No live trading. Preserve prior unfinished work and its existing working-tree changes. Details: docs/research/hmm-papers/PLAN.md; sources.json.
 
 Previous milestone below is superseded for scheduling and remains incomplete; its external-access blocker and evidence are preserved.

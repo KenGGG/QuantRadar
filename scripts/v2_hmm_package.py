@@ -61,7 +61,10 @@ def main():
             include(BASE/name)
         include(BASE/'fit_training_eligibility_2009.py')
         include(BASE/'replay_training_eligibility_2009_hedge.py')
-        for directory in ['stock-rawfirst-2009-v1','stock-fullcov-2009-v1','stock-training-eligibility-2009-v1']:
+        include(BASE/'replay_unadjusted_return_2009_hedge.py')
+        include(BASE/'stock-unadjusted-return-2009-v1/top-decile-result.json')
+        for directory in ['stock-rawfirst-2009-v1','stock-fullcov-2009-v1','stock-training-eligibility-2009-v1',
+                          'stock-unadjusted-return-2009-v1']:
             diagnostic=BASE/directory
             if (diagnostic/'hedge-result.json').is_file():
                 include(diagnostic/'result.json')
