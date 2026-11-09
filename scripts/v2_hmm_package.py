@@ -41,6 +41,18 @@ def main():
         include(BASE/'csi-000905-official-20070201-20180815.json')
         for path in (BASE/'industry-capital-v1').glob('*'):include(path)
         for path in (BASE/'alias-intake-v1').glob('*.json'):include(path)
+        membership=BASE/'stock-membership-2009-v1'
+        audit=membership/'audit.json'
+        if audit.is_file():
+            proof=json.loads(audit.read_text(encoding='utf-8'))
+            assert proof['passed'] and proof['decisions']==len(proof['score_hashes'])==49
+            for name,identity in proof['score_hashes'].items():
+                path=membership/name
+                assert hashlib.sha256(path.read_bytes()).hexdigest()==identity
+                include(path)
+            for path in [audit,membership/'hedge-result.json',BASE/'replay_membership_2009.py',
+                         BASE/'replay_membership_2009_hedge.py']:
+                include(path)
     else:
         for pattern in ['csi-000300-official-????.json','csi-000300-official-boundary-????.json','CSI300_OFFICIAL_*.json']:
             for path in BASE.glob(pattern):include(path)
