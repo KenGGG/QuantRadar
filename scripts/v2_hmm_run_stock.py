@@ -17,7 +17,7 @@ from scipy.stats import spearmanr
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'backend'))
-from quantradar2.hmm_reproduction import rolling_up_sequences,fit_stock_hmm,sequence_log_likelihood,select_decile
+from quantradar2.hmm_reproduction import STABLE_LABEL_RULE,select_decile
 from v2_hmm_stock_worker import calculate
 BASE=ROOT/'var/quantradar2/research/hmm-papers'
 
@@ -49,7 +49,7 @@ def main():
         'batched_estep_sha256':digest(ROOT/'backend/quantradar2/hmm_batched.py'),
         'worker_sha256':digest(ROOT/'scripts/v2_hmm_stock_worker.py'),
         'seed':20261108,'components':3,'mixtures':2,'covariance':'diag','iterations':args.iterations,'tolerance':.001,
-        'horizon':5,'periods':10,'length':10,'dates':[dates[t] for t in decisions],
+        'horizon':5,'periods':10,'length':10,'label_rule':STABLE_LABEL_RULE,'dates':[dates[t] for t in decisions],
         'status':'DIAGNOSTIC_DATA_GAPS_NOT_STRICT_REPRODUCTION',
         'library':__import__('hmmlearn').__version__,
         'execution':'factor and theoretical selection only; native accounts not yet run'}
@@ -57,7 +57,7 @@ def main():
         raise ValueError('Checkpoint identities differ; use a new output')
     dump(out/'plan.json',plan)
     held=[];records=[];began=time.monotonic()
-    jobs=[(str(panel),str(out),t,plan['seed'],plan['iterations'],plan['tolerance']) for t in decisions]
+    jobs=[(str(panel),str(out),t,plan['seed'],plan['iterations'],plan['tolerance'],plan['label_rule']) for t in decisions]
     # Fits depend only on frozen past data; incumbent selection is then applied
     # sequentially below. Parallel fitting cannot change the retention state.
     pool=ProcessPoolExecutor(max_workers=args.workers) if args.workers>1 else None

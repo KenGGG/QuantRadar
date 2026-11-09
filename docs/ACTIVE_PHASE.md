@@ -37,6 +37,8 @@ Observed T+5 label endpoints were tested on all 49 decisions in 2009; the hedge 
 
 The two-start stock likelihood control did not improve the 2009 hedge. Simultaneously changing ATR smoothing and MACD component reversed the domestic timing gains from either single change; all eight fits converged.
 
+Confirmed stock floating-point label ties and added versioned stable labeling. The full frozen-panel refit is running in stock-model-label-stable-v1. CSI300 has 83 degenerate Big QMT warmup sessions; two exclusion controls preserve all evaluation sessions and still miss the published return.
+
 After each goal passes: update this file, commit only task-owned changes and continue automatically. Milestone completion requires both papers' coverage and an explicit outcome for every published target; a proxy run is not strict numerical reproduction. No live trading. Preserve prior unfinished work and its existing working-tree changes. Details: docs/research/hmm-papers/PLAN.md; sources.json.
 
 Previous milestone below is superseded for scheduling and remains incomplete; its external-access blocker and evidence are preserved.

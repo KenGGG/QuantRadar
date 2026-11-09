@@ -17,6 +17,12 @@ BASE=ROOT/'var/quantradar2/research/hmm-papers'
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('--output',default='stock-model-v1');parser.add_argument('--panel',default='stock-panel-v1');args=parser.parse_args()
     out=BASE/args.output;panel=BASE/args.panel
+    plan=out/'plan.json'
+    label_rule=(json.loads(plan.read_text(encoding='utf-8')).get('label_rule','strict-close-v1')
+                if plan.is_file() else 'strict-close-v1')
+    bounds={'strict-close-v1':0.,'relative-32eps-v1':32*np.finfo(np.float64).eps}
+    if label_rule not in bounds:raise ValueError('Unknown training label rule: '+label_rule)
+    relative_bound=bounds[label_rule]
     dates=json.loads((panel/'dates.json').read_text(encoding='utf-8'))
     symbols=np.asarray(json.loads((panel/'symbols.json').read_text(encoding='utf-8')))
     x=np.load(panel/'features.npy',mmap_mode='r');prices=np.load(panel/'economic_close.npy',mmap_mode='r')
@@ -34,6 +40,7 @@ def main():
             for s in range(len(symbols)):
                 if (member[end,s] and eligible[end,s] and prices[end,s]>0
                         and prices[end+5,s]>prices[end,s]
+                        and (not relative_bound or prices[end+5,s]-prices[end,s]>relative_bound*prices[end,s])
                         and np.isfinite(x[end-9:end+1,s]).all()):
                     expected.append((s,end-9,end,end+5))
         assert np.array_equal(ids,np.asarray(expected,dtype=int)),date
@@ -69,7 +76,7 @@ def main():
             ic=float(spearmanr(f.factor,ret,nan_policy='omit').statistic)
             assert abs(ic-record['rank_IC'])<1e-12
         rows.append({'date':date,'training_samples':len(ids),'selected':len(selected),'passed':True})
-    result={'passed':bool(rows),'complete_factor_stage':(out/'result.json').is_file(),
+    result={'passed':bool(rows),'complete_factor_stage':(out/'result.json').is_file(),'label_rule':label_rule,
         'audited_decisions':len(rows),'audited_training_labels':labels,'max_library_likelihood_error':max_error,
         'scope':'training identities, date cutoffs, full eligible prediction set, retention ranking, weights, IC and independent likelihood',
         'excludes':'native execution, unavailable historical industry/capital/action facts, author model choices',

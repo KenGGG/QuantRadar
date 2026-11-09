@@ -8,6 +8,21 @@ from quantradar2.hmm_reproduction import (
 )
 
 
+def test_stable_up_labels_exclude_float_roundoff_at_multiple_price_scales():
+    features = np.ones((3, 3, 1))
+    first = np.array([1., 1024., 1.])
+    epsilon = np.finfo(np.float64).eps
+    second = first * (1 + epsilon * np.array([1, 32, 33]))
+    closes = np.stack((first, second, second))
+    eligible = np.ones(closes.shape, dtype=bool)
+    options = dict(horizon=1, periods=1, length=1)
+    _, legacy = rolling_up_sequences(features, closes, eligible, eligible, 1, **options)
+    _, stable = rolling_up_sequences(features, closes, eligible, eligible, 1,
+                                     label_rule='relative-32eps-v1', **options)
+    assert [row[0] for row in legacy] == [0, 1, 2]
+    assert [row[0] for row in stable] == [2]
+
+
 def test_published_six_features_and_invalid_share_missingness():
     bars=pd.DataFrame({'open':[10.,10.],'high':[12.,12.],'low':[9.,9.],
                        'close':[11.,11.],'volume':[200.,200.]})

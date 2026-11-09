@@ -10,6 +10,9 @@ import numpy as np
 import pandas as pd
 from scipy.special import logsumexp
 
+LEGACY_LABEL_RULE = 'strict-close-v1'
+STABLE_LABEL_RULE = 'relative-32eps-v1'
+
 
 def stock_observations(bars: pd.DataFrame, flow_shares: pd.Series,
                        price_return: pd.Series | None = None) -> pd.DataFrame:
@@ -59,7 +62,8 @@ def cross_sectional_features(raw: np.ndarray, member: np.ndarray, *, ddof=0) -> 
 
 
 def rolling_up_sequences(features: np.ndarray, closes: np.ndarray, member: np.ndarray,
-                         eligible: np.ndarray, decision: int, *, horizon=5, periods=10, length=10):
+                         eligible: np.ndarray, decision: int, *, horizon=5, periods=10, length=10,
+                         label_rule=LEGACY_LABEL_RULE):
     """Training labels end no later than decision; each stock/window is distinct.
 
     eligibility applies at the observation endpoint. A positive UP label is
@@ -68,13 +72,20 @@ def rolling_up_sequences(features: np.ndarray, closes: np.ndarray, member: np.nd
     first = decision-periods*horizon-length+1
     if first < 0:
         raise ValueError('Insufficient rolling-training warmup')
+    if label_rule not in (LEGACY_LABEL_RULE, STABLE_LABEL_RULE):
+        raise ValueError(f'Unknown training label rule: {label_rule}')
     sequences, identity = [], []
     for k in range(1, periods+1):
         endpoint = decision-k*horizon
         label_end = endpoint+horizon
         window = features[endpoint-length+1:endpoint+1]
         valid = member[endpoint] & eligible[endpoint] & np.isfinite(window).all(axis=(0,2))
-        valid &= (closes[endpoint]>0) & (closes[label_end]>closes[endpoint])
+        start_close, end_close = closes[endpoint], closes[label_end]
+        if label_rule == STABLE_LABEL_RULE:
+            positive = (end_close - start_close) > (32 * np.finfo(np.float64).eps * start_close)
+        else:
+            positive = end_close > start_close
+        valid &= (start_close > 0) & positive
         for s in np.flatnonzero(valid):
             sequences.append(window[:,s,:])
             identity.append((int(s),endpoint-length+1,endpoint,label_end))

@@ -17,7 +17,7 @@ from scipy.stats import spearmanr
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'backend'))
-from quantradar2.hmm_reproduction import rolling_up_sequences,fit_stock_hmm,sequence_log_likelihood,select_decile
+from quantradar2.hmm_reproduction import LEGACY_LABEL_RULE,select_decile
 from v2_hmm_continue_worker import calculate
 BASE=ROOT/'var/quantradar2/research/hmm-papers'
 
@@ -43,6 +43,9 @@ def main():
     member=np.load(panel/'member.npy',mmap_mode='r');eligible=np.load(panel/'eligible.npy',mmap_mode='r')
     start=dates.index('2007-02-01');decisions=list(range(start,len(dates),5))
     if args.limit is not None:decisions=decisions[:args.limit]
+    initial_plan=BASE/'stock-model-v1/plan.json'
+    label_rule=(json.loads(initial_plan.read_text(encoding='utf-8')).get('label_rule',LEGACY_LABEL_RULE)
+                if initial_plan.is_file() else LEGACY_LABEL_RULE)
     plan={'panel_manifest_sha256':digest(panel/'manifest.json'),
         'code_sha256':digest(Path(__file__)),'model_code_sha256':digest(ROOT/'backend/quantradar2/hmm_reproduction.py'),
         'batched_estep_sha256':digest(ROOT/'backend/quantradar2/hmm_batched.py'),
@@ -50,7 +53,7 @@ def main():
         'seed':20261108,'components':3,'mixtures':2,'covariance':'diag','iterations':2000,'tolerance':.001,
         'initial_model_result_sha256':digest(BASE/'stock-model-v1/result.json'),
         'convergence_policy':'continue same seed/checkpoints to likelihood improvement below0.001; maximum total2000, no return-based selection',
-        'horizon':5,'periods':10,'length':10,'dates':[dates[t] for t in decisions],
+        'horizon':5,'periods':10,'length':10,'label_rule':label_rule,'dates':[dates[t] for t in decisions],
         'status':'DIAGNOSTIC_DATA_GAPS_NOT_STRICT_REPRODUCTION',
         'library':__import__('hmmlearn').__version__,
         'execution':'factor and theoretical selection only; native accounts not yet run'}
