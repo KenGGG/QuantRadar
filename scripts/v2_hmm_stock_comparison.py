@@ -21,10 +21,14 @@ def main():
     ledgers={r['id']:pd.read_csv(accounts/r['id']/'daily.csv') for r in accountresult['accounts']}
     schedules={name:pd.read_csv(accounts/name/'targets.csv').date.unique().tolist() for name in ledgers}
     metrics={r['id']:dict(r['metrics']) for r in accountresult['accounts']}
+    decision_dates=[record['date'] for record in factor['records']]
 
     def wins(name,year=None):
         nav=ledgers[name].set_index('date').nav
-        days=schedules[name];periods=[]
+        # The buy-and-hold index has only an opening order. Measure benchmark
+        # wins on the same decision grid as the active strategy accounts.
+        days=decision_dates if name=='CSI500_INDEX' else schedules[name]
+        periods=[]
         for i,start in enumerate(days):
             end=days[i+1] if i+1<len(days) else nav.index[-1]
             if start>=end or year is not None and not start.startswith(str(year)):continue
@@ -68,7 +72,7 @@ def main():
     output={'paper':1,'status':'PARTIAL_METHOD_DIAGNOSTIC_NOT_STRICT_REPRODUCTION','targets':comparisons,
         'counts':{s:sum(r['status']==s for r in comparisons) for s in ['unavailable','matched_display_precision','different']},
         'metric_conventions':{'annualization':'250 sessions compound',
-            'win_rate':'positive signal-close to next-signal-close post-fee NAV intervals; terminal partial interval included',
+            'win_rate':'positive signal-close to next-signal-close post-fee NAV intervals; index uses model decision dates; terminal partial interval included',
             'turnover':'half of gross absolute traded notional divided by pretrade equity, excluding first allocation',
             'yearly':'year-end NAV divided by previous year-end; partial years compounded by actual included sessions',
             'benchmark':'actual QMT CSI500 index; paper figures also label500equal-weight, whose exact convention is unresolved'},

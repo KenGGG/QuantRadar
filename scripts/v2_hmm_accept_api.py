@@ -59,6 +59,12 @@ def main():
         expected={r['id']:tuple(r[field] for field in target_fields) for r in published_targets if r['paper']==paper}
         actual={r['id']:tuple(r[field] for field in target_fields) for r in view['comparisons']}
         assert actual==expected,identity
+        if paper==1 and (BASE/'PAPER1_COMPARISON_WITH_INDUSTRY_BENCHMARK_WINS.json').is_file():
+            benchmark_wins=[r for r in view['comparisons'] if r['row']=='中证500' and r['metric']=='win_pct']
+            assert len(benchmark_wins)==3
+            for row in benchmark_wins:
+                assert abs(row['local_value']-100*315/562)<1e-10
+                assert abs(row['stable_label']['local_value']-100*315/562)<1e-10
         if paper==1 and stable_accounts:
             assert sum(account.endswith('_label_stable') and not account.endswith('_raw_rank_label_stable')
                        for account in stable_accounts)==19
