@@ -75,6 +75,15 @@ def test_stable_label_accounts_and_comparisons_require_audits(tmp_path):
     assert len(view['accounts'])==3
     target=view['comparisons'][0]
     assert target['diagnostic_local_value']==12.6 and target['stable_label']['diagnostic_local_value']==12.4
+    raw=base/'industry-accounts-raw-label-stable-v1'
+    raw.mkdir()
+    (raw/'result.json').write_bytes((industry/'result.json').read_bytes())
+    (raw/'independent-account-audit.json').write_bytes((industry/'independent-account-audit.json').read_bytes())
+    assert len(overview(tmp_path,1)['accounts'])==3
+    (raw/'independent-allocation-audit.json').write_bytes((industry/'independent-allocation-audit.json').read_bytes())
+    rows=overview(tmp_path,1)['accounts']
+    assert len(rows)==4
+    assert rows[-1]['id']==industry_id+'_raw_rank_label_stable' and rows[-1]['arithmetic_audited']
 
 
 def test_stable_native_accounts_require_completion_and_separate_rights_audit(tmp_path):

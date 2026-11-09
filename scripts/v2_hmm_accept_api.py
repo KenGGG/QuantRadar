@@ -31,12 +31,16 @@ def main():
             proof=json.loads((directory/'INDEPENDENT_AUDIT.json').read_text(encoding='utf-8'))
             assert proof['arithmetic_and_causality_passed'] and proof['days']==2808
             stable_accounts[account_id]=directory/'daily_records.csv'
-    for folder in ('stock-accounts-label-stable-v1','industry-accounts-label-stable-v1'):
+    for folder,suffix in (
+        ('stock-accounts-label-stable-v1','_label_stable'),
+        ('industry-accounts-label-stable-v1','_label_stable'),
+        ('industry-accounts-raw-label-stable-v1','_raw_rank_label_stable'),
+    ):
         directory=BASE/folder
         if (directory/'independent-account-audit.json').is_file():
             assert json.loads((directory/'independent-account-audit.json').read_text(encoding='utf-8'))['passed']
             for row in json.loads((directory/'result.json').read_text(encoding='utf-8'))['accounts']:
-                stable_accounts[row['id']+'_label_stable']=directory/row['id']/'daily.csv'
+                stable_accounts[row['id']+suffix]=directory/row['id']/'daily.csv'
     industry_curves={}
     for folder,suffix in [('industry-accounts-june2007-v1',''),('industry-accounts-june2007-raw-v1','_raw_rank'),
                           ('hedge-round-trip-fee-v1','')]:
@@ -56,7 +60,8 @@ def main():
         actual={r['id']:tuple(r[field] for field in target_fields) for r in view['comparisons']}
         assert actual==expected,identity
         if paper==1 and stable_accounts:
-            assert sum(account.endswith('_label_stable') for account in stable_accounts)==19
+            assert sum(account.endswith('_label_stable') and not account.endswith('_raw_rank_label_stable')
+                       for account in stable_accounts)==19
             assert all('stable_label' in row for row in view['comparisons'])
             registered={row['id']:row for row in view['accounts']}
             for account_id,path in stable_accounts.items():

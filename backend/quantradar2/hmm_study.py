@@ -14,6 +14,7 @@ def base(root):return root/'var/quantradar2/research/hmm-papers'
 
 STABLE_STOCK_ACCOUNTS = 'stock-accounts-label-stable-v1'
 STABLE_INDUSTRY_ACCOUNTS = 'industry-accounts-label-stable-v1'
+STABLE_RAW_INDUSTRY_ACCOUNTS = 'industry-accounts-raw-label-stable-v1'
 
 
 def stable_stock_audited(study):
@@ -22,8 +23,8 @@ def stable_stock_audited(study):
             and proof.get('label_rule') == 'relative-32eps-v1')
 
 
-def stable_industry_audited(study):
-    return bool(read(study/STABLE_INDUSTRY_ACCOUNTS/'independent-allocation-audit.json', {}).get('passed'))
+def stable_industry_audited(study,folder):
+    return bool(read(study/folder/'independent-allocation-audit.json', {}).get('passed'))
 
 
 def accounts(root,paper):
@@ -38,12 +39,13 @@ def accounts(root,paper):
                             ('industry-accounts-june2007-raw-v1','行业原始因子排序情景'),
                             ('hedge-round-trip-fee-v1','往返千二费率诊断'),
                             (STABLE_STOCK_ACCOUNTS,'稳定标签理论账户'),
-                            (STABLE_INDUSTRY_ACCOUNTS,'稳定标签行业代理账户')]:
+                            (STABLE_INDUSTRY_ACCOUNTS,'稳定标签行业代理账户'),
+                            (STABLE_RAW_INDUSTRY_ACCOUNTS,'稳定标签行业原始排序账户')]:
             result=read(study/folder/'result.json',{})
             audited=bool(read(study/folder/'independent-account-audit.json',{}).get('passed'))
-            stable=folder in (STABLE_STOCK_ACCOUNTS,STABLE_INDUSTRY_ACCOUNTS)
+            stable=folder in (STABLE_STOCK_ACCOUNTS,STABLE_INDUSTRY_ACCOUNTS,STABLE_RAW_INDUSTRY_ACCOUNTS)
             if stable and (not audited or not stable_stock_audited(study)
-                           or folder==STABLE_INDUSTRY_ACCOUNTS and not stable_industry_audited(study)):
+                           or folder!=STABLE_STOCK_ACCOUNTS and not stable_industry_audited(study,folder)):
                 continue
             labels={'long_short':'最高档／最低档多空 · 零成本','buffered_long':'持仓保留多头 · 买卖各千二','buffered_index_hedge':'持仓保留＋实际中证500对冲 · 买卖各千二','CSI500_INDEX':'实际中证500指数','equal_eligible_universe':'合格成员等权对照'}
             for record in result.get('accounts',[]):
@@ -57,11 +59,11 @@ def accounts(root,paper):
                     policy='六月末分类代理' if '_june2007_proxy' in name else '未知留现金'
                     label=('流通市值' if '_float_' in name else '总市值')+'行业分配 · '+policy+('＋指数对冲' if name.endswith('_hedge') else '')
                 identity=name
-                if folder=='industry-accounts-june2007-raw-v1':
+                if folder in ('industry-accounts-june2007-raw-v1',STABLE_RAW_INDUSTRY_ACCOUNTS):
                     identity=name+'_raw_rank'
                     label+=' · 原始因子排序'
                 if stable:
-                    identity=name+'_label_stable'
+                    identity+='_label_stable'
                     label+=' · 稳定标签'
                 add(identity,label,'CSI500',kind,record['metrics'],study/folder/name,qualified=audited)
         native=[('native-next-open',study/'native-run-v3','实际股票 · 下一开盘 · 整手／T+1')]
