@@ -46,6 +46,8 @@ def main():
         include(BASE/'check_stock_long_short_turnover.py')
         include(BASE/'STOCK_LONG_SHORT_TURNOVER_RECONCILIATION.json')
         include(BASE/'STOCK_CAGR_CONSTRAINTS.json')
+        include(BASE/'check_stock_score_equation.py')
+        include(BASE/'STOCK_SCORE_EQUATION_AUDIT.json')
         for name in ['check_stock_index_560_grid.py','check_stock_560_account_controls.py',
                      'STOCK_INDEX_560_GRID_RECONCILIATION.json','STOCK_INDEX_560_GRID_ACCOUNT_CONTROLS.json']:
             include(BASE/name)
@@ -110,7 +112,7 @@ def main():
                      'TIMING_BR_PRINTED_VITERBI_SUBSCRIPT.json',
                      'TIMING_BR_CSI300_JOINT_TRADE_SIGNATURE.json','TIMING_BR_SMA_ATR14_SENSITIVITY.json',
                      'TIMING_BR_MACD_LINE_SENSITIVITY.json','TIMING_BR_ATR_MACD_INTERACTION.json',
-                     'TIMING_BR_MACD_LINE_REPLAY.json']:
+                     'TIMING_BR_MACD_LINE_REPLAY.json','TIMING_BR_SIGNED_EFFICIENCY20_SENSITIVITY.json']:
             include(BASE/name)
     for path in (ROOT/'docs/research/hmm-papers').glob('*'):include(path)
     for pattern in ['scripts/v2_hmm*.py','backend/quantradar2/hmm*.py','examples/v2/hmm*.py','tests/v2/test_hmm*.py']:
