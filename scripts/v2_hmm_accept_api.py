@@ -34,6 +34,12 @@ def main():
         view=get(f'/api/v2/hmm-papers/{paper}');assert view['strict_reproduction_accepted'] is False
         assert len(view['comparisons'])==ntargets and len(view['accounts'])==naccounts
         assert len({r['id'] for r in view['comparisons']})==ntargets
+        if paper==2:
+            scores={r['row']:r['displayed_value'] for r in view['comparisons'] if r['table']=='table1'}
+            assert scores['BR']==12.9 and scores['AR']==6.9
+            model=next(r for r in view['accounts'] if r['id']=='CSI300-published_six-9-dynamic')
+            assert 'BR' in model['label'].split(' · ')[1].split(',')
+            assert model['arithmetic_audited']
         account=next(r for r in view['accounts'] if r['id']==case);assert account['arithmetic_audited'] and account['metrics']['fills']>0 and account['metrics']['fees_cny']>0
         series=get(f'/api/v2/hmm-papers/{paper}/accounts/{case}');assert len(series['points'])==days
         assert abs(series['points'][-1]['nav']*100000-account['metrics']['ending_cny'])<1e-6
@@ -44,6 +50,9 @@ def main():
             assert len(rights_series['points'])==2808
             assert abs(rights_series['points'][-1]['nav']*100000-rights['metrics']['ending_cny'])<1e-6
         csv=file_hash(series['files']['daily']);assert csv['bytes']>1000
+        if paper==2:
+            source=(BASE/'timing-native-v5/dynamic/daily_records.csv').read_bytes()
+            assert csv=={'sha256':hashlib.sha256(source).hexdigest(),'bytes':len(source)}
         verified_industry_curves={}
         if paper==1:
             accounts={r['id']:r for r in view['accounts']}
