@@ -190,6 +190,34 @@ def create_app(runtime=None,worker=True):
         from .report_reproduction import catalog
         return catalog(ROOT)
 
+    @app.get('/api/v2/hmm-papers/{paper}')
+    def hmm_paper_view(paper:int):
+        from .hmm_study import overview
+        if paper not in [1,2]:raise HTTPException(404,'Unknown HMM paper')
+        return overview(ROOT,paper)
+
+    @app.get('/api/v2/hmm-papers/{paper}/accounts/{identity}')
+    def hmm_account_series(paper:int,identity:str):
+        from .hmm_study import series
+        if paper not in [1,2]:raise HTTPException(404,'Unknown HMM paper')
+        try:return series(ROOT,paper,identity)
+        except KeyError:raise HTTPException(404,'Unknown HMM account') from None
+
+    @app.get('/api/v2/hmm-papers/{paper}/accounts/{identity}/files/{kind}')
+    def hmm_account_download(paper:int,identity:str,kind:str):
+        from .hmm_study import account_file
+        if paper not in [1,2]:raise HTTPException(404,'Unknown HMM paper')
+        try:path=account_file(ROOT,paper,identity,kind)
+        except KeyError:raise HTTPException(404,'Unknown HMM account file') from None
+        return FileResponse(path,filename=identity+'-'+path.name)
+
+    @app.get('/api/v2/hmm-papers/{paper}/export')
+    def hmm_evidence_export(paper:int):
+        if paper not in [1,2]:raise HTTPException(404,'Unknown HMM paper')
+        path=ROOT/'var/quantradar2/research/hmm-papers'/f'paper{paper}-evidence.zip'
+        if not path.is_file():raise HTTPException(404,'HMM evidence archive is not available yet')
+        return FileResponse(path,media_type='application/zip',filename=path.name)
+
     @app.get('/api/v2/report-reproduction/reports/{identity}')
     def report_comparison(identity:str):
         from .report_reproduction import detail

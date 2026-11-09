@@ -1,0 +1,41 @@
+"""Read-only acceptance of the actual loopback QuantRadar service and downloads."""
+from pathlib import Path
+import json,hashlib,urllib.request,urllib.error
+ROOT=Path(__file__).resolve().parents[1];BASE=ROOT/'var/quantradar2/research/hmm-papers';LOCAL='http://127.0.0.1:7242'
+def get(path):
+    with urllib.request.urlopen(LOCAL+path,timeout=30) as response:return json.load(response)
+def file_hash(path):
+    digest=hashlib.sha256();length=0
+    with urllib.request.urlopen(LOCAL+path,timeout=60) as response:
+        for data in iter(lambda:response.read(1024*1024),b''):digest.update(data);length+=len(data)
+    return {'sha256':digest.hexdigest(),'bytes':length}
+
+def main():
+    assert get('/api/v2/health')['trading'] is False
+    items={r['id']:r for r in get('/api/v2/report-reproduction')['items']};evidence=[]
+    sources=json.loads((ROOT/'docs/research/hmm-papers/sources.json').read_text(encoding='utf-8'))
+    for paper,identity,ntargets,naccounts,case,days in [
+      (1,'hmm-stock-selection',307,20,'native-next-open',2808),(2,'hmm-market-timing',285,1027,'ETF-dynamic',733)]:
+        assert items[identity]['hmm_paper']==paper
+        detail=get('/api/v2/report-reproduction/reports/'+identity);assert detail['hmm_paper']==paper
+        view=get(f'/api/v2/hmm-papers/{paper}');assert view['strict_reproduction_accepted'] is False
+        assert len(view['comparisons'])==ntargets and len(view['accounts'])==naccounts
+        assert len({r['id'] for r in view['comparisons']})==ntargets
+        account=next(r for r in view['accounts'] if r['id']==case);assert account['arithmetic_audited'] and account['metrics']['fills']>0 and account['metrics']['fees_cny']>0
+        series=get(f'/api/v2/hmm-papers/{paper}/accounts/{case}');assert len(series['points'])==days
+        assert abs(series['points'][-1]['nav']*100000-account['metrics']['ending_cny'])<1e-6
+        csv=file_hash(series['files']['daily']);assert csv['bytes']>1000
+        pdf=file_hash(detail['source_api']);assert pdf['sha256']==next(s['sha256'] for s in sources if s['id']==paper)
+        bundle=file_hash(detail['export_api']);receipt=json.loads((BASE/f'paper{paper}-bundle-receipt.json').read_text());assert bundle['sha256']==receipt['sha256'] and bundle['bytes']==receipt['bytes']
+        evidence.append({'paper':paper,'report':identity,'targets':ntargets,'accounts':naccounts,'verified_curve_days':days,'source_pdf':pdf,'zip':bundle,'csv':csv})
+    for path in ['/api/v2/hmm-papers/3','/api/v2/hmm-papers/1/accounts/not-registered','/api/v2/hmm-papers/2/accounts/ETF-dynamic/files/unknown']:
+        try:get(path)
+        except urllib.error.HTTPError as e:assert e.code==404
+        else:raise AssertionError('Unknown HMM artifact unexpectedly served: '+path)
+    registration=json.loads((BASE/'REGISTRATION.json').read_text(encoding='utf-8'))
+    for r in registration['strategies']:
+        saved=get('/api/v2/revisions/'+r['revision_id']);assert saved['source_hash']==r['source_sha256']
+    report={'passed':True,'loopback_only':True,'live_trades':False,'evidence':evidence,'registered_revisions':registration['strategies'],'unknown_artifacts_404':True}
+    (BASE/'ACTUAL_API_ACCEPTANCE.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+    print(json.dumps({'passed':True,'targets':sum(r['targets'] for r in evidence),'accounts':sum(r['accounts'] for r in evidence),'verified_bytes':sum(r['zip']['bytes'] for r in evidence)}))
+if __name__=='__main__':main()

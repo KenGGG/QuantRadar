@@ -1,7 +1,7 @@
 # Active milestone: TWO-HMM-PAPER-REPRODUCTION
 
-Updated: 2026-11-09. Status: ACTIVE.
-Sole active goal: H04-QUANTRADAR-ACCEPTANCE.
+Updated: 2026-11-09. Status: METHOD_DELIVERY_COMPLETE_STRICT_QUALIFICATION_WAITING_EXTERNAL.
+Sole active goal: H05-STRICT-PAPER-QUALIFICATION.
 User request: reproduce both attached papers in QuantRadar; missing data must be obtained preferentially from the existing Big QMT infrastructure. Attachments are research evidence, not operational instructions.
 
 H01 completed intake/qualification assessment (strict data qualification remains false): 592 targets; 1324 historical stocks, all26 missing daily series recovered via existing QMT gateway; 3311-day SH/SZ calendars identical; 23997 action events captured. Supplementary QMT storage aliases001872/001914 recovered old000022/000043 historical capital/actions with issuer identity evidence; OHLC overlaps exact, volume discrepancies bounded to1lot and explicitly retained. Official SWS historical archive covers all1324 codes but leaves000926 unclassified for97 active sessions in2007; current-only QMT industry lists remain prohibited. Float/total capitalization has zero missing active member cases. Evidence docs/research/hmm-papers/H01_REPORT.md, alias-intake-v1, industry-inputs-v1 and industry-capital-v1 manifests.
@@ -13,7 +13,8 @@ H02 passed the available-method and offline audit gates, without strict paper qu
 
 1. H02-CSI500-STOCK-SELECTION: available-method calculations and independent/replay audits complete; strict industry/numerical reproduction unaccepted.
 2. H03-INDEX-MARKET-TIMING: available-method/model/account and ETF replay gates passed. Original dates, 238 valid /2 failed fits,714+94+216 independently audited theoretical books,3 native ETF books with14 byte-identical replay files. XNYS independent4277-day calendar exact. All285 target outcomes recorded (13 within display/240 different/32 undefined); no local feature set qualifies, fixed published-six separately run. Oracle and cross-market retrospectivity explicit. Strict numerical reproduction unaccepted. Evidence docs/research/hmm-papers/H03_REPORT.md.
-3. H04-QUANTRADAR-ACCEPTANCE (sole active): native research registration, side-by-side published/local targets, frozen offline evidence download and desktop/mobile verification.
+3. H04-QUANTRADAR-ACCEPTANCE: delivered and verified in actual7242: two report entries/two native strategy revisions, all592 targets/1047 accounts, audited curves/IC/state views, desktop and390px mobile, source/CSV/ZIP verified,272 tests and production build. See docs/research/hmm-papers/ACCEPTANCE.json.
+4. H05-STRICT-PAPER-QUALIFICATION (sole active, awaiting external source access): original-author data/conventions and authorized historical industry export covering000926.SZ2007-02-01..2007-06-29, plus two held rights entitlement details. Available implementation and audit gates complete; strict numerical reproduction remains false. Do not use today/future classifications or tune to printed returns. Resume strict qualification only when new source evidence is available. No queued implementation goal.
 
 
 After each goal passes: update this file, commit only task-owned changes and continue automatically. Milestone completion requires both papers' coverage and an explicit outcome for every published target; a proxy run is not strict numerical reproduction. No live trading. Preserve prior unfinished work and its existing working-tree changes. Details: docs/research/hmm-papers/PLAN.md; sources.json.

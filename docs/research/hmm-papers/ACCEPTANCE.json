@@ -1,0 +1,125 @@
+{
+  "delivery_acceptance_passed": true,
+  "strict_reproduction_accepted": false,
+  "date": "2026-11-09",
+  "scope": "Available method diagnostics, original-date coverage, explicit outcomes for all592 targets, independent accounting and local QuantRadar delivery. Does not accept exact-paper numbers or missing original data.",
+  "actual_api": {
+    "passed": true,
+    "loopback_only": true,
+    "live_trades": false,
+    "evidence": [
+      {
+        "paper": 1,
+        "report": "hmm-stock-selection",
+        "targets": 307,
+        "accounts": 20,
+        "verified_curve_days": 2808,
+        "source_pdf": {
+          "sha256": "7a5baae5cfacc2db7349a575837fba64cd337f773fa85681edcaac519fef54fb",
+          "bytes": 2356599
+        },
+        "zip": {
+          "sha256": "b6087494a3dd68e57005378ac3a4fabd1a0722df69eb2ca893305590bd20065e",
+          "bytes": 281341792
+        },
+        "csv": {
+          "sha256": "23e08b0f86580f2a8fcffab4eccb0aa94dd02c321b4384c3910a89a4f5592517",
+          "bytes": 532826
+        }
+      },
+      {
+        "paper": 2,
+        "report": "hmm-market-timing",
+        "targets": 285,
+        "accounts": 1027,
+        "verified_curve_days": 733,
+        "source_pdf": {
+          "sha256": "4911b1a64b431ef6862b2f8cb36b191cfb2aa85f45375f9aaa13e33082bc105e",
+          "bytes": 1505738
+        },
+        "zip": {
+          "sha256": "1568c654de6323eaaa1df15cc6b1b10fe26e8982a5e26097bf808c9582763dd9",
+          "bytes": 26275955
+        },
+        "csv": {
+          "sha256": "975788a28b42d0e138b1cbd880cd7a0fef698eccbdb98a5c0fa418904be7d1d6",
+          "bytes": 122036
+        }
+      }
+    ],
+    "registered_revisions": [
+      {
+        "paper": 1,
+        "name": "HMM选股：中证500论文复现（冻结信号）",
+        "strategy_id": "a734568233104c60a89ad672cf235124",
+        "revision_id": "948e978330dd499c8efb599b58c7d003",
+        "source_sha256": "8297d63cfec5259805d6602d9f04b269aaf0c08d1da69fa4203486b72084c7f4",
+        "verified_native_artifact": "native-run-v3",
+        "report_url": "http://127.0.0.1:7242/?section=reproduction&report=hmm-stock-selection",
+        "execution": "Fixed research snapshots; standalone strategy requires its frozen schedule from the study runner."
+      },
+      {
+        "paper": 2,
+        "name": "HMM择时：510300论文复现（冻结信号）",
+        "strategy_id": "71bd0ce0839e4120acd60b827c93281c",
+        "revision_id": "c021fb9a07454e9bb7d479ba6bbbd462",
+        "source_sha256": "82e1e22da6c66d06f91453120269530cd2e4bed9f271fc58104f86f61ef0ae75",
+        "verified_native_artifact": "timing-native-v3/dynamic",
+        "report_url": "http://127.0.0.1:7242/?section=reproduction&report=hmm-market-timing",
+        "execution": "Fixed research snapshots; standalone strategy requires its frozen schedule from the study runner."
+      }
+    ],
+    "unknown_artifacts_404": true
+  },
+  "browser": {
+    "surface": "Chrome actual loopback7242",
+    "desktop": true,
+    "mobile_viewport_px": [
+      390,
+      844
+    ],
+    "mobile_document_width_px": 375,
+    "comparison_table_container_width_px": 351,
+    "comparison_table_scroll_width_px": 1150,
+    "document_horizontal_overflow": false,
+    "verified": [
+      "Both reports searchable in actual report list",
+      "P1 IC and decile plots,93 industry-diagnostic filter and values",
+      "P2 net value charts and state/pool timeline with interactive point readout",
+      "P2 future-information ETF filter and label",
+      "Browser ZIP and actual ETF CSV download",
+      "Mobile minor state ticks suppressed; viewport restored"
+    ]
+  },
+  "tests": {
+    "backend_passed": 272,
+    "frontend_typecheck_and_production_build": true
+  },
+  "offline_replay": {
+    "paper1_numeric_files_byte_identical": 6,
+    "paper2_native_ETF_numeric_files_byte_identical": 14,
+    "network_fallback": false
+  },
+  "bundles": [
+    {
+      "paper": 1,
+      "files": 6251,
+      "bytes": 281341792,
+      "sha256": "b6087494a3dd68e57005378ac3a4fabd1a0722df69eb2ca893305590bd20065e",
+      "all_member_hashes_verified": true
+    },
+    {
+      "paper": 2,
+      "files": 3167,
+      "bytes": 26275955,
+      "sha256": "1568c654de6323eaaa1df15cc6b1b10fe26e8982a5e26097bf808c9582763dd9",
+      "all_member_hashes_verified": true
+    }
+  ],
+  "external_strict_requirements": [
+    "Authorized historical SW level-1 assignment of000926.SZ for2007-02-01..2007-06-29 (97 member sessions) with effective dates; official archive and existing QMT do not fill this interval.",
+    "Original paper industry taxonomy/capitalization, constituent/rights/adjustment vintages and undisclosed model/indicator/state/annualization settings; results cannot establish exact equivalence.",
+    "Stock rights subscription and listing dates for held000589.SZ2011-01-19 and600755.SH2014-07-07 events to qualify the native raw-share variant."
+  ],
+  "live_trades": false
+}

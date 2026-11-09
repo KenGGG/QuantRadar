@@ -1,0 +1,39 @@
+import json,hashlib
+from pathlib import Path
+import pytest
+from quantradar2.hmm_study import overview,account_file,series,source
+
+
+def fixture(root):
+    base=root/'var/quantradar2/research/hmm-papers';directory=base/'stock-accounts-v2/long_short';directory.mkdir(parents=True)
+    (directory/'daily.csv').write_text('date,nav\n2007-02-01,1\n2007-02-02,1.1\n')
+    (directory/'trades.csv').write_text('date,notional\n2007-02-01,100000\n')
+    (base/'stock-accounts-v2/result.json').write_text(json.dumps({'accounts':[{'id':'long_short','metrics':{'return_pct':10}}]}))
+    (base/'stock-accounts-v2/independent-account-audit.json').write_text('{"passed":true}')
+    (base/'PAPER1_COMPARISON_WITH_INDUSTRY.json').write_text(json.dumps({'targets':[{'id':'gap','table':'table5','metric':'annual_pct','status':'diagnostic_not_comparable','diagnostic_local_value':12.6,'local_value':None}]}))
+    return base
+
+
+def test_gap_diagnostic_never_promoted_to_original_reproduction(tmp_path):
+    fixture(tmp_path);view=overview(tmp_path,1)
+    assert not view['strict_reproduction_accepted']
+    gap=view['comparisons'][0];assert gap['local_value'] is None and gap['diagnostic_local_value']==12.6
+    assert '97' in gap['reason']
+    assert view['accounts'][0]['arithmetic_audited'] and not view['accounts'][0]['strict_reproduction_accepted']
+
+
+def test_downloads_require_exact_registered_account_and_file_kind(tmp_path):
+    fixture(tmp_path)
+    assert len(series(tmp_path,1,'long_short')['points'])==2
+    for identity,kind in [('../secret','daily'),('long_short','../secret'),('not_registered','trades')]:
+        with pytest.raises(KeyError):account_file(tmp_path,1,identity,kind)
+    assert account_file(tmp_path,1,'long_short','trades').name=='trades.csv'
+
+
+def test_original_pdf_identity_checked_before_serving(tmp_path):
+    directory=tmp_path/'docs/research/hmm-papers';directory.mkdir(parents=True)
+    pdf=tmp_path/'source.pdf';pdf.write_bytes(b'original')
+    (directory/'sources.json').write_text(json.dumps([{'id':1,'path':str(pdf),'sha256':hashlib.sha256(pdf.read_bytes()).hexdigest()}]))
+    assert source(tmp_path,'hmm-stock-selection')==pdf
+    pdf.write_bytes(b'changed')
+    with pytest.raises(ValueError,match='altered'):source(tmp_path,'hmm-stock-selection')

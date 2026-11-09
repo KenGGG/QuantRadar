@@ -2,6 +2,7 @@ import {useCallback,useEffect,useState} from 'react';
 import {Alert,Breadcrumb,Button,Card,Descriptions,Empty,Input,Space,Spin,Table,Tabs,Tag,Typography} from 'antd';
 import KronosResults from './KronosResults';
 import KronosRepair from './KronosRepair';
+import HmmPaperResults from './HmmPaperResults';
 import ReportMethodComparison,{type ReportDetail,type ReportSummary} from './ReportMethodComparison';
 import './reproduction.css';
 const pct=(v:number|null|undefined)=>v==null?'—':`${(v*100).toFixed(2)}%`;
@@ -26,7 +27,8 @@ function ReportDetailPage({identity,onBack}:{identity:string,onBack:()=>void}){
       <div className="report-outcome-strip"><div><span>原文主要策略区间收益</span><strong>{pct(report.reported_return)}</strong></div><div><span>本地主结果 · 零成本</span><strong className={report.actual_return!=null&&report.actual_return<0?'negative-result':''}>{pct(report.actual_return)}</strong></div><div><span>本地减原文</span><strong>{report.difference_pp==null?'—':`${report.difference_pp.toFixed(2)} 个百分点`}</strong></div></div>
       <p className="result-context">本地主结果：{report.primary_label??'尚未执行'}。差值仅比较区间收益，不将原文9%年化超额混入同一指标。</p></>}
       {report.status==='repair_in_progress'&&<Alert type="warning" showIcon message="旧随机身份问题已确认：当前收益为旧协议归档结果，修正重跑中" description={report.repair_progress?.completed_runs!=null?`已完成 ${report.repair_progress.completed_runs}/${report.repair_progress.total_runs} 组冻结任务，其余任务独立推理；全部通过一致性和独立核算后发布，不重新训练权重。`:`正在处理 ${report.repair_progress?.model??'准备'}，实验seed ${report.repair_progress?.experiment_seed??'—'}。修正结果通过整段一致性及独立核算后才发布；权重不重新训练。`}/>}
-      <Tabs defaultActiveKey="comparison" items={[
+      <Tabs defaultActiveKey={report.hmm_paper?'hmm-results':'comparison'} items={[
+        ...(report.hmm_paper?[{key:'hmm-results',label:'HMM完整结果、曲线与原文数值',children:<HmmPaperResults paper={report.hmm_paper}/>}]:[]),
         {key:'comparison',label:'逐步对照：原报告与本地',children:<ReportMethodComparison report={report}/>},
         ...(report.inference_repair?[{key:'randomness',label:'随机修正与5组seed',children:<KronosRepair repair={report.inference_repair} progress={report.repair_progress} stability={report.seed_stability} naive={report.naive_baseline}/>}]:[]),
         ...(!report.study?[{key:'overview',label:'全部版本结果',children:<Table rowKey="id" dataSource={report.result_variants} scroll={{x:750}} pagination={false} columns={[{title:'实验版本',dataIndex:'label'},{title:'零成本收益',render:(_,v)=>pct(v.accounts.find(a=>a.cost_bps_each_side===0)?.total_return)},{title:'每边5bp收益',render:(_,v)=>pct(v.accounts.find(a=>a.cost_bps_each_side===5)?.total_return)},{title:'零成本最大回撤',render:(_,v)=>pct(v.accounts.find(a=>a.cost_bps_each_side===0)?.max_drawdown)}]}/>},

@@ -1,0 +1,121 @@
+"""Read-only HMM paper evidence adapter; never fits models or contacts QMT."""
+from pathlib import Path
+from functools import lru_cache
+import hashlib,json
+import pandas as pd
+
+PAPERS={'hmm-stock-selection':1,'hmm-market-timing':2}
+TITLES={1:'再探西蒙斯投资之道：基于隐马尔科夫模型的选股策略研究',2:'基于隐马尔科夫模型的市场指数量化择时研究'}
+
+@lru_cache(maxsize=32)
+def _cached(path,modified):return json.loads(Path(path).read_text(encoding='utf-8'))
+def read(path,default=None):return _cached(str(path),path.stat().st_mtime_ns) if path.is_file() else default
+def base(root):return root/'var/quantradar2/research/hmm-papers'
+
+def accounts(root,paper):
+    study=base(root);rows=[];paths={}
+    def add(identity,label,market,kind,metrics,directory,*,mode=None,future=False,qualified=True,variant=None):
+        rows.append({'id':identity,'label':label,'market':market,'kind':kind,'mode':mode,'metrics':metrics,
+          'future_information':future,'arithmetic_audited':qualified,'strict_reproduction_accepted':False})
+        paths[identity]=(directory,variant)
+    if paper==1:
+        for folder,kind in [('stock-accounts-v2','理论账户'),('industry-accounts-v1','行业缺口诊断')]:
+            result=read(study/folder/'result.json',{})
+            audited=bool(read(study/folder/'independent-account-audit.json',{}).get('passed'))
+            labels={'long_short':'最高档／最低档多空 · 零成本','buffered_long':'持仓保留多头 · 买卖各千二','buffered_index_hedge':'持仓保留＋实际中证500对冲 · 买卖各千二','CSI500_INDEX':'实际中证500指数','equal_eligible_universe':'合格成员等权对照'}
+            for record in result.get('accounts',[]):
+                name=record['id'];label=labels.get(name,name)
+                if name.startswith('decile'):label='因子第'+name[6:]+'档 · 零成本'
+                if name.startswith('industry_'):label=('流通市值' if '_float_' in name else '总市值')+'行业分配 · 未知留现金'+('＋指数对冲' if name.endswith('_hedge') else '')
+                add(name,label,'CSI500',kind,record['metrics'],study/folder/name,qualified=audited)
+        native=[('native-next-open',study/'native-run-v3','实际股票 · 下一开盘 · 整手／T+1')]
+    else:
+        result=read(study/'timing-models-v2/result.json',{})
+        audited=bool(read(study/'timing-models-v2/independent-account-audit.json',{}).get('passed'))
+        for r in result.get('records',[]):
+            for mode,v in r.get('variants',{}).items():
+                label=f"{r['market']} · {','.join(r['features'])} · {r['states']}状态 · {mode}"
+                add(r['id']+'-'+mode,label,r['market'],'HMM理论账户',v['metrics'],study/'timing-models-v2'/r['id'],mode=mode,future=mode=='oracle',qualified=audited,variant=mode)
+        for folder,kind in [('timing-controls-v1','对照账户'),('timing-interpretations-v1','公式歧义诊断')]:
+            audited=bool(read(study/folder/'independent-account-audit.json',{}).get('passed'))
+            for r in read(study/folder/'result.json',{}).get('records',[]):
+                add(r['id'],r['id'],r['market'],kind,r['metrics'],study/folder/r['id'],future=r.get('future_information',False),qualified=audited)
+        native=[('ETF-'+mode,study/'timing-native-v3'/mode,'510300实际ETF · '+mode) for mode in ['static','dynamic','oracle']]
+    for name,directory,label in native:
+        if not (directory/'DONE.json').is_file():continue
+        daily=pd.read_csv(directory/'daily_records.csv');value=daily.total_value
+        ret=float(value.iloc[-1]/100000.-1);peak=value.cummax().clip(lower=100000.)
+        trades=pd.read_csv(directory/'trades.csv') if (directory/'trades.csv').is_file() else pd.DataFrame()
+        metrics={'return_pct':ret*100,'drawdown_pct':float((value/peak-1).min()*100),'ending_cny':float(value.iloc[-1]),
+          'fees_cny':float(trades.cost.sum()) if 'cost' in trades else 0.,'fills':len(trades),
+          'annual_pct':float(((1+ret)**(250/len(daily))-1)*100),'annualization':'250 sessions compound; native ETF separate from index actual-calendar CAGR'}
+        proof=read(directory/'INDEPENDENT_AUDIT.json',{}) if paper==1 else read(directory.parent/'independent-audit.json',{})
+        add(name,label,'CSI500' if paper==1 else 'CSI300','原生实际份额',metrics,directory,future=name=='ETF-oracle',qualified=bool(proof.get('arithmetic_and_causality_passed') or proof.get('passed')))
+    return rows,paths
+
+def overview(root,paper):
+    if paper not in [1,2]:raise KeyError(paper)
+    study=base(root);comparison=read(study/('PAPER1_COMPARISON_WITH_INDUSTRY.json' if paper==1 else 'PAPER2_COMPARISON.json'),{})
+    rows,paths=accounts(root,paper)
+    targets=[dict(t) for t in comparison.get('targets',comparison.get('comparison',[]))]
+    for t in targets:
+        if t['status']=='diagnostic_not_comparable':t['reason']='历史行业仍缺97个成员交易日；未知／无合格股票的行业预算留现金。仅为完整日期诊断，不能直接验收原文行业结果。'
+        elif t['status']=='unavailable':t['reason']='部分预设组合无闭合交易，胜率／评分未定义，或模型退化；保留空值，见特征筛选明细。'
+        elif paper==2 and t['metric']=='annual_pct':t['reason']='本地采用实际日历年复利；原文年化数值与标准口径不一致。'
+    if paper==1:
+        factor=read(study/'stock-model-v2/result.json',{})
+        diagnostic={'ic':[{'date':r['date'],'value':r.get('rank_IC'),'iterations':r['iterations']} for r in factor.get('records',[])],
+          'deciles':[{'label':r['label'],'return_pct':r['metrics']['return_pct']} for r in rows if r['id'].startswith('decile')]}
+    else:diagnostic={'states':read(study/'STATE_DIAGNOSTICS.json',{}).get('series',[])}
+    return {'paper':paper,'title':TITLES[paper],'strict_reproduction_accepted':False,'counts':comparison.get('counts',{}),
+      'comparisons':targets,'accounts':rows,'diagnostic':diagnostic,'feature_screen':comparison.get('feature_screen',[]),
+      'local_selected_features':comparison.get('locally_selected_features'),'pool_comparison':comparison.get('published_pool_cardinalities_not_forced',[]),
+      'notes':(['完整2007-02-01—2018-08-15；562次滚动训练均达预设正向收敛阈值。',
+        '理论账户同日收盘调仓；原生账户下一交易日开盘、实际份额。两者分别展示。',
+        '行业归类仍有97个成员交易日缺失；行业诊断保留未知预算现金，不作为原文完整行业结果。',
+        '原生持仓涉及2次配股，缴款／上市时点尚未建模；日线成交、限价估算及历史权益版本也有资格限制。'] if paper==1 else [
+        '原始国内外训练／测试日期；240个预设组合中238个有效、2个退化失败。',
+        '评分中的无闭合交易胜率保留未定义；没有特征满足全部12个有效评分，不以论文六特征冒充本地筛选结果。',
+        '论文固定六特征独立分支、均线、k-means及公式歧义诊断均保留；oracle使用未来信息。',
+        '六特征取自国内2014—2016筛选；美国2007—2016为回顾验证，不是事前完全未见样本外。',
+        '标准年化与原文标注不一致；指数连续份额和510300实际份额分别展示。']),
+      'download_zip':f'/api/v2/hmm-papers/{paper}/export'}
+
+def account_file(root,paper,identity,kind):
+    _,paths=accounts(root,paper)
+    if identity not in paths or kind not in ['daily','trades','states']:raise KeyError(identity)
+    directory,variant=paths[identity]
+    if variant:name=variant+'-'+kind+'.csv'
+    elif (directory/'DONE.json').is_file():name={'daily':'daily_records.csv','trades':'trades.csv','states':'selection_audit.json'}[kind]
+    else:name=kind+'.csv'
+    path=directory/name
+    if not path.is_file():raise KeyError(kind)
+    return path
+
+def series(root,paper,identity):
+    frame=pd.read_csv(account_file(root,paper,identity,'daily'))
+    column='nav' if 'nav' in frame else 'total_value'
+    values=frame[column] if column=='nav' else frame[column]/100000.
+    return {'id':identity,'points':[{'date':str(d)[:10],'nav':float(v)} for d,v in zip(frame.date,values)],
+      'files':{k:f'/api/v2/hmm-papers/{paper}/accounts/{identity}/files/{k}' for k in ['daily','trades']}}
+
+def source(root,identity):
+    paper=PAPERS[identity];entry=next(r for r in read(root/'docs/research/hmm-papers/sources.json',[]) if r['id']==paper)
+    path=Path(entry['path'])
+    if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest()!=entry['sha256']:raise ValueError('Original PDF missing or altered')
+    return path
+
+def reports(root):
+    if not (root/'docs/research/hmm-papers/sources.json').is_file():return []
+    rows=[]
+    for identity,paper in PAPERS.items():
+        view=overview(root,paper)
+        rows.append({'id':identity,'title':TITLES[paper],'institution':'广发证券' if paper==1 else '厦门大学学报','published_date':'2018',
+          'adapter':'paper','hmm_paper':paper,'scope':'完整原区间方法诊断与逐项差异；严格数值复现未通过。优先使用现有大QMT数据。',
+          'source_api':f'/api/v2/report-reproduction/reports/{identity}/source','export_api':view['download_zip'],
+          'study':{'status_label':'已运行 · 存在数值差异与资格缺口','metrics':[{'label':'显示数值目标','value':str(len(view['comparisons']))},
+            {'label':'本地账户','value':str(len(view['accounts']))},{'label':'严格数值复现','value':'未通过'}]},
+          'steps':[{'id':'method','title':'原文方法与本地执行','original':['按原文训练、测试区间和已披露模型规则复现；未披露约定独立标注。'],
+            'local':view['notes'],'status':'different','verified':True,'difference':'核算通过不等于论文数值已复现。','evidence':view['counts']}],
+          'reported_return':None})
+    return rows

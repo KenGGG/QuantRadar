@@ -31,6 +31,8 @@ def registry(root):
                 seen.add(step['id'])
                 if not isinstance(step.get('original'),list) or not all(isinstance(s,str) for s in step['original']):raise ValueError('Original report step must contain text items')
             records[row['id']]=row
+    from .hmm_study import reports
+    for row in reports(root):records[row['id']]=row
     return list(records.values())
 
 
@@ -57,6 +59,8 @@ KRONOS_COMPARISON_EVIDENCE = {'同数据收益与回撤对照': 'REPORT.md',
 
 
 def source_path(root, identity):
+    from .hmm_study import PAPERS,source
+    if identity in PAPERS:return source(root,identity)
     if identity not in CHINA_REPORT_IDS:
         raise KeyError(identity)
     rows = read(root / 'docs/research/china-etf-policy/sources.json', [])
@@ -110,7 +114,7 @@ def summary(report,result):
     reported=report.get('reported_return')
     complete=bool(result.get('full_pipeline_executed'))
     status='repair_in_progress' if result.get('status')=='repair_in_progress' else 'result_differs' if complete and reported is not None and actual is not None and abs(actual-reported)>1e-8 else 'executed' if complete else 'in_progress' if variants or (result.get('training') or {}).get('config') else 'not_run'
-    return {k:report.get(k) for k in ['id','title','institution','published_date','scope','adapter','source_url','source_api','result_api','export_api']}|dict(
+    return {k:report.get(k) for k in ['id','title','institution','published_date','scope','adapter','source_url','source_api','result_api','export_api','hmm_paper']}|dict(
         study=study, status='paper_review' if study else status,status_label=study['status_label'] if study else {'repair_in_progress':'已确认随机身份问题 · 修正重跑中','result_differs':'流程已完成 · 结果不一致','executed':'已执行 · 待核对原文结果','in_progress':'复现进行中','not_run':'待复现'}[status],
         reported_return=reported,actual_return=actual,difference_pp=(actual-reported)*100 if actual is not None and reported is not None else None,
         variant_count=len(variants),primary_label=(primary or {}).get('label'),audit_passed=bool((result.get('trained_audit') or {}).get('passed')))

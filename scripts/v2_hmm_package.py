@@ -1,0 +1,53 @@
+"""Create local offline evidence bundles with per-file identities; no publishing."""
+from pathlib import Path
+import json,hashlib,zipfile,argparse
+ROOT=Path(__file__).resolve().parents[1];BASE=ROOT/'var/quantradar2/research/hmm-papers'
+
+def main():
+    parser=argparse.ArgumentParser();parser.add_argument('--paper',type=int,choices=[1,2],required=True);args=parser.parse_args();paper=args.paper
+    required=['stock-model-v2/independent-factor-audit.json','stock-accounts-v2/independent-account-audit.json','industry-accounts-v1/independent-allocation-audit.json','native-run-v3/INDEPENDENT_AUDIT.json','REPLAY-native-run-v3.json'] if paper==1 else [
+      'timing-models-v2/independent-model-audit.json','timing-models-v2/independent-account-audit.json','timing-controls-v1/independent-account-audit.json','timing-interpretations-v1/independent-account-audit.json','timing-native-v3/independent-audit.json','REPLAY-timing-native-v3.json']
+    for name in required:
+        data=json.loads((BASE/name).read_text(encoding='utf-8'))
+        assert data.get('passed') or data.get('arithmetic_and_causality_passed'),name
+    directories=(['stock-panel-v2','stock-model-v2','stock-accounts-v2','industry-accounts-v1','industry-inputs-v1','native-prepared-v2','native-run-v3'] if paper==1 else [
+      'timing-inputs-v1','timing-models-v2','timing-controls-v1','timing-interpretations-v1','timing-native-prepared-v2','timing-native-v3'])
+    files={}
+    def include(path,archive=None):
+        if not path.is_file() or path.suffix in ['.log','.pyc'] or '__pycache__' in path.parts:return
+        name=archive or str(path.relative_to(ROOT)).replace('\\','/');files[name]=path
+    for directory in directories:
+        for path in (BASE/directory).rglob('*'):include(path)
+    for path in (BASE/'runtime-snapshot').glob('*'):include(path)
+    if paper==1:
+        include(BASE/'intake/000905.SH.csv')
+        for path in (BASE/'industry-capital-v1').glob('*'):include(path)
+        for path in (BASE/'alias-intake-v1').glob('*.json'):include(path)
+    for path in (ROOT/'docs/research/hmm-papers').glob('*'):include(path)
+    for pattern in ['scripts/v2_hmm*.py','backend/quantradar2/hmm*.py','examples/v2/hmm*.py','tests/v2/test_hmm*.py']:
+        for path in ROOT.glob(pattern):include(path)
+    for name in required:include(BASE/name)
+    for path in BASE.glob('PAPER*_COMPARISON*.json'):include(path)
+    for name in ['STATE_DIAGNOSTICS.json','US_CALENDAR_AUDIT.json','XNYS-2000-2016.json','REAL_EM_PARITY.json','REAL_CONTINUATION_PARITY.json','REGISTRATION.json']:
+        include(BASE/name)
+    for name in ['pyproject.toml','requirements.lock']:include(ROOT/name)
+    for name in ['runtime.py','compat_engine.py','dynamic_prepared.py','prepared.py','qmt_history.py','qmt_files.py']:
+        include(ROOT/'backend/quantradar2'/name)
+    entry=next(r for r in json.loads((ROOT/'docs/research/hmm-papers/sources.json').read_text(encoding='utf-8')) if r['id']==paper)
+    pdf=Path(entry['path']);assert hashlib.sha256(pdf.read_bytes()).hexdigest()==entry['sha256'];include(pdf,f'original/paper{paper}.pdf')
+    manifest={'paper':paper,'strict_reproduction_accepted':False,'files':{name:hashlib.sha256(path.read_bytes()).hexdigest() for name,path in sorted(files.items())},
+      'qualification':'Full-date method diagnostics, explicit differences/gaps, immutable prepared inputs and audited ledgers. Not strict numeric reproduction; no live orders.',
+      'replay':'Offline native replay exports match byte-for-byte. Requirements and producing code included; original dataset acquisition is not rerun by opening this archive.'}
+    target=BASE/f'paper{paper}-evidence.zip';temporary=BASE/f'paper{paper}-evidence-building.zip'
+    with zipfile.ZipFile(temporary,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=4) as archive:
+        for name,path in sorted(files.items()):archive.write(path,name)
+        archive.writestr('BUNDLE_MANIFEST.json',json.dumps(manifest,indent=2,ensure_ascii=False)+'\n')
+        archive.writestr('README.txt','HMM paper reproduction evidence. Read docs/research/hmm-papers/REPORT.md and BUNDLE_MANIFEST.json first.\nStrict numerical reproduction is NOT accepted. Missing data and author conventions are preserved.\nNo credentials, live terminal DB, or orders are included.\n')
+    with zipfile.ZipFile(temporary) as archive:
+        assert archive.testzip() is None
+        for name,identity in manifest['files'].items():assert hashlib.sha256(archive.read(name)).hexdigest()==identity
+    temporary.replace(target)
+    receipt={'paper':paper,'files':len(files),'bytes':target.stat().st_size,'sha256':hashlib.sha256(target.read_bytes()).hexdigest(),'all_member_hashes_verified':True}
+    (BASE/f'paper{paper}-bundle-receipt.json').write_text(json.dumps(receipt,indent=2)+'\n');print(json.dumps(receipt))
+
+if __name__=='__main__':main()
