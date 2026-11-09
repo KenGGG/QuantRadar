@@ -39,6 +39,8 @@ def main():
         include(BASE/'REPLAY-native-rights-v3.json')
         include(BASE/'replay_decile_boundaries.py')
         include(BASE/'stock-decile-boundary-v1/result.json')
+        include(BASE/'check_stock_win_counts.py')
+        include(BASE/'STOCK_WIN_COUNT_RECONCILIATION.json')
         include(BASE/'intake/000905.SH.csv')
         include(BASE/'csi-000905-official-20070201-20180815.json')
         for name in ['prepare_rawfirst.py','fit_rawfirst_2009.py','replay_rawfirst_2009_hedge.py',
@@ -77,7 +79,8 @@ def main():
         for name in ['TIMING_VIRTUAL_FEE_SENSITIVITY.json','TIMING_FULL_COVARIANCE_SENSITIVITY.json',
                      'TIMING_SEED_SENSITIVITY.json','TIMING_RAW_FEATURE_SENSITIVITY.json',
                      'TIMING_BR_STATE_COUNT_SELECTION_DIAGNOSTIC.json','TIMING_BR_REALIZED_POOL_DIAGNOSTIC.json',
-                     'TIMING_BENCHMARK_BOUNDARY_CANDIDATES.json']:
+                     'TIMING_BENCHMARK_BOUNDARY_CANDIDATES.json','TIMING_BR_SP500_FIGURE7_SIGNATURES.json',
+                     'TIMING_SOURCE_PREPARATION_REPLAY.json']:
             include(BASE/name)
     for path in (ROOT/'docs/research/hmm-papers').glob('*'):include(path)
     for pattern in ['scripts/v2_hmm*.py','backend/quantradar2/hmm*.py','examples/v2/hmm*.py','tests/v2/test_hmm*.py']:
