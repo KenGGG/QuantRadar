@@ -1,7 +1,19 @@
+import json
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 import pytest
-from quantradar2.hmm_timing import timing_features,causal_viterbi_states,profitable_states,virtual_state_wealth,ahp_weights,state_pool_signals,timing_book
+from quantradar2.hmm_timing import PUBLISHED_FEATURES,timing_features,causal_viterbi_states,profitable_states,virtual_state_wealth,ahp_weights,state_pool_signals,timing_book
+
+
+def test_published_feature_set_uses_br_not_ar():
+    targets_path=Path(__file__).resolve().parents[2]/'docs/research/hmm-papers/targets.json'
+    targets=json.loads(targets_path.read_text(encoding='utf-8'))['targets']
+    table1={t['row']:t['displayed_value'] for t in targets if t['paper']==2 and t['table']=='table1'}
+    table2={t['row'] for t in targets if t['paper']==2 and t['table']=='table2' and t['metric']=='star_state_count'}
+    assert table1['BR']==12.9 and table1['AR']==6.9
+    assert set(PUBLISHED_FEATURES)==table2=={'ATR14','efficiency20','return1','MACD','BR','MFI'}
 
 
 def bars():
