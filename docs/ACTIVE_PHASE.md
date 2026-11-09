@@ -29,6 +29,8 @@ Further source checks: the paper 1 benchmark volatility figures are arithmetical
 
 All 49 training-only eligibility refits converged and widened the 2009 hedge gap. Published stock CAGR rows are compatible with the independently inferred 560 periods and integer annualizers of 48 or 49. Timing Table 2 BR and MFI means remain incompatible with the common 3.128 divisor under display rounding.
 
+QuantRadar exposes the 18 benchmark grid diagnostics alongside primary values. On the 560 grid, charging only the long leg at 0.10% places two hedge annual returns inside the provisional tolerance, while the 2009 return and drawdown remain materially different.
+
 After each goal passes: update this file, commit only task-owned changes and continue automatically. Milestone completion requires both papers' coverage and an explicit outcome for every published target; a proxy run is not strict numerical reproduction. No live trading. Preserve prior unfinished work and its existing working-tree changes. Details: docs/research/hmm-papers/PLAN.md; sources.json.
 
 Previous milestone below is superseded for scheduling and remains incomplete; its external-access blocker and evidence are preserved.

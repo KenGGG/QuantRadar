@@ -70,6 +70,34 @@ def accounts(root,paper):
         add(name,label,'CSI500' if paper==1 else 'CSI300','原生实际份额',metrics,directory,future=name=='ETF-oracle',qualified=bool(proof.get('arithmetic_and_causality_passed') or proof.get('passed')))
     return rows,paths
 
+def add_benchmark_grid(study, targets):
+    controls = read(study/'STOCK_INDEX_560_GRID_ACCOUNT_CONTROLS.json', {})
+    official = controls.get('official_benchmark')
+    if official is None:
+        return
+    grid = read(study/'STOCK_INDEX_560_GRID_RECONCILIATION.json', {})
+    matches = grid.get('display_matches', [])
+    if len(matches) != 1:
+        return
+    sample = matches[0]
+    annual = official['annualized_49_pct']
+    for target in targets:
+        if target.get('row') != '中证500' or target['table'] not in ('table1', 'table3', 'table5'):
+            continue
+        volatility = official['volatility_49_pct' if target['table'] == 'table1' else 'volatility_24_5_pct']
+        values = {'return_pct': official['compound_pct'], 'annual_pct': annual,
+                  'volatility_pct': volatility, 'information_ratio': annual/volatility,
+                  'drawdown_pct': official['drawdown_pct'], 'win_pct': official['win_pct']}
+        value = values.get(target['metric'])
+        if value is None:
+            continue
+        difference = value-target['displayed_value']
+        target['benchmark_grid'] = {'local_value': value, 'difference_display_units': difference,
+            'matches_display': abs(difference) <= target['tolerance_display_units']+1e-12,
+            'start': sample['start'], 'end': sample['end'], 'periods': grid['paper']['periods'],
+            'source': '中证指数公司冻结日线 · 每五个交易日收盘采样'}
+
+
 def overview(root,paper):
     if paper not in [1,2]:raise KeyError(paper)
     study=base(root);comparison=read(study/('PAPER1_COMPARISON_WITH_INDUSTRY.json' if paper==1 else 'PAPER2_COMPARISON_BR.json'),{})
@@ -80,6 +108,7 @@ def overview(root,paper):
         elif t['status']=='unavailable':t['reason']='部分预设组合无闭合交易，胜率／评分未定义，或模型退化；保留空值，见特征筛选明细。'
         elif paper==2 and t['metric']=='annual_pct':t['reason']='本地采用实际日历年复利；原文年化数值与标准口径不一致。'
     if paper==1:
+        add_benchmark_grid(study, targets)
         tolerance_source=read(study/'PAPER1_COMPARISON_JUNE2007_PROXY.json',comparison)
         factor=read(study/'stock-model-v2/result.json',{})
         diagnostic={'ic':[{'date':r['date'],'value':r.get('rank_IC'),'iterations':r['iterations']} for r in factor.get('records',[])],

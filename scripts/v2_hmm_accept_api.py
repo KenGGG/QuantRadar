@@ -39,6 +39,16 @@ def main():
         expected={r['id']:tuple(r[field] for field in target_fields) for r in published_targets if r['paper']==paper}
         actual={r['id']:tuple(r[field] for field in target_fields) for r in view['comparisons']}
         assert actual==expected,identity
+        grids=[r for r in view['comparisons'] if 'benchmark_grid' in r]
+        if paper==1 and (BASE/'STOCK_INDEX_560_GRID_ACCOUNT_CONTROLS.json').is_file():
+            assert len(grids)==18
+            for row in grids:
+                grid=row['benchmark_grid']
+                assert row['row']=='中证500' and row['table'] in ('table1','table3','table5')
+                assert (grid['start'],grid['end'],grid['periods'])==('2007-02-01','2018-08-06',560)
+                assert grid['matches_display']
+        else:
+            assert not grids
         if paper==2:
             scores={r['row']:r['displayed_value'] for r in view['comparisons'] if r['table']=='table1'}
             assert scores['BR']==12.9 and scores['AR']==6.9
