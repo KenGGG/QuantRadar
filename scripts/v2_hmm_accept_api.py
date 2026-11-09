@@ -18,6 +18,13 @@ def main():
     rights_available=rights_audit.is_file()
     proxy_available=(BASE/'industry-accounts-june2007-v1/result.json').is_file()
     raw_rank_available=(BASE/'industry-accounts-june2007-raw-v1/result.json').is_file()
+    industry_curves={}
+    for folder,suffix in [('industry-accounts-june2007-v1',''),('industry-accounts-june2007-raw-v1','_raw_rank')]:
+        manifest=BASE/folder/'result.json'
+        if manifest.is_file():
+            for record in json.loads(manifest.read_text(encoding='utf-8'))['accounts']:
+                identity=record['id']
+                industry_curves[identity+suffix]=BASE/folder/identity/'daily.csv'
     for paper,identity,ntargets,naccounts,case,days in [
       (1,'hmm-stock-selection',307,20+int(rights_available)+4*sum((proxy_available,raw_rank_available)),'native-next-open',2808),(2,'hmm-market-timing',285,1027,'ETF-dynamic',733)]:
         assert items[identity]['hmm_paper']==paper
@@ -35,9 +42,21 @@ def main():
             assert len(rights_series['points'])==2808
             assert abs(rights_series['points'][-1]['nav']*100000-rights['metrics']['ending_cny'])<1e-6
         csv=file_hash(series['files']['daily']);assert csv['bytes']>1000
+        verified_industry_curves={}
+        if paper==1:
+            accounts={r['id']:r for r in view['accounts']}
+            for account_id,source in industry_curves.items():
+                assert accounts[account_id]['arithmetic_audited']
+                curve=get(f'/api/v2/hmm-papers/1/accounts/{account_id}')
+                assert len(curve['points'])==2808
+                assert abs((curve['points'][-1]['nav']-1)*100-accounts[account_id]['metrics']['return_pct'])<1e-6
+                downloaded=file_hash(curve['files']['daily'])
+                data=source.read_bytes()
+                assert downloaded=={'sha256':hashlib.sha256(data).hexdigest(),'bytes':len(data)}
+                verified_industry_curves[account_id]=downloaded
         pdf=file_hash(detail['source_api']);assert pdf['sha256']==next(s['sha256'] for s in sources if s['id']==paper)
         bundle=file_hash(detail['export_api']);receipt=json.loads((BASE/f'paper{paper}-bundle-receipt.json').read_text());assert bundle['sha256']==receipt['sha256'] and bundle['bytes']==receipt['bytes']
-        evidence.append({'paper':paper,'report':identity,'targets':ntargets,'accounts':naccounts,'verified_curve_days':days,'source_pdf':pdf,'zip':bundle,'csv':csv})
+        evidence.append({'paper':paper,'report':identity,'targets':ntargets,'accounts':naccounts,'verified_curve_days':days,'source_pdf':pdf,'zip':bundle,'csv':csv,'industry_curves':verified_industry_curves})
     for path in ['/api/v2/hmm-papers/3','/api/v2/hmm-papers/1/accounts/not-registered','/api/v2/hmm-papers/2/accounts/ETF-dynamic/files/unknown']:
         try:get(path)
         except urllib.error.HTTPError as e:assert e.code==404
