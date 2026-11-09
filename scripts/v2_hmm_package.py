@@ -52,6 +52,12 @@ def main():
         name=archive or str(path.relative_to(ROOT)).replace('\\','/');files[name]=path
     for directory in directories:
         for path in (BASE/directory).rglob('*'):include(path)
+        if directory in ('native-label-stable-v1','native-label-stable-rights-v1'):
+            native=BASE/directory
+            done=json.loads((native/'DONE.json').read_text(encoding='utf-8'))
+            log=native/'backtest.log'
+            assert hashlib.sha256(log.read_bytes()).hexdigest()==done['files'][log.name]
+            files[log.relative_to(ROOT).as_posix()]=log
     for path in (BASE/'runtime-snapshot').glob('*'):include(path)
     if paper==1:
         include(BASE/'REPLAY-native-rights-v3.json')
@@ -71,6 +77,8 @@ def main():
         include(BASE/'STOCK_CAGR_CONSTRAINTS.json')
         include(BASE/'check_stock_score_equation.py')
         include(BASE/'STOCK_SCORE_EQUATION_AUDIT.json')
+        include(BASE/'check_stock_figure14_equal_weight.py')
+        include(BASE/'STOCK_FIG14_EQUAL_WEIGHT_BENCHMARK.json')
         for name in ['check_stock_index_560_grid.py','check_stock_560_account_controls.py',
                      'STOCK_INDEX_560_GRID_RECONCILIATION.json','STOCK_INDEX_560_GRID_ACCOUNT_CONTROLS.json']:
             include(BASE/name)
