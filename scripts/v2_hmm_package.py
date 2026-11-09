@@ -36,6 +36,12 @@ def main():
                 for name in names:
                     assert json.loads((BASE/directory/name).read_text(encoding='utf-8'))['passed'],name
                 directories.append(directory)
+        raw_stable=BASE/'industry-accounts-raw-label-stable-v1'
+        raw_audits=('independent-account-audit.json','independent-allocation-audit.json')
+        if all((raw_stable/name).is_file() for name in raw_audits):
+            for name in raw_audits:
+                assert json.loads((raw_stable/name).read_text(encoding='utf-8'))['passed'],name
+            directories.append(raw_stable.name)
         fee_audit=BASE/'hedge-round-trip-fee-v1/independent-account-audit.json'
         if fee_audit.is_file():
             assert json.loads(fee_audit.read_text(encoding='utf-8'))['passed']
