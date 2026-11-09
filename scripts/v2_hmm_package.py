@@ -45,17 +45,20 @@ def main():
         include(BASE/'STOCK_INDEX_VOLATILITY_RECONCILIATION.json')
         include(BASE/'check_stock_long_short_turnover.py')
         include(BASE/'STOCK_LONG_SHORT_TURNOVER_RECONCILIATION.json')
+        include(BASE/'STOCK_CAGR_CONSTRAINTS.json')
         include(BASE/'intake/000905.SH.csv')
         include(BASE/'csi-000905-official-20070201-20180815.json')
-        for name in ['prepare_rawfirst.py','fit_rawfirst_2009.py','replay_rawfirst_2009_hedge.py',
-                     'stock-rawfirst-2009-v1/result.json','stock-rawfirst-2009-v1/hedge-result.json']:
+        for name in ['prepare_rawfirst.py','fit_rawfirst_2009.py','replay_rawfirst_2009_hedge.py']:
             include(BASE/name)
-        for name in ['full_stock_batched.py','fit_fullcov_2009.py','replay_fullcov_2009_hedge.py',
-                     'stock-fullcov-2009-v1/result.json','stock-fullcov-2009-v1/hedge-result.json']:
+        for name in ['full_stock_batched.py','fit_fullcov_2009.py','replay_fullcov_2009_hedge.py']:
             include(BASE/name)
-        for directory in ['stock-rawfirst-2009-v1','stock-fullcov-2009-v1']:
+        include(BASE/'fit_training_eligibility_2009.py')
+        include(BASE/'replay_training_eligibility_2009_hedge.py')
+        for directory in ['stock-rawfirst-2009-v1','stock-fullcov-2009-v1','stock-training-eligibility-2009-v1']:
             diagnostic=BASE/directory
             if (diagnostic/'hedge-result.json').is_file():
+                include(diagnostic/'result.json')
+                include(diagnostic/'hedge-result.json')
                 fits=json.loads((diagnostic/'result.json').read_text(encoding='utf-8'))
                 dates={fit['date'] for fit in fits}
                 assert len(dates)==len(fits)==49
@@ -85,7 +88,7 @@ def main():
                      'TIMING_BR_STATE_COUNT_SELECTION_DIAGNOSTIC.json','TIMING_BR_REALIZED_POOL_DIAGNOSTIC.json',
                      'TIMING_BENCHMARK_BOUNDARY_CANDIDATES.json','TIMING_BR_SP500_FIGURE7_SIGNATURES.json',
                      'TIMING_SOURCE_PREPARATION_REPLAY.json','TIMING_BR_POSITIVE_STATE_CONTROL.json',
-                     'TIMING_BR_SIGN_LONG_SHORT_CONTROL.json']:
+                     'TIMING_BR_SIGN_LONG_SHORT_CONTROL.json','TIMING_TABLE2_ANNUALIZATION_CONSTRAINTS.json']:
             include(BASE/name)
     for path in (ROOT/'docs/research/hmm-papers').glob('*'):include(path)
     for pattern in ['scripts/v2_hmm*.py','backend/quantradar2/hmm*.py','examples/v2/hmm*.py','tests/v2/test_hmm*.py']:

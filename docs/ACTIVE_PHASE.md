@@ -27,6 +27,8 @@ Source and metric reconciliation: Paper 1 displayed annual win rates imply 559 p
 
 Further source checks: the paper 1 benchmark volatility figures are arithmetically compatible with halving the annualization factor, but the source convention remains unknown. The paper 2 sign-only control recovers domestic pool sizes but still misses trade counts and cumulative returns.
 
+All 49 training-only eligibility refits converged and widened the 2009 hedge gap. Published stock CAGR rows are compatible with the independently inferred 560 periods and integer annualizers of 48 or 49. Timing Table 2 BR and MFI means remain incompatible with the common 3.128 divisor under display rounding.
+
 After each goal passes: update this file, commit only task-owned changes and continue automatically. Milestone completion requires both papers' coverage and an explicit outcome for every published target; a proxy run is not strict numerical reproduction. No live trading. Preserve prior unfinished work and its existing working-tree changes. Details: docs/research/hmm-papers/PLAN.md; sources.json.
 
 Previous milestone below is superseded for scheduling and remains incomplete; its external-access blocker and evidence are preserved.
