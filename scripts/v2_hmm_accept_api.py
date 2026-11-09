@@ -14,6 +14,8 @@ def main():
     assert get('/api/v2/health')['trading'] is False
     items={r['id']:r for r in get('/api/v2/report-reproduction')['items']};evidence=[]
     sources=json.loads((ROOT/'docs/research/hmm-papers/sources.json').read_text(encoding='utf-8'))
+    published_targets=json.loads((ROOT/'docs/research/hmm-papers/targets.json').read_text(encoding='utf-8'))['targets']
+    target_fields=('table','row','metric','displayed_value')
     rights_audit=BASE/'native-rights-v3/INDEPENDENT_AUDIT.json'
     rights_available=rights_audit.is_file()
     proxy_available=(BASE/'industry-accounts-june2007-v1/result.json').is_file()
@@ -34,6 +36,9 @@ def main():
         view=get(f'/api/v2/hmm-papers/{paper}');assert view['strict_reproduction_accepted'] is False
         assert len(view['comparisons'])==ntargets and len(view['accounts'])==naccounts
         assert len({r['id'] for r in view['comparisons']})==ntargets
+        expected={r['id']:tuple(r[field] for field in target_fields) for r in published_targets if r['paper']==paper}
+        actual={r['id']:tuple(r[field] for field in target_fields) for r in view['comparisons']}
+        assert actual==expected,identity
         if paper==2:
             scores={r['row']:r['displayed_value'] for r in view['comparisons'] if r['table']=='table1'}
             assert scores['BR']==12.9 and scores['AR']==6.9
