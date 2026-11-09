@@ -18,6 +18,7 @@ def main():
     rights_available=rights_audit.is_file()
     proxy_available=(BASE/'industry-accounts-june2007-v1/result.json').is_file()
     raw_rank_available=(BASE/'industry-accounts-june2007-raw-v1/result.json').is_file()
+    fee_scenarios_available=(BASE/'hedge-round-trip-fee-v1/result.json').is_file()
     industry_curves={}
     for folder,suffix in [('industry-accounts-june2007-v1',''),('industry-accounts-june2007-raw-v1','_raw_rank')]:
         manifest=BASE/folder/'result.json'
@@ -26,7 +27,7 @@ def main():
                 identity=record['id']
                 industry_curves[identity+suffix]=BASE/folder/identity/'daily.csv'
     for paper,identity,ntargets,naccounts,case,days in [
-      (1,'hmm-stock-selection',307,20+int(rights_available)+4*sum((proxy_available,raw_rank_available)),'native-next-open',2808),(2,'hmm-market-timing',285,1027+4*int((BASE/'timing-append-only-v1/result.json').is_file()),'ETF-dynamic',733)]:
+      (1,'hmm-stock-selection',307,20+int(rights_available)+4*sum((proxy_available,raw_rank_available))+3*int(fee_scenarios_available),'native-next-open',2808),(2,'hmm-market-timing',285,1027+4*int((BASE/'timing-append-only-v1/result.json').is_file()),'ETF-dynamic',733)]:
         assert items[identity]['hmm_paper']==paper
         detail=get('/api/v2/report-reproduction/reports/'+identity);assert detail['hmm_paper']==paper
         view=get(f'/api/v2/hmm-papers/{paper}');assert view['strict_reproduction_accepted'] is False

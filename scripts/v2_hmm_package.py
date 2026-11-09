@@ -18,6 +18,10 @@ def main():
         assert rights['arithmetic_and_causality_passed'] and rights['independent_rights_lifecycle_checks']>0
         directories.append('native-rights-v3')
     if paper==1:
+        fee_audit=BASE/'hedge-round-trip-fee-v1/independent-account-audit.json'
+        if fee_audit.is_file():
+            assert json.loads(fee_audit.read_text(encoding='utf-8'))['passed']
+            directories.append('hedge-round-trip-fee-v1')
         for folder in ['industry-accounts-june2007-v1','industry-accounts-june2007-raw-v1']:
             proxy=BASE/folder
             if (proxy/'result.json').is_file():
