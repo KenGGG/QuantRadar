@@ -21,6 +21,13 @@ def main():
     proxy_available=(BASE/'industry-accounts-june2007-v1/result.json').is_file()
     raw_rank_available=(BASE/'industry-accounts-june2007-raw-v1/result.json').is_file()
     fee_scenarios_available=(BASE/'hedge-round-trip-fee-v1/result.json').is_file()
+    stable_accounts={}
+    for folder in ('stock-accounts-label-stable-v1','industry-accounts-label-stable-v1'):
+        directory=BASE/folder
+        if (directory/'independent-account-audit.json').is_file():
+            assert json.loads((directory/'independent-account-audit.json').read_text(encoding='utf-8'))['passed']
+            for row in json.loads((directory/'result.json').read_text(encoding='utf-8'))['accounts']:
+                stable_accounts[row['id']+'_label_stable']=directory/row['id']/'daily.csv'
     industry_curves={}
     for folder,suffix in [('industry-accounts-june2007-v1',''),('industry-accounts-june2007-raw-v1','_raw_rank'),
                           ('hedge-round-trip-fee-v1','')]:
@@ -30,7 +37,7 @@ def main():
                 identity=record['id']
                 industry_curves[identity+suffix]=BASE/folder/identity/'daily.csv'
     for paper,identity,ntargets,naccounts,case,days in [
-      (1,'hmm-stock-selection',307,20+int(rights_available)+4*sum((proxy_available,raw_rank_available))+3*int(fee_scenarios_available),'native-next-open',2808),(2,'hmm-market-timing',285,1027+4*int((BASE/'timing-append-only-v2/result.json').is_file()),'ETF-dynamic',733)]:
+      (1,'hmm-stock-selection',307,20+int(rights_available)+4*sum((proxy_available,raw_rank_available))+3*int(fee_scenarios_available)+len(stable_accounts),'native-next-open',2808),(2,'hmm-market-timing',285,1027+4*int((BASE/'timing-append-only-v2/result.json').is_file()),'ETF-dynamic',733)]:
         assert items[identity]['hmm_paper']==paper
         detail=get('/api/v2/report-reproduction/reports/'+identity);assert detail['hmm_paper']==paper
         view=get(f'/api/v2/hmm-papers/{paper}');assert view['strict_reproduction_accepted'] is False
@@ -39,6 +46,15 @@ def main():
         expected={r['id']:tuple(r[field] for field in target_fields) for r in published_targets if r['paper']==paper}
         actual={r['id']:tuple(r[field] for field in target_fields) for r in view['comparisons']}
         assert actual==expected,identity
+        if paper==1 and stable_accounts:
+            assert len(stable_accounts)==19 and all('stable_label' in row for row in view['comparisons'])
+            registered={row['id']:row for row in view['accounts']}
+            for account_id,path in stable_accounts.items():
+                assert registered[account_id]['arithmetic_audited']
+                curve=get(f'/api/v2/hmm-papers/1/accounts/{account_id}')
+                assert len(curve['points'])==2808
+                content=path.read_bytes()
+                assert file_hash(curve['files']['daily'])=={'sha256':hashlib.sha256(content).hexdigest(),'bytes':len(content)}
         grids=[r for r in view['comparisons'] if 'benchmark_grid' in r]
         if paper==1 and (BASE/'STOCK_INDEX_560_GRID_ACCOUNT_CONTROLS.json').is_file():
             assert len(grids)==18

@@ -18,6 +18,16 @@ def main():
         assert rights['arithmetic_and_causality_passed'] and rights['independent_rights_lifecycle_checks']>0
         directories.append('native-rights-v3')
     if paper==1:
+        stable_audits={
+            'stock-model-label-stable-v1':['independent-factor-audit.json'],
+            'stock-accounts-label-stable-v1':['independent-account-audit.json'],
+            'industry-accounts-label-stable-v1':['independent-account-audit.json','independent-allocation-audit.json'],
+        }
+        if all((BASE/directory/name).is_file() for directory,names in stable_audits.items() for name in names):
+            for directory,names in stable_audits.items():
+                for name in names:
+                    assert json.loads((BASE/directory/name).read_text(encoding='utf-8'))['passed'],name
+                directories.append(directory)
         fee_audit=BASE/'hedge-round-trip-fee-v1/independent-account-audit.json'
         if fee_audit.is_file():
             assert json.loads(fee_audit.read_text(encoding='utf-8'))['passed']
@@ -55,6 +65,8 @@ def main():
         include(BASE/'STOCK_560_LEDGER_CONSTRUCTION.json')
         include(BASE/'check_stock_560_decile_shape.py')
         include(BASE/'STOCK_560_DECILE_SHAPE.json')
+        include(BASE/'check_stock_560_account_controls_label_stable.py')
+        include(BASE/'STOCK_INDEX_560_GRID_ACCOUNT_CONTROLS_LABEL_STABLE.json')
         include(BASE/'intake/000905.SH.csv')
         include(BASE/'csi-000905-official-20070201-20180815.json')
         for name in ['prepare_rawfirst.py','fit_rawfirst_2009.py','replay_rawfirst_2009_hedge.py']:

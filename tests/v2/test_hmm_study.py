@@ -49,6 +49,34 @@ def test_benchmark_grid_is_separate_from_full_date_comparison(tmp_path):
     assert 'benchmark_grid' not in other
 
 
+def test_stable_label_accounts_and_comparisons_require_audits(tmp_path):
+    base=fixture(tmp_path)
+    comparison=base/'PAPER1_COMPARISON_LABEL_STABLE_JUNE2007_PROXY.json'
+    comparison.write_text(json.dumps({'targets':[{'id':'gap','local_value':None,
+        'diagnostic_local_value':12.4,'status':'diagnostic_not_comparable'}]}))
+    industry_id='industry_float_june2007_proxy_hedge'
+    for folder,identity in [('stock-accounts-label-stable-v1','long_short'),
+                            ('industry-accounts-label-stable-v1',industry_id)]:
+        path=base/folder
+        path.mkdir()
+        (path/'result.json').write_text(json.dumps({'accounts':[{'id':identity,'metrics':{}}]}))
+        (path/'independent-account-audit.json').write_text('{"passed":true}')
+    assert len(overview(tmp_path,1)['accounts'])==1
+    model=base/'stock-model-label-stable-v1'
+    model.mkdir()
+    (model/'independent-factor-audit.json').write_text(json.dumps({'passed':True,
+        'audited_decisions':562,'label_rule':'relative-32eps-v1'}))
+    view=overview(tmp_path,1)
+    assert {r['id'] for r in view['accounts']}=={'long_short','long_short_label_stable'}
+    assert 'stable_label' not in view['comparisons'][0]
+    industry=base/'industry-accounts-label-stable-v1'
+    (industry/'independent-allocation-audit.json').write_text('{"passed":true}')
+    view=overview(tmp_path,1)
+    assert len(view['accounts'])==3
+    target=view['comparisons'][0]
+    assert target['diagnostic_local_value']==12.6 and target['stable_label']['diagnostic_local_value']==12.4
+
+
 def test_original_pdf_identity_checked_before_serving(tmp_path):
     directory=tmp_path/'docs/research/hmm-papers';directory.mkdir(parents=True)
     pdf=tmp_path/'source.pdf';pdf.write_bytes(b'original')

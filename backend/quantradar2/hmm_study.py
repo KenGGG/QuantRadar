@@ -12,6 +12,20 @@ def _cached(path,modified):return json.loads(Path(path).read_text(encoding='utf-
 def read(path,default=None):return _cached(str(path),path.stat().st_mtime_ns) if path.is_file() else default
 def base(root):return root/'var/quantradar2/research/hmm-papers'
 
+STABLE_STOCK_ACCOUNTS = 'stock-accounts-label-stable-v1'
+STABLE_INDUSTRY_ACCOUNTS = 'industry-accounts-label-stable-v1'
+
+
+def stable_stock_audited(study):
+    proof = read(study/'stock-model-label-stable-v1/independent-factor-audit.json', {})
+    return (proof.get('passed') and proof.get('audited_decisions') == 562
+            and proof.get('label_rule') == 'relative-32eps-v1')
+
+
+def stable_industry_audited(study):
+    return bool(read(study/STABLE_INDUSTRY_ACCOUNTS/'independent-allocation-audit.json', {}).get('passed'))
+
+
 def accounts(root,paper):
     study=base(root);rows=[];paths={}
     def add(identity,label,market,kind,metrics,directory,*,mode=None,future=False,qualified=True,variant=None):
@@ -22,9 +36,15 @@ def accounts(root,paper):
         for folder,kind in [('stock-accounts-v2','理论账户'),('industry-accounts-v1','行业缺口诊断'),
                             ('industry-accounts-june2007-v1','行业临时填补情景'),
                             ('industry-accounts-june2007-raw-v1','行业原始因子排序情景'),
-                            ('hedge-round-trip-fee-v1','往返千二费率诊断')]:
+                            ('hedge-round-trip-fee-v1','往返千二费率诊断'),
+                            (STABLE_STOCK_ACCOUNTS,'稳定标签理论账户'),
+                            (STABLE_INDUSTRY_ACCOUNTS,'稳定标签行业代理账户')]:
             result=read(study/folder/'result.json',{})
             audited=bool(read(study/folder/'independent-account-audit.json',{}).get('passed'))
+            stable=folder in (STABLE_STOCK_ACCOUNTS,STABLE_INDUSTRY_ACCOUNTS)
+            if stable and (not audited or not stable_stock_audited(study)
+                           or folder==STABLE_INDUSTRY_ACCOUNTS and not stable_industry_audited(study)):
+                continue
             labels={'long_short':'最高档／最低档多空 · 零成本','buffered_long':'持仓保留多头 · 买卖各千二','buffered_index_hedge':'持仓保留＋实际中证500对冲 · 买卖各千二','CSI500_INDEX':'实际中证500指数','equal_eligible_universe':'合格成员等权对照'}
             for record in result.get('accounts',[]):
                 name=record['id'];label=labels.get(name,name)
@@ -40,6 +60,9 @@ def accounts(root,paper):
                 if folder=='industry-accounts-june2007-raw-v1':
                     identity=name+'_raw_rank'
                     label+=' · 原始因子排序'
+                if stable:
+                    identity=name+'_label_stable'
+                    label+=' · 稳定标签'
                 add(identity,label,'CSI500',kind,record['metrics'],study/folder/name,qualified=audited)
         native=[('native-next-open',study/'native-run-v3','实际股票 · 下一开盘 · 整手／T+1')]
         rights=study/'native-rights-v3'
@@ -109,6 +132,15 @@ def overview(root,paper):
         elif paper==2 and t['metric']=='annual_pct':t['reason']='本地采用实际日历年复利；原文年化数值与标准口径不一致。'
     if paper==1:
         add_benchmark_grid(study, targets)
+        account_ids={row['id'] for row in rows}
+        if {'long_short_label_stable','industry_float_june2007_proxy_hedge_label_stable'} <= account_ids:
+            stable=read(study/'PAPER1_COMPARISON_LABEL_STABLE_JUNE2007_PROXY.json',{})
+            stable_by_id={row['id']:row for row in stable.get('targets',[])}
+            for target in targets:
+                alternative=stable_by_id.get(target['id'])
+                if alternative is not None:
+                    target['stable_label']={key:alternative[key] for key in ('local_value','status',
+                        'diagnostic_local_value','diagnostic_difference','difference_display_units') if key in alternative}
         tolerance_source=read(study/'PAPER1_COMPARISON_JUNE2007_PROXY.json',comparison)
         factor=read(study/'stock-model-v2/result.json',{})
         diagnostic={'ic':[{'date':r['date'],'value':r.get('rank_IC'),'iterations':r['iterations']} for r in factor.get('records',[])],
