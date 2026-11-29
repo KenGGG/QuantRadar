@@ -1,4 +1,5 @@
 """Personal research records, Markdown handoff and existing backtest execution."""
+from .core.errors import NotFoundError
 import csv
 import hashlib
 import json
@@ -79,7 +80,7 @@ class Research:
         with self.store.connection() as db:
             row = db.execute('SELECT * FROM research_studies WHERE id=?', (identity,)).fetchone()
             if not row:
-                raise KeyError(identity)
+                raise NotFoundError(identity)
             experiments = db.execute('SELECT * FROM research_experiments WHERE study_id=? ORDER BY created_at,rowid', (identity,)).fetchall()
         return dict(json.loads(row['body_json']), id=identity,
                     experiments=[self._experiment(r) for r in experiments])
@@ -90,7 +91,7 @@ class Research:
         with self.store.connection() as db:
             db.execute('BEGIN IMMEDIATE')
             row=db.execute('SELECT body_json FROM research_studies WHERE id=?',(identity,)).fetchone()
-            if not row:raise KeyError(identity)
+            if not row:raise NotFoundError(identity)
             body=json.loads(row[0]);body.update(title=title,question=question,hypothesis=hypothesis)
             db.execute('UPDATE research_studies SET body_json=?,updated_at=? WHERE id=?',(encode(body),now(),identity))
         return self.study(identity)
@@ -123,7 +124,7 @@ class Research:
         with self.store.connection() as db:
             row = db.execute('SELECT * FROM research_experiments WHERE id=?', (identity,)).fetchone()
         if not row:
-            raise KeyError(identity)
+            raise NotFoundError(identity)
         return self._experiment(row)
 
     @staticmethod
@@ -176,7 +177,7 @@ class Research:
             run_id = row['run_id']
             if not run_id:
                 run_id = uuid.uuid4().hex
-                db.execute("INSERT INTO runs(id,revision_id,request_json,status,created_at) VALUES (?,?,?,'QUEUED',?)", (run_id, revision_id, encode(request), now()))
+                db.execute("INSERT INTO runs(id,revision_id,request_json,status,created_at) VALUES (?,?,?,'QUEUED',?)", (run_id, revision_id, self.store.pack_request(request), now()))
                 db.execute('UPDATE research_experiments SET run_id=? WHERE id=?', (run_id, identity))
         return self.experiment(identity)
 
@@ -208,7 +209,7 @@ class Research:
             db.execute('BEGIN IMMEDIATE')
             row = db.execute('SELECT body_json FROM research_studies WHERE id=?', (identity,)).fetchone()
             if not row:
-                raise KeyError(identity)
+                raise NotFoundError(identity)
             body = json.loads(row[0]); body['notes'].append(note)
             db.execute('UPDATE research_studies SET body_json=?,updated_at=? WHERE id=?', (encode(body), now(), identity))
         self.export(identity)

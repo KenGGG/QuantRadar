@@ -1,4 +1,5 @@
 """Read-only HMM paper evidence adapter; never fits models or contacts QMT."""
+from .core.errors import NotFoundError
 from pathlib import Path
 from functools import lru_cache
 import hashlib,json
@@ -7,10 +8,10 @@ import pandas as pd
 PAPERS={'hmm-stock-selection':1,'hmm-market-timing':2}
 TITLES={1:'再探西蒙斯投资之道：基于隐马尔科夫模型的选股策略研究',2:'基于隐马尔科夫模型的市场指数量化择时研究'}
 
-@lru_cache(maxsize=32)
+@lru_cache(maxsize=128)
 def _cached(path,modified):return json.loads(Path(path).read_text(encoding='utf-8'))
 def read(path,default=None):return _cached(str(path),path.stat().st_mtime_ns) if path.is_file() else default
-def base(root):return root/'var/quantradar2/research/hmm-papers'
+def base(root, runtime_root=None):return (runtime_root or root/'var/quantradar2')/'research/hmm-papers'
 
 STABLE_STOCK_ACCOUNTS = 'stock-accounts-label-stable-v1'
 STABLE_INDUSTRY_ACCOUNTS = 'industry-accounts-label-stable-v1'
@@ -27,8 +28,29 @@ def stable_industry_audited(study,folder):
     return bool(read(study/folder/'independent-allocation-audit.json', {}).get('passed'))
 
 
-def accounts(root,paper):
-    study=base(root);rows=[];paths={}
+def stamp(path):
+    stat = path.stat()
+    return stat.st_mtime_ns, stat.st_size, stat.st_ctime_ns
+
+
+@lru_cache(maxsize=32)
+def _digest(path, signature):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+@lru_cache(maxsize=32)
+def _native_metrics(daily_path, daily_stamp, trades_path, trades_stamp):
+    daily=pd.read_csv(daily_path);value=daily.total_value
+    ret=float(value.iloc[-1]/100000.-1);peak=value.cummax().clip(lower=100000.)
+    trades=pd.read_csv(trades_path) if trades_stamp is not None else pd.DataFrame()
+    metrics={'return_pct':ret*100,'drawdown_pct':float((value/peak-1).min()*100),'ending_cny':float(value.iloc[-1]),
+      'fees_cny':float(trades.cost.sum()) if 'cost' in trades else 0.,'fills':len(trades),
+      'annual_pct':float(((1+ret)**(250/len(daily))-1)*100),'annualization':'250 sessions compound; native ETF separate from index actual-calendar CAGR'}
+    return metrics
+
+
+def accounts(root,paper,runtime_root=None):
+    study=base(root,runtime_root);rows=[];paths={}
     def add(identity,label,market,kind,metrics,directory,*,mode=None,future=False,qualified=True,variant=None):
         rows.append({'id':identity,'label':label,'market':market,'kind':kind,'mode':mode,'metrics':metrics,
           'future_information':future,'arithmetic_audited':qualified,'strict_reproduction_accepted':False})
@@ -95,12 +117,10 @@ def accounts(root,paper):
         native=[('ETF-'+mode,study/'timing-native-v5'/mode,'510300实际ETF · '+mode) for mode in ['static','dynamic','oracle']]
     for name,directory,label in native:
         if not (directory/'DONE.json').is_file():continue
-        daily=pd.read_csv(directory/'daily_records.csv');value=daily.total_value
-        ret=float(value.iloc[-1]/100000.-1);peak=value.cummax().clip(lower=100000.)
-        trades=pd.read_csv(directory/'trades.csv') if (directory/'trades.csv').is_file() else pd.DataFrame()
-        metrics={'return_pct':ret*100,'drawdown_pct':float((value/peak-1).min()*100),'ending_cny':float(value.iloc[-1]),
-          'fees_cny':float(trades.cost.sum()) if 'cost' in trades else 0.,'fills':len(trades),
-          'annual_pct':float(((1+ret)**(250/len(daily))-1)*100),'annualization':'250 sessions compound; native ETF separate from index actual-calendar CAGR'}
+        daily_path = directory/'daily_records.csv'
+        trades_path = directory/'trades.csv'
+        metrics = dict(_native_metrics(daily_path, stamp(daily_path), trades_path,
+                                       stamp(trades_path) if trades_path.is_file() else None))
         proof=read(directory/'INDEPENDENT_AUDIT.json',{}) if paper==1 else read(directory.parent/'independent-audit.json',{})
         add(name,label,'CSI500' if paper==1 else 'CSI300','原生实际份额',metrics,directory,future=name=='ETF-oracle',qualified=bool(proof.get('arithmetic_and_causality_passed') or proof.get('passed')))
     return rows,paths
@@ -130,7 +150,7 @@ def add_benchmark_grid(study, targets):
         'official_sha256': study/'csi-000905-official-20070201-20180815.json',
     }
     for key, path in sources.items():
-        if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != provenance.get(key):
+        if not path.is_file() or _digest(path, stamp(path)) != provenance.get(key):
             return
     annual = official['annualized_49_pct']
     for target in targets:
@@ -150,9 +170,9 @@ def add_benchmark_grid(study, targets):
             'source': '中证指数公司冻结日线 · 每五个交易日收盘采样'}
 
 
-def overview(root,paper):
-    if paper not in [1,2]:raise KeyError(paper)
-    study=base(root)
+def overview(root,paper,runtime_root=None):
+    if paper not in [1,2]:raise NotFoundError(paper)
+    study=base(root,runtime_root)
     if paper==1:
         comparison=read(study/'PAPER1_COMPARISON_WITH_INDUSTRY_YEARLY_ANNUAL.json',None)
         if comparison is None:
@@ -161,7 +181,7 @@ def overview(root,paper):
             comparison=read(study/'PAPER1_COMPARISON_WITH_INDUSTRY.json',{})
     else:
         comparison=read(study/'PAPER2_COMPARISON_BR.json',{})
-    rows,paths=accounts(root,paper)
+    rows,paths=accounts(root,paper,runtime_root)
     targets=[dict(t) for t in comparison.get('targets',comparison.get('comparison',[]))]
     for t in targets:
         if t['status']=='diagnostic_not_comparable':t['reason']='历史行业仍缺97个成员交易日；未知／无合格股票的行业预算留现金。仅为完整日期诊断，不能直接验收原文行业结果。'
@@ -223,19 +243,19 @@ def overview(root,paper):
         '指数连续份额和510300实际份额分别展示。']),
       'download_zip':f'/api/v2/hmm-papers/{paper}/export'}
 
-def account_file(root,paper,identity,kind):
-    _,paths=accounts(root,paper)
-    if identity not in paths or kind not in ['daily','trades','states']:raise KeyError(identity)
+def account_file(root,paper,identity,kind,runtime_root=None):
+    _,paths=accounts(root,paper,runtime_root)
+    if identity not in paths or kind not in ['daily','trades','states']:raise NotFoundError(identity)
     directory,variant=paths[identity]
     if variant:name=variant+'-'+kind+'.csv'
     elif (directory/'DONE.json').is_file():name={'daily':'daily_records.csv','trades':'trades.csv','states':'selection_audit.json'}[kind]
     else:name=kind+'.csv'
     path=directory/name
-    if not path.is_file():raise KeyError(kind)
+    if not path.is_file():raise NotFoundError(kind)
     return path
 
-def series(root,paper,identity):
-    frame=pd.read_csv(account_file(root,paper,identity,'daily'))
+def series(root,paper,identity,runtime_root=None):
+    frame=pd.read_csv(account_file(root,paper,identity,'daily',runtime_root))
     column='nav' if 'nav' in frame else 'total_value'
     values=frame[column] if column=='nav' else frame[column]/100000.
     return {'id':identity,'points':[{'date':str(d)[:10],'nav':float(v)} for d,v in zip(frame.date,values)],
@@ -247,11 +267,11 @@ def source(root,identity):
     if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest()!=entry['sha256']:raise ValueError('Original PDF missing or altered')
     return path
 
-def reports(root):
+def reports(root,runtime_root=None):
     if not (root/'docs/research/hmm-papers/sources.json').is_file():return []
     rows=[]
     for identity,paper in PAPERS.items():
-        view=overview(root,paper)
+        view=overview(root,paper,runtime_root)
         rows.append({'id':identity,'title':TITLES[paper],'institution':'广发证券' if paper==1 else '厦门大学学报','published_date':'2018',
           'adapter':'paper','hmm_paper':paper,'scope':'完整原区间方法诊断与逐项差异；严格数值复现未通过。优先使用现有大QMT数据。',
           'source_api':f'/api/v2/report-reproduction/reports/{identity}/source','export_api':view['download_zip'],

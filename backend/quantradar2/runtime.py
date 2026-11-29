@@ -25,13 +25,13 @@ class Runtime:
 def engine_identity():
     import bullet_trade
     package=Path(bullet_trade.__file__).resolve().parent
-    expected=Path(os.environ.get("QUANTRADAR2_BULLETTRADE_SOURCE","D:/Projects/BulletTrade")).resolve()
+    expected=Path(os.environ.get("QUANTRADAR2_BULLETTRADE_SOURCE",str(ROOT.parents[1]/"BulletTrade"))).resolve()
     if package!=expected/"bullet_trade":raise RuntimeError("Unexpected BulletTrade load path: "+str(package))
     source_hash=hashlib.sha256()
     for path in sorted(package.rglob("*.py")):
         source_hash.update(str(path.relative_to(package)).encode());source_hash.update(path.read_bytes())
     adapter_hash=hashlib.sha256()
-    for name in ["runtime.py","runner.py","provider.py","frozen.py","prepared.py","compat_engine.py",
+    for name in ["runtime.py","runner.py","data_service.py","provider.py","frozen.py","prepared.py","compat_engine.py",
                  "dynamic_prepared.py","dynamic_plan.py","fundamental_query.py","qmt_history.py","qmt_files.py"]:
         path=Path(__file__).parent/name
         adapter_hash.update(name.encode());adapter_hash.update(path.read_bytes())

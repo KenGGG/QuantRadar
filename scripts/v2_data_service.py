@@ -1,5 +1,7 @@
 """Launch only the BulletTrade data service, outside the QMT installation."""
 from __future__ import annotations
+import logging
+from logging.handlers import RotatingFileHandler
 import argparse, os, secrets, subprocess, sys
 from pathlib import Path
 from dotenv import dotenv_values
@@ -47,9 +49,23 @@ def main():
         if key.startswith(("QMT_","BIG_QMT_","JQDATA_")):
             env.pop(key,None)
     env["PYTHONUTF8"]="1"
-    return subprocess.call([sys.executable,"-m","bullet_trade","--env-file",str(config),
+    handler = RotatingFileHandler(args.runtime / "data-service.log", maxBytes=8*1024*1024,
+                                  backupCount=4, encoding="utf-8")
+    logger = logging.getLogger("quantradar.data-service")
+    logger.setLevel(logging.INFO)
+    logger.propagate = False
+    logger.addHandler(handler)
+    try:
+        with subprocess.Popen([sys.executable,"-m","bullet_trade","--env-file",str(config),
         "server","--server-type","big_qmt","--listen","127.0.0.1","--port",str(args.port),
-        "--enable-data","--disable-broker"],cwd=args.runtime,env=env)
+        "--enable-data","--disable-broker"],cwd=args.runtime,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
+            text=True, encoding="utf-8", errors="replace") as process:
+            for line in process.stdout:
+                logger.info("%s", line.rstrip())
+            return process.wait()
+    finally:
+        logger.removeHandler(handler)
+        handler.close()
 
 if __name__=="__main__":
     raise SystemExit(main())

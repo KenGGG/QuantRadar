@@ -6,13 +6,56 @@ import HmmPaperResults from './HmmPaperResults';
 import ReportMethodComparison,{type ReportDetail,type ReportSummary} from './ReportMethodComparison';
 import './reproduction.css';
 const pct=(v:number|null|undefined)=>v==null?'—':`${(v*100).toFixed(2)}%`;
-function useReportData<T>(url:string){
-  const [data,setData]=useState<T|null>(null),[error,setError]=useState(''),[loading,setLoading]=useState(true),[retry,setRetry]=useState(0);
-  useEffect(()=>{let cancelled=false;const controller=new AbortController();setData(null);setLoading(true);setError('');
-    async function load(){try{const response=await fetch(url,{signal:controller.signal});if(!response.ok)throw Error(response.status===404?'当前服务未找到研报或研报接口（HTTP 404），请确认服务已加载最新版本。':`研报读取失败（HTTP ${response.status}）`);const result=await response.json();if(!cancelled){setData(result);setError('');}}catch(e){if(!cancelled)setError((e as Error).message);}finally{if(!cancelled)setLoading(false);}}
-    void load();const timer=setInterval(load,10000);return()=>{cancelled=true;controller.abort();clearInterval(timer);};
-  },[url,retry]);
-  return {data,error,loading,retry:()=>setRetry(n=>n+1)};
+function useReportData<T>(url: string) {
+  const [data, setData] = useState<T | null>(null);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout>;
+    let repairing = false;
+    let inFlight = false;
+    setData(null);
+    setError('');
+    setLoading(true);
+    async function load() {
+      if (controller.signal.aborted || inFlight) return;
+      clearTimeout(timer);
+      inFlight = true;
+      try {
+        const response = await fetch(url, {signal: controller.signal});
+        if (!response.ok) throw Error(response.status === 404
+          ? '当前服务未找到研报或研报接口（HTTP 404），请确认服务已加载最新版本。'
+          : `研报读取失败（HTTP ${response.status}）`);
+        const result = await response.json();
+        if (controller.signal.aborted) return;
+        setData(result);
+        setError('');
+        repairing = result?.status === 'repair_in_progress' ||
+          result?.items?.some((item: ReportSummary) => item.status === 'repair_in_progress');
+      } catch (e) {
+        if (!controller.signal.aborted) setError((e as Error).message);
+      } finally {
+        inFlight = false;
+        if (!controller.signal.aborted) {
+          setLoading(false);
+          if (repairing && document.visibilityState === 'visible') timer = setTimeout(refreshVisible, 10000);
+        }
+      }
+    }
+    function refreshVisible() {
+      if (repairing && document.visibilityState === 'visible') void load();
+    }
+    void load();
+    document.addEventListener('visibilitychange', refreshVisible);
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', refreshVisible);
+    };
+  }, [url, retry]);
+  return {data, error, loading, retry: () => setRetry(n => n + 1)};
 }
 function PaperMetrics({study}:{study:NonNullable<ReportSummary['study']>}){
   return <div className="report-outcome-strip">{study.metrics.map(metric=><div key={metric.label}><span>{metric.label}</span><strong>{metric.value}</strong></div>)}</div>;

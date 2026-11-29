@@ -30,7 +30,7 @@ def execute(run_dir:Path,runtime:Runtime):
     request=json.loads((run_dir/"request.json").read_text(encoding="utf-8"))
     source=(run_dir/"strategy.py").read_text(encoding="utf-8")
     if not source.strip():raise ValueError("Empty strategy source")
-    from .provider import ResearchQmtProvider
+    from .data_service import connect as connect_data
     from .frozen import Recorder,Replay,FrozenProvider,canonical
     from bullet_trade.data.api import set_data_provider
     mode=request.get("data_mode","live")
@@ -80,11 +80,7 @@ def execute(run_dir:Path,runtime:Runtime):
         print('[DATA] System data plan: '+json.dumps(plan),flush=True)
         live=[]
         def connect():
-            from dotenv import dotenv_values
-            values=dotenv_values(runtime.data_config)
-            if not values.get('QMT_SERVER_TOKEN'):raise ValueError('V2 data service is not configured')
-            remote=ResearchQmtProvider({'host':'127.0.0.1','port':int(values.get('QMT_SERVER_PORT',58621)),
-                                       'token':values['QMT_SERVER_TOKEN']})
+            remote=connect_data(runtime)
             live.append(remote)
             raw=remote._connection.request('admin.health',{},timeout=15)
             health=raw.get('value',raw)
@@ -107,10 +103,7 @@ def execute(run_dir:Path,runtime:Runtime):
             provider=PreparedProvider(run_dir/'prepared',identity)
         write_json(run_dir/'data_preparation.json',dict(stats,network_fallback=False))
     else:
-        from dotenv import dotenv_values
-        values=dotenv_values(runtime.data_config);token=values.get("QMT_SERVER_TOKEN")
-        if not token:raise ValueError("V2 data service is not configured")
-        provider=ResearchQmtProvider({"host":"127.0.0.1","port":int(values.get("QMT_SERVER_PORT",58621)),"token":token})
+        provider=connect_data(runtime)
         try:
             raw=provider._connection.request("admin.health",{},timeout=15)
             health=raw.get("value",raw)

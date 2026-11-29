@@ -112,12 +112,7 @@ def inspect(symbols, start=None, end=None, calendar=None, infos=None, roots=None
             'securities':details,'limitations':['File observation is not proof of full market coverage or research eligibility.']}
 
 
-def connect(runtime):
-    from dotenv import dotenv_values
-    from .provider import ResearchQmtProvider
-    values=dotenv_values(runtime.data_config)
-    if not values.get('QMT_SERVER_TOKEN'):raise ValueError('Data service is not configured')
-    return ResearchQmtProvider({'host':'127.0.0.1','port':int(values.get('QMT_SERVER_PORT',58621)), 'token':values['QMT_SERVER_TOKEN']})
+from .data_service import connect
 
 
 def cached_calendar(runtime,start,end):

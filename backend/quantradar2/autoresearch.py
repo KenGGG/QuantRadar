@@ -1,4 +1,5 @@
 """Persistent bounded research jobs. Hermes proposes; QuantRadar executes."""
+from .core.errors import NotFoundError
 import json
 import threading
 import time
@@ -45,7 +46,7 @@ class AutoResearch:
         with self.store.connection() as db:
             row=db.execute('SELECT * FROM research_jobs WHERE id=?',(identity,)).fetchone()
         if not row:
-            raise KeyError(identity)
+            raise NotFoundError(identity)
         return dict(json.loads(row['body_json']),id=identity,study_id=row['study_id'],kind=row['kind'],status=row['status'],created_at=row['created_at'])
 
     def _update(self, identity, status=None, **updates):

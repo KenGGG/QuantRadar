@@ -84,8 +84,13 @@ def test_offline_failures_are_remembered_and_snapshot_integrity_checked(tmp_path
                    lambda: local.get_split_dividend('510300.XSHG', end_date='2023-01-01')]:
         with pytest.raises(FrozenDataError, match='network fallback forbidden'): invoke()
     with pytest.raises(FrozenDataError, match='identity mismatch'): PreparedProvider(tmp_path/'run', {})
-    (tmp_path/'run'/'dataset.json').write_text('{}')
-    with pytest.raises(FrozenDataError, match='checksum mismatch'): PreparedProvider(tmp_path/'run', {'task': 'test'})
+    # Use a private corrupted snapshot so the immutable cache stays intact.
+    import shutil
+    corrupt = tmp_path/'corrupt'
+    corrupt.mkdir()
+    shutil.copyfile(tmp_path/'run'/'dataset-manifest.json', corrupt/'dataset-manifest.json')
+    (corrupt/'dataset.json').write_text('{}')
+    with pytest.raises(FrozenDataError, match='checksum mismatch'): PreparedProvider(corrupt, {'task': 'test'})
 
 
 def test_bulk_window_mismatch_never_publishes_cache(tmp_path):

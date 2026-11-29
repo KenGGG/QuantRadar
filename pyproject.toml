@@ -14,7 +14,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8,<10", "httpx>=0.27,<1", "playwright==1.63.0"]
+dev = ["pytest>=8,<10", "httpx>=0.27,<1", "httpx2>=2.16.2,<3", "playwright==1.63.0"]
 hermes = ["PyYAML>=6,<7"]
 
 [tool.setuptools.packages.find]
@@ -24,3 +24,8 @@ include = ["quantradar2*"]
 [tool.pytest.ini_options]
 testpaths = ["tests/v2"]
 pythonpath = ["backend"]
+markers = [
+    "unit: isolated computations and local metadata tests",
+    "integration: application and multi-component workflows",
+    "slow: engine, subprocess or model integration tests",
+]

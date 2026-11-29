@@ -1,4 +1,5 @@
 """Report registry and evidence-backed method comparisons, without model execution."""
+from .core.errors import NotFoundError
 import json
 import re
 import hashlib
@@ -11,9 +12,9 @@ def read(path,default=None):
     return json.loads(path.read_text(encoding='utf-8')) if path.is_file() else default
 
 
-def registry(root):
+def registry(root,runtime_root=None):
     # Future reports use the same schema, through this optional local registry.
-    paths=[root/'backend/quantradar2/report_catalog.json',root/'var/quantradar2/report-reproduction/catalog.json']
+    paths=[root/'backend/quantradar2/report_catalog.json',(runtime_root or root/'var/quantradar2')/'report-reproduction/catalog.json']
     records={}
     for path in paths:
         rows=read(path,[])
@@ -32,7 +33,7 @@ def registry(root):
                 if not isinstance(step.get('original'),list) or not all(isinstance(s,str) for s in step['original']):raise ValueError('Original report step must contain text items')
             records[row['id']]=row
     from .hmm_study import reports
-    for row in reports(root):records[row['id']]=row
+    for row in reports(root,runtime_root):records[row['id']]=row
     return list(records.values())
 
 
@@ -62,11 +63,11 @@ def source_path(root, identity):
     from .hmm_study import PAPERS,source
     if identity in PAPERS:return source(root,identity)
     if identity not in CHINA_REPORT_IDS:
-        raise KeyError(identity)
+        raise NotFoundError(identity)
     rows = read(root / 'docs/research/china-etf-policy/sources.json', [])
     entry = next((r for r in rows if r['id'] == identity), None)
     if entry is None:
-        raise KeyError(identity)
+        raise NotFoundError(identity)
     path = Path(entry['source_path'])
     if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != entry['sha256']:
         raise ValueError('Original PDF is missing or changed')
@@ -77,16 +78,16 @@ def evidence_path(root, identity, key):
     if identity == KRONOS_COMPARISON_ID:
         files = list(KRONOS_COMPARISON_EVIDENCE.values())
         if not 0 <= key < len(files):
-            raise KeyError(identity)
+            raise NotFoundError(identity)
         return root / 'docs/research/china-etf-policy/kronos-same-data' / files[key]
     if identity in CHINA_REPORT_IDS:
         files = list(CHINA_EVIDENCE.values())
         if not 0 <= key < len(files):
-            raise KeyError(identity)
+            raise NotFoundError(identity)
         return root / 'docs/research/china-etf-policy' / files[key]
     files = [*PAPER_EVIDENCE.get(identity, {}).values(), 'AUDIT.md'] if identity in PAPER_EVIDENCE else []
     if not 0 <= key < len(files):
-        raise KeyError(identity)
+        raise NotFoundError(identity)
     return root / 'docs/research/qdii-timing/paper-reproduction' / files[key]
 
 
@@ -120,8 +121,8 @@ def summary(report,result):
         variant_count=len(variants),primary_label=(primary or {}).get('label'),audit_passed=bool((result.get('trained_audit') or {}).get('passed')))
 
 
-def catalog(root):
-    return dict(items=[summary(report,result_for(root,report)) for report in registry(root)])
+def catalog(root,runtime_root=None):
+    return dict(items=[summary(report,result_for(root,report)) for report in registry(root,runtime_root)])
 
 
 def kronos_steps(root,report,result):
@@ -174,9 +175,9 @@ def kronos_steps(root,report,result):
     return steps
 
 
-def detail(root,identity):
-    report=next((r for r in registry(root) if r['id']==identity),None)
-    if report is None:raise KeyError(identity)
+def detail(root,identity,runtime_root=None):
+    report=next((r for r in registry(root,runtime_root) if r['id']==identity),None)
+    if report is None:raise NotFoundError(identity)
     result=result_for(root,report)
     steps=kronos_steps(root,report,result) if report.get('adapter')=='kronos' else [s|dict(status=s.get('status','pending'),local=s.get('local',['尚未执行，暂无本地证据。']),verified=s.get('verified',False),cause_confirmed=False) for s in report.get('steps',[])]
     links = (KRONOS_COMPARISON_EVIDENCE if identity == KRONOS_COMPARISON_ID else

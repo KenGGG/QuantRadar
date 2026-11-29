@@ -1,7 +1,7 @@
 """QMT dataset preparation and strict, network-free daily providers.
 
-Dataset objects are shared by identical data requirements. Each task copies a
-verified object into its own directory; running tasks never consult shared cache.
+Each task has its own manifest and a local link or copy of the verified dataset.
+Refreshing a cache publishes a new object and preserves existing run inputs.
 """
 from __future__ import annotations
 
@@ -10,6 +10,10 @@ from copy import deepcopy
 from datetime import timedelta
 import hashlib
 import json
+import os
+import tempfile
+import shutil
+import stat
 from pathlib import Path
 import re
 import time
@@ -83,8 +87,11 @@ def decode_frame(value):
 def load_snapshot(directory, identity=None):
     directory = Path(directory)
     meta = json.loads((directory / 'dataset-manifest.json').read_bytes())
-    content = (directory / 'dataset.json').read_bytes()
-    if meta.get('version') != 1 or hashlib.sha256(content).hexdigest() != meta['sha256']:
+    digest = meta.get('sha256', '')
+    if not isinstance(digest, str) or not re.fullmatch('[0-9a-f]{64}', digest):
+        raise FrozenDataError('Invalid prepared dataset digest')
+    content = (directory / (digest if meta.get('version') == 2 else 'dataset.json')).read_bytes()
+    if meta.get('version') not in (1, 2) or hashlib.sha256(content).hexdigest() != meta['sha256']:
         raise FrozenDataError('Prepared dataset checksum mismatch')
     if identity is not None and meta.get('identity') != identity:
         raise FrozenDataError('Prepared dataset identity mismatch')
@@ -101,6 +108,53 @@ def save_snapshot(directory, dataset, identity):
     return meta
 
 
+def publish_cache(cache_dir, dataset, identity):
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    content = canonical(dataset)
+    digest = hashlib.sha256(content).hexdigest()
+    obj = cache_dir / digest
+    if not obj.exists():
+        with tempfile.NamedTemporaryFile(dir=cache_dir, delete=False) as temp:
+            pending = Path(temp.name)
+            temp.write(content)
+        try:
+            try:
+                os.link(pending, obj)
+            except FileExistsError:
+                pass
+            except OSError:
+                if not obj.is_file():
+                    pending.replace(obj)
+        finally:
+            pending.unlink(missing_ok=True)
+        obj.chmod(stat.S_IREAD)
+    if hashlib.sha256(obj.read_bytes()).hexdigest() != digest:
+        raise FrozenDataError("Prepared dataset checksum mismatch")
+    meta = {"version": 2, "sha256": digest, "identity": identity}
+    with tempfile.NamedTemporaryFile(dir=cache_dir, delete=False) as temp:
+        temp.write(canonical(meta))
+        marker = Path(temp.name)
+    try:
+        marker.replace(cache_dir / "dataset-manifest.json")
+    finally:
+        marker.unlink(missing_ok=True)
+    return meta
+
+
+def materialize(cache_dir, directory, meta, identity):
+    directory = Path(directory)
+    directory.mkdir(parents=True, exist_ok=True)
+    source = cache_dir / meta["sha256"]
+    target = directory / "dataset.json"
+    try:
+        os.link(source, target)
+    except FileExistsError:
+        raise
+    except OSError:
+        shutil.copyfile(source, target)
+    write(directory / "dataset-manifest.json", dict(meta, version=1, identity=identity))
+
+
 def prepare(provider, request, plan, directory, cache_root, cache_identity, task_identity):
     if request.get('frequency', 'day') != 'day':
         raise ValueError('Prepared data currently supports daily backtests only')
@@ -113,8 +167,11 @@ def prepare(provider, request, plan, directory, cache_root, cache_identity, task
     cache_dir = Path(cache_root) / key
     began = time.perf_counter()
     if (cache_dir / 'dataset-manifest.json').exists() and not request.get('refresh_data', False):
-        dataset, _ = load_snapshot(cache_dir, cache_spec)
-        save_snapshot(directory, dataset, task_identity)
+        dataset, meta = load_snapshot(cache_dir, cache_spec)
+        if meta['version'] == 1:
+            save_snapshot(directory, dataset, task_identity)
+        else:
+            materialize(cache_dir, directory, meta, task_identity)
         print('[DATA] Verified cache reused; entering offline backtest', flush=True)
         return {'cache_hit': True, 'dataset_key': key, 'seconds': time.perf_counter() - began}
     provider = provider() if callable(provider) else provider
@@ -176,8 +233,8 @@ def prepare(provider, request, plan, directory, cache_root, cache_identity, task
         for (security,reference),actions in getattr(provider,'_fund_adjustment_cache',{}).items() if actions is not None]
     dataset['acquired_at'] = pd.Timestamp.now(tz='UTC').isoformat()
     # Publication happens only after every download and parity check succeeds.
-    save_snapshot(cache_dir, dataset, cache_spec)
-    save_snapshot(directory, dataset, task_identity)
+    meta = publish_cache(cache_dir, dataset, cache_spec)
+    materialize(cache_dir, directory, meta, task_identity)
     print('[DATA] Snapshot ready; QMT connection will close before backtest', flush=True)
     return {'cache_hit': False, 'dataset_key': key, 'seconds': time.perf_counter()-began,
             'trading_days': len(run_days), 'window_checks': len(validation)}

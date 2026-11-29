@@ -142,3 +142,12 @@ BulletTrade 0.10.0 的 every_minute 回调为 09:30–11:29、13:00–14:59；QM
 
 BulletTrade 栏读取最近成功实验的校验通过数据附件，显示原始日线、前复权、参考日复权、交易日历、证券信息查询日期和已有分红事件日期；保留原ETF适配。连接检查独立调用健康接口，不触发行情下载。附件日期不是实时全市场覆盖范围，未出现的数据类型不表示接口不支持。原健康检查、研究前检查及每日检查任务继续工作。
 
+
+
+## 平台维护
+
+- 运维入口在 `scripts/ops`，原有 `scripts/v2_api.py` 和 `scripts/v2_stop.py` 仍可调用。专题浏览器验收入口在 `scripts/research`。
+- 运行 `python scripts/ops/cleanup.py --dry-run` 预览七天以上的测试目录和失去引用的新版缓存对象。确认候选项后用 `--apply` 执行。
+- 备份运行元数据时一并备份 `metadata.sqlite3` 与同级 `run-inputs`。大型调度配置按 SHA-256 存放，恢复时会校验摘要。
+- 后端快速回归使用 `python -m pytest -m unit`，完整回归使用 `python -m pytest tests/v2`。前端使用 `npm run lint`、`npm test` 和 `npm run build`。
+- 运行 `python scripts/ops/compact_metadata.py 原库路径 同目录新库路径` 可创建瘦身副本并检验数据库完整性。副本对应备份快照时点，切换前须停写并重新备份。

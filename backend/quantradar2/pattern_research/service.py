@@ -1,4 +1,5 @@
 """Single-writer bounded RD-style coordinator, outside the BulletTrade slot."""
+from ..core.errors import NotFoundError
 import hashlib
 import json
 from pathlib import Path
@@ -46,7 +47,7 @@ class PatternResearch:
         self.directory(identity)
         with self.store.connection() as db:
             row=db.execute('SELECT body_json FROM pattern_sessions WHERE id=?',(identity,)).fetchone()
-        if not row:raise KeyError(identity)
+        if not row:raise NotFoundError(identity)
         body=json.loads(row[0]);body['progress']=progress(body)
         return body
 
@@ -102,6 +103,33 @@ class PatternResearch:
         self.save(body)
         return body
 
+    def recover(self):
+        with self.store.connection() as db:
+            db.execute("BEGIN IMMEDIATE")
+            self.recover_sessions(db)
+
+    def recover_sessions(self, db, starting=False):
+        for record in db.execute("SELECT body_json FROM pattern_sessions").fetchall():
+            session = json.loads(record[0])
+            if session["status"] != "RUNNING":
+                continue
+            owner = session.get("owner")
+            alive = False
+            if owner:
+                try:
+                    alive = abs(psutil.Process(owner["pid"]).create_time() - owner["created"]) < .001
+                except psutil.NoSuchProcess:
+                    pass
+                except psutil.AccessDenied:
+                    alive = True
+            if alive:
+                if starting:
+                    raise ValueError("A research coordinator already owns a running session")
+                continue
+            session["status"] = "INTERRUPTED"
+            db.execute("UPDATE pattern_sessions SET body_json=?,updated_at=? WHERE id=?",
+                       (encode(session), now(), session["id"]))
+
     def start(self,identity):
         with self.lock:
             if self.thread and self.thread.is_alive():raise ValueError('Coordinator is busy')
@@ -109,17 +137,7 @@ class PatternResearch:
             if body['status']=='SUCCEEDED':return body
             with self.store.connection() as db:
                 db.execute('BEGIN IMMEDIATE')
-                for record in db.execute('SELECT body_json FROM pattern_sessions'):
-                    other=json.loads(record[0]);owner=other.get('owner')
-                    if other['status']!='RUNNING':continue
-                    if owner:
-                        try:
-                            process=psutil.Process(owner['pid'])
-                            if abs(process.create_time()-owner['created'])<.001:
-                                raise ValueError('A research coordinator already owns a running session')
-                        except psutil.Error:pass
-                    other['status']='INTERRUPTED'
-                    db.execute('UPDATE pattern_sessions SET body_json=?,updated_at=? WHERE id=?',(encode(other),now(),other['id']))
+                self.recover_sessions(db, starting=True)
                 body.update(status='RUNNING',error=None,owner=dict(pid=os.getpid(),created=psutil.Process().create_time()))
                 db.execute('UPDATE pattern_sessions SET body_json=?,updated_at=? WHERE id=?',(encode(body),now(),identity))
             self.halt.clear()
@@ -154,9 +172,9 @@ class PatternResearch:
             previous=db.execute('SELECT request_json,revision_id FROM runs WHERE id=?',(run_id,)).fetchone()
             if previous:
                 clean=lambda value:{k:v for k,v in value.items() if k!='data_check'}
-                if clean(json.loads(previous[0]))!=clean(request) or previous[1]!=revision:raise ValueError('Run idempotency conflict')
+                if clean(self.store.unpack_request(json.loads(previous[0])))!=clean(request) or previous[1]!=revision:raise ValueError('Run idempotency conflict')
             else:
-                db.execute("INSERT INTO runs(id,revision_id,request_json,status,created_at) VALUES (?,?,?,'QUEUED',?)",(run_id,revision,encode(request),now()))
+                db.execute("INSERT INTO runs(id,revision_id,request_json,status,created_at) VALUES (?,?,?,'QUEUED',?)",(run_id,revision,self.store.pack_request(request),now()))
         return run_id
 
     def wait(self,identity,run_id):

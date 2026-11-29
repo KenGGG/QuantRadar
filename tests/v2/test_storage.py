@@ -64,3 +64,24 @@ def test_v1_migration_retains_revisions_runs_and_archive_is_reversible(tmp_path)
     assert migrated.revision(strategy["revision_id"])["source"]=="pass"
     migrated.archive_strategy(strategy["id"],False)
     assert migrated.strategies()[0]["id"]==strategy["id"]
+
+
+def test_large_schedule_and_effective_request_round_trip(tmp_path):
+    import json
+    from quantradar2.storage import Store, encode
+    store = Store(tmp_path/"metadata.sqlite3")
+    strategy = store.save_strategy("schedule", "pass")
+    request = {"extras": {"schedule": ["a"*1024]*90}}
+    run = store.create_run(strategy["revision_id"], request)
+    assert run["request"] == request
+    effective = {"request": request, "other": 1}
+    store.transition(run["id"], "RUNNING", effective_json=encode(effective))
+    assert store.run(run["id"])["effective"] == effective
+    with store.connection() as db:
+        raw, config = db.execute("SELECT request_json,effective_json FROM runs").fetchone()
+    assert len(raw) + len(config) < 512
+    summary = store.runs(summary=True)[0]
+    assert summary["request"]["extras"] == summary["effective"]["request"]["extras"] == {}
+    (tmp_path/"run-inputs"/json.loads(raw)[1]).write_bytes(b"[]")
+    with pytest.raises(ValueError, match="checksum"):
+        store.run(run["id"])

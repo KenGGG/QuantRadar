@@ -1,7 +1,9 @@
 """SQLite application metadata; no market-data or legacy database dependency."""
 from __future__ import annotations
+from .core.errors import NotFoundError
 import hashlib
 import json
+import tempfile
 import sqlite3
 import uuid
 from contextlib import contextmanager
@@ -17,9 +19,50 @@ def now():
 def encode(value):
     return json.dumps(value, ensure_ascii=False, sort_keys=True, allow_nan=False)
 
+class RunInputs:
+    def __init__(self, directory):
+        self.directory = directory
+
+    def pack_request(self, request):
+        extras = request.get("extras")
+        if not isinstance(extras, dict) or "schedule" not in extras:
+            return encode(request)
+        content = encode(extras["schedule"]).encode("utf-8")
+        if len(content) < 65536:
+            return encode(request)
+        digest = hashlib.sha256(content).hexdigest()
+        directory = self.directory
+        directory.mkdir(exist_ok=True)
+        destination = directory / digest
+        if not destination.is_file():
+            with tempfile.NamedTemporaryFile(dir=directory, delete=False) as temp:
+                pending = Path(temp.name)
+                try:
+                    temp.write(content)
+                    temp.close()
+                    pending.replace(destination)
+                finally:
+                    pending.unlink(missing_ok=True)
+        small = dict(extras)
+        del small["schedule"]
+        return encode([dict(request, extras=small), digest])
+
+    def unpack_request(self, value):
+        if not isinstance(value, list):
+            return value
+        request, digest = value
+        if len(digest) != 64 or any(c not in "0123456789abcdef" for c in digest):
+            raise ValueError("Invalid stored schedule reference")
+        content = (self.directory / digest).read_bytes()
+        if hashlib.sha256(content).hexdigest() != digest:
+            raise ValueError("Stored schedule checksum mismatch")
+        request["extras"]["schedule"] = json.loads(content)
+        return request
+
 class Store:
     def __init__(self, path: Path):
         self.path = Path(path)
+        self.inputs = RunInputs(self.path.parent / "run-inputs")
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self.connection() as db:
             db.execute("PRAGMA journal_mode=WAL")
@@ -80,7 +123,7 @@ class Store:
             db.execute("BEGIN IMMEDIATE")
             if strategy_id:
                 if not db.execute("SELECT 1 FROM strategies WHERE id=?", (strategy_id,)).fetchone():
-                    raise KeyError(strategy_id)
+                    raise NotFoundError(strategy_id)
                 db.execute("UPDATE strategies SET name=?,updated_at=? WHERE id=?", (name,now(),strategy_id))
             else:
                 strategy_id = uuid.uuid4().hex
@@ -97,13 +140,25 @@ class Store:
                 (SELECT count(*) FROM runs x JOIN revisions v ON x.revision_id=v.id WHERE v.strategy_id=s.id) run_count
                 FROM strategies s JOIN revisions r ON r.strategy_id=s.id
                 WHERE s.id=? ORDER BY r.revision DESC LIMIT 1""",(strategy_id,)).fetchone()
-            if not row: raise KeyError(strategy_id)
+            if not row: raise NotFoundError(strategy_id)
             return dict(row)
 
     def strategies(self,include_archived=False):
         with self.connection() as db:
-            ids=[r[0] for r in db.execute("SELECT id FROM strategies WHERE archived=0 OR ? ORDER BY updated_at DESC",(int(include_archived),))]
-        return [self.strategy(i) for i in ids]
+            rows = db.execute("""
+                WITH counts AS (
+                    SELECT v.strategy_id, count(*) AS total
+                    FROM runs x JOIN revisions v ON v.id=x.revision_id GROUP BY v.strategy_id
+                )
+                SELECT s.*, r.id AS revision_id, r.revision, r.source, r.source_hash,
+                       coalesce(counts.total, 0) AS run_count
+                FROM strategies s JOIN revisions r ON r.strategy_id=s.id
+                LEFT JOIN counts ON counts.strategy_id=s.id
+                WHERE (s.archived=0 OR ?) AND r.revision=(
+                    SELECT max(v.revision) FROM revisions v WHERE v.strategy_id=s.id
+                ) ORDER BY s.updated_at DESC
+            """, (int(include_archived),))
+            return [dict(row) for row in rows]
 
     def archive_strategy(self,strategy_id,archived=True):
         self.strategy(strategy_id)
@@ -114,35 +169,48 @@ class Store:
     def revision(self, revision_id):
         with self.connection() as db:
             row=db.execute("SELECT * FROM revisions WHERE id=?",(revision_id,)).fetchone()
-            if not row: raise KeyError(revision_id)
+            if not row: raise NotFoundError(revision_id)
             return dict(row)
+
+    def pack_request(self, request):
+        return self.inputs.pack_request(request)
+
+    def unpack_request(self, value):
+        return self.inputs.unpack_request(value)
 
     def create_run(self, revision_id, request):
         run_id=uuid.uuid4().hex
         with self.connection() as db:
             db.execute("INSERT INTO runs(id,revision_id,request_json,status,created_at) VALUES (?,?,?,'QUEUED',?)",
-                (run_id,revision_id,encode(request),now()))
+                (run_id,revision_id,self.pack_request(request),now()))
         return self.run(run_id)
 
-    @staticmethod
-    def _run(row):
+    def _run(self, row):
         result=dict(row)
         for field in ("request","effective","environment"):
             raw=result.pop(field+"_json")
             result[field]=json.loads(raw) if raw else None
+        result["request"] = self.unpack_request(result["request"])
+        if isinstance(result["effective"], list):
+            result["effective"] = dict(result["effective"][0], request=result["request"])
         return result
+
+    def require_run(self, run_id):
+        with self.connection() as db:
+            if not db.execute("SELECT 1 FROM runs WHERE id=?", (run_id,)).fetchone():
+                raise NotFoundError(run_id)
 
     def run(self, run_id):
         with self.connection() as db:
             row=db.execute("SELECT * FROM runs WHERE id=?",(run_id,)).fetchone()
-            if not row:raise KeyError(run_id)
+            if not row:raise NotFoundError(run_id)
             return self._run(row)
 
     def runs(self, limit=100, strategy_id=None, summary=False):
         with self.connection() as db:
             # Keep immutable research schedules in the database, but do not
             # repeatedly parse/transmit them in the polled history list.
-            columns="x.*" if not summary else "x.id,x.revision_id,json_remove(x.request_json,'$.extras.schedule') AS request_json,x.status,x.created_at,x.started_at,x.finished_at,x.pid,x.process_created,x.exit_code,x.error,json_remove(x.effective_json,'$.request.extras.schedule') AS effective_json,x.environment_json"
+            columns="x.*" if not summary else "x.id,x.revision_id,CASE json_type(x.request_json) WHEN 'array' THEN json_extract(x.request_json,'$[0]') ELSE json_remove(x.request_json,'$.extras.schedule') END AS request_json,x.status,x.created_at,x.started_at,x.finished_at,x.pid,x.process_created,x.exit_code,x.error,json_remove(x.effective_json,'$.request.extras.schedule') AS effective_json,x.environment_json"
             if strategy_id:
                 return [self._run(row) for row in db.execute("SELECT "+columns+" FROM runs x JOIN revisions v ON x.revision_id=v.id WHERE v.strategy_id=? ORDER BY x.created_at DESC LIMIT ?",(strategy_id,limit))]
             return [self._run(row) for row in db.execute("SELECT "+columns+" FROM runs x ORDER BY x.created_at DESC LIMIT ?",(limit,))]
@@ -167,11 +235,18 @@ class Store:
         with self.connection() as db:
             db.execute("BEGIN IMMEDIATE")
             row=db.execute("SELECT status FROM runs WHERE id=?",(run_id,)).fetchone()
-            if not row:raise KeyError(run_id)
+            if not row:raise NotFoundError(run_id)
             current=row[0]
             if status!=current and status not in TRANSITIONS.get(current,set()):
                 raise ValueError(f"Invalid run transition {current} -> {status}")
             if current in TERMINAL:raise ValueError("Terminal run cannot be changed")
+            if fields.get("effective_json"):
+                effective = json.loads(fields["effective_json"])
+                if isinstance(effective, dict) and "request" in effective:
+                    stored = db.execute("SELECT request_json FROM runs WHERE id=?", (run_id,)).fetchone()[0]
+                    if effective["request"] == self.unpack_request(json.loads(stored)):
+                        del effective["request"]
+                        fields["effective_json"] = encode([effective])
             fields["status"]=status
             if status in TERMINAL:fields["finished_at"]=now()
             assignments=",".join(key+"=?" for key in fields)
@@ -185,6 +260,6 @@ class Store:
                     (run_id,item["name"],item["sha256"],item["bytes"]))
 
     def artifacts(self,run_id):
-        self.run(run_id)
+        self.require_run(run_id)
         with self.connection() as db:
             return [dict(row) for row in db.execute("SELECT name,sha256,bytes FROM artifacts WHERE run_id=? ORDER BY name",(run_id,))]

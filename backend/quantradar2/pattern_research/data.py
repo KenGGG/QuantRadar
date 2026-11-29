@@ -7,8 +7,7 @@ from .learning import identity
 
 
 def capture(runtime, securities, start, end, directory):
-    from dotenv import dotenv_values
-    from ..provider import ResearchQmtProvider
+    from ..data_service import connect
     from ..prepared import encode_frame,decode_frame
     directory=Path(directory);directory.mkdir(parents=True,exist_ok=True)
     path=directory/'market.json'
@@ -20,9 +19,7 @@ def capture(runtime, securities, start, end, directory):
         body=json.loads(path.read_bytes())
         if body['spec']!=spec:raise ValueError('Session data specification differs')
     else:
-        config=dotenv_values(runtime.data_config)
-        if not config.get('QMT_SERVER_TOKEN'):raise ValueError('Missing existing data-service credentials')
-        provider=ResearchQmtProvider(dict(host='127.0.0.1',port=int(config.get('QMT_SERVER_PORT',58621)),token=config['QMT_SERVER_TOKEN']))
+        provider=connect(runtime)
         try:
             calendar=[str(pd.Timestamp(d).date()) for d in provider.get_trade_days(start_date=start,end_date=end)]
             frames={}

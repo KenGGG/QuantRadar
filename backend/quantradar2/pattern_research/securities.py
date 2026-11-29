@@ -55,13 +55,12 @@ class SecurityCatalog:
     def search(self,query=''):
         query=query.strip();self.cached()
         if len(query)>=2 and time.monotonic()-self.remote_at>3600:
-            from dotenv import dotenv_values
-            from ..provider import ResearchQmtProvider
-            config=dotenv_values(self.runtime.data_config)
+            from ..data_service import settings, connect
+            config=settings(self.runtime)
             if config.get('QMT_SERVER_TOKEN'):
                 with self.lock:
                     if time.monotonic()-self.remote_at>3600:
-                        provider=ResearchQmtProvider(dict(host='127.0.0.1',port=int(config.get('QMT_SERVER_PORT',58621)),token=config['QMT_SERVER_TOKEN']))
+                        provider=connect(self.runtime, config)
                         try:
                             payload=provider._connection.request('data.get_all_securities',dict(types='stock',date=None))
                             self.names.update(self.decode(payload))
