@@ -1,6 +1,8 @@
 import tseslint from 'typescript-eslint';
-export default [{
-  files: ['src/**/*.{ts,tsx}'],
-  languageOptions: {parser: tseslint.parser, parserOptions: {ecmaFeatures: {jsx: true}}},
-  rules: {'no-debugger': 'error', 'no-duplicate-case': 'error'}
-}];
+export default [
+  ...tseslint.configs.recommended,
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    rules: { 'no-debugger': 'error', 'no-duplicate-case': 'error' },
+  },
+];

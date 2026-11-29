@@ -1,4 +1,5 @@
 """Loopback research API, no legacy bootstrap and no trading endpoints."""
+from .core.errors import DomainValidationError
 from .core.errors import NotFoundError
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
@@ -33,7 +34,7 @@ def create_app(runtime=None,worker=True):
     app.state.store=store;app.state.manager=manager
     @app.exception_handler(NotFoundError)
     async def missing(request,error):return JSONResponse(status_code=404,content={"detail":"Record not found"})
-    @app.exception_handler(ValueError)
+    @app.exception_handler(DomainValidationError)
     async def invalid(request,error):return JSONResponse(status_code=400,content={"detail":str(error)})
     @app.middleware("http")
     async def local_only(request,call_next):
@@ -61,13 +62,13 @@ def create_app(runtime=None,worker=True):
     def health():return {"status":"ok","trading":False,"engine":engine_identity(),"worker_error":manager.last_error}
     def prepare_request(body:RunInput):
         revision=store.revision(body.revision_id)
-        if not revision['source'].strip():raise ValueError('Write strategy code before running a backtest')
+        if not revision['source'].strip():raise DomainValidationError('Write strategy code before running a backtest')
         from .run_config import data_mode
         mode,reason=data_mode(revision['source'],body.data_mode,body.frequency,body.data_requirements,body.benchmark,body.extras)
         from .auto_plan import resolve_requirements
         plan,origin=resolve_requirements(revision['source'],body.data_requirements,body.extras,body.benchmark)
         if body.execution_model=='daily_open_approximation' and plan.get('kind')!='historical_equity':
-            raise ValueError('日线开盘近似目前用于历史指数动态选股；固定池策略请使用标准行情撮合')
+            raise DomainValidationError('日线开盘近似目前用于历史指数动态选股；固定池策略请使用标准行情撮合')
         strategy=store.strategy(revision["strategy_id"])
         request=body.model_dump(mode="json",exclude={"revision_id"})
         request['data_mode']=mode
@@ -84,7 +85,7 @@ def create_app(runtime=None,worker=True):
     from .autoresearch import AutoResearch
     def prepare_research_request(config):
         try:body=RunInput.model_validate(config)
-        except ValidationError as error:raise ValueError('Invalid research run configuration: '+str(error)) from error
+        except ValidationError as error:raise DomainValidationError('Invalid research run configuration: '+str(error)) from error
         return prepare_request(body)
     automation=AutoResearch(research,prepare_research_request,manager)
     from .pattern_research.service import PatternResearch

@@ -17,7 +17,8 @@ def main():
     root = (Path(__file__).resolve().parents[2] / "var").resolve(strict=True)
     cutoff = time.time() - 7 * 86400
     for path in sorted(root.iterdir()):
-        if not path.name.startswith(("pytest-", "test-")) or not path.is_dir():
+        legacy_test = re.fullmatch(r"hj-[a-z0-9-]+-(?:tests(?:-auto)?|pytest-cache)|hmm-[a-z0-9-]+-test-[0-9]+", path.name)
+        if not (path.name.startswith(("pytest-", "test-")) or legacy_test) or not path.is_dir():
             continue
         if path.is_symlink() or path.is_junction() or path.resolve().parent != root:
             continue

@@ -1,4 +1,5 @@
 """Report registry and evidence-backed method comparisons, without model execution."""
+from .runtime import kronos_root
 from .core.errors import NotFoundError
 import json
 import re
@@ -91,18 +92,22 @@ def evidence_path(root, identity, key):
     return root / 'docs/research/qdii-timing/paper-reproduction' / files[key]
 
 
-def result_for(root,report):
+def result_for(root,report,runtime_root=None):
     if report.get('adapter') == 'paper':
         return {}
     base=(root/'var').resolve()
+    kronos=kronos_root(runtime_root or base/'quantradar2')
     directory=(base/report.get('evidence_directory','report-reproduction/reports/'+report['id'])).resolve()
     if not directory.is_relative_to(base):raise ValueError('Report evidence must stay in workspace var')
+    if report.get('adapter')=='kronos':
+        relative = directory.relative_to(base/'kronos')
+        directory = kronos/relative
     result=research_view(directory)
     if report.get('adapter')=='kronos':
         for filename,key in [('independent-audit.json','audit'),('hardware-benchmark.json','hardware_benchmark'),('002605-parser-repair.json','parser_repair')]:
             value=read(directory/filename)
             if value is not None:result[key]=value
-        return extend_result(result,root/'var/kronos')
+        return extend_result(result,kronos)
     return result
 
 
@@ -122,10 +127,11 @@ def summary(report,result):
 
 
 def catalog(root,runtime_root=None):
-    return dict(items=[summary(report,result_for(root,report)) for report in registry(root,runtime_root)])
+    return dict(items=[summary(report,result_for(root,report,runtime_root)) for report in registry(root,runtime_root)])
 
 
-def kronos_steps(root,report,result):
+def kronos_steps(root,report,result,runtime_root=None):
+    kronos=kronos_root(runtime_root or root/'var/quantradar2')
     training=result.get('training',{});config=training.get('config') or {};evidence=training.get('evidence') or {};panel=training.get('panel') or {};coverage=panel.get('coverage',{})
     panel_audit=training.get('panel_audit') or {};audit=result.get('trained_audit') or {};selection=result.get('trained_rolling_selection',[])
     variants={v['id']:v for v in result.get('variants',[])}
@@ -138,20 +144,20 @@ def kronos_steps(root,report,result):
     observations=[c['observations'] for m in selection for c in m['grid']]
     error_symbols='、'.join(e['symbol'] for e in coverage.get('errors',[])) or '无已记录排除'
     actual=account('finetuned-rolling').get('total_return');reported=report.get('reported_return')
-    periods=result.get('period_diagnostics') or read(root/'var/kronos/reproduction/finetuned/period-diagnostics.json',[])
+    periods=result.get('period_diagnostics') or read(kronos/'reproduction/finetuned/period-diagnostics.json',[])
     summer=next((p for p in periods if p['variant']=='finetuned-rolling' and p['cost_bps']==0 and p['start']=='2025-07-01'),None)
     summer_note=f"7—9月本地滚动版收益{pct(summer['strategy_return'])}，持仓日占比{pct(summer['exposure'])}；原文趋势适应改善结论需与这份分段结果核对。" if summer else '暂无7—9月分段账户证据。'
     states={
         'scope':('different',['已完成中证1000核心择时；未扩展六指数全部预测图表。','测试区间2025-01-01至2025-09-30。'],'范围比原报告完整实验更窄。','影响复现覆盖范围，不能据此解释收益差距。',{'period':(result.get('protocol') or {}).get('period')},True),
         'data':('different',[f"使用大QMT本地历史成员与原始行情：请求{coverage.get('requested_stocks','—')}只历史证券，构建{coverage.get('readable_stocks','—')}只。",'训练采用截至2022年曾入选成员历史并集；验证采用2023—2024成员并集，不是每个窗口末日都必须在指数内。',f'使用各分割期末固定前复权；停牌不补齐；明确排除：{error_symbols}。'],'来源为QMT而非Wind；成员并集、复权锚点、停牌及样本清理属于本地约定。','可能影响训练分布；尚未单独控制这些因素，不能断言它们造成收益差距。',{'coverage':coverage,'window_audit':panel_audit,'membership_checkpoints':panel.get('membership_checkpoints'),'adjustment':training.get('adjustment_parity')},bool(panel_audit.get('passed'))),
-        'preprocessing':('assumption',['只用过去250条计算均值/标准差，随后裁剪到±5；256点用于移位训练。','OHLCV之外，amount明确合成为成交量×OHLC均价；没有对高级预测接口重复标准化。',f"实际训练精度{config.get('precision','—')}，推理FP32；异常OHLC/零量记录切断样本窗口。"],'成交额、训练精度及原始实现未披露；不能证明与作者数据预处理完全相同。','本地已验证过去输入不依赖未来目标；作者旧版归一化是否影响其结果仍未知。',{'configuration':config,'past_only_check':read(root/'var/kronos/finetune-v2/sampling-check.json')},bool(config)),
+        'preprocessing':('assumption',['只用过去250条计算均值/标准差，随后裁剪到±5；256点用于移位训练。','OHLCV之外，amount明确合成为成交量×OHLC均价；没有对高级预测接口重复标准化。',f"实际训练精度{config.get('precision','—')}，推理FP32；异常OHLC/零量记录切断样本窗口。"],'成交额、训练精度及原始实现未披露；不能证明与作者数据预处理完全相同。','本地已验证过去输入不依赖未来目标；作者旧版归一化是否影响其结果仍未知。',{'configuration':config,'past_only_check':read(kronos/'finetune-v2/sampling-check.json')},bool(config)),
         'baseline':('assumption',['原始Base与Tokenizer已冻结精确权重和代码；400→5、T0.6、p0.9、10条采样。',f"原始固定版零成本收益{pct(account('base').get('total_return'))}，每版184个时点、920条预测。"],'报告未公布精确权重与种子；只能对齐公开方法，不能证明逐点预测相同。','已核对本地预测与账户；随机性和版本差异的收益影响未隔离。',{'environment':result.get('environment'),'metrics':variants.get('base',{}).get('metrics')},bool(result.get('audit',{}).get('passed'))),
         'tokenizer':('aligned',[f"实际完成{counts['tokenizer']}/10轮；每轮60000个样本、完整batch30、学习率0.0002。",selected('tokenizer')],'训练计划与报告主要参数一致；原文最佳轮次和微调权重未知。','验证通过证明本地训练/选模按计划执行，不证明收益结论相同。',{'epochs':[e for e in epochs if e['component']=='tokenizer'],'selected':training.get('tokenizer-selection'),'weights':training.get('tokenizer-complete')},counts['tokenizer']==10),
         'predictor':('assumption',[f"实际完成{counts['predictor']}/10轮；每轮60000个样本、完整batch30、学习率0.00001。",selected('predictor'),'使用固定6000个2023—2024验证样本；后期验证损失变差，未按2025回测收益更换检查点。'],'验证抽样数、种子、精度及最佳权重为本地冻结约定。','已观察到后期验证损失上升；这不能直接证明是哪项差异造成滚动策略的收益变化。',{'epochs':[e for e in epochs if e['component']=='predictor'],'selected':training.get('predictor-selection'),'weights':training.get('predictor-complete')},counts['predictor']==10),
         'fixed':('assumption',['微调固定版实际采用250→5、T0.6、p0.9、10条采样。',f"零成本收益{pct(account('finetuned-fixed').get('total_return'))}；原始固定版是400日输入。"],'原始/微调固定版本同时改变了权重与推理窗口；不能把收益差全部归因于微调。','需要同窗口的原始/微调对照才能隔离权重贡献；当前没有完成该归因。',{'configuration':{'lookback':250,'T':.6,'top_p':.9,'sample_count':10},'account':account('finetuned-fixed'),'metrics':variants.get('finetuned-fixed',{}).get('metrics')},bool(account('finetuned-fixed'))),
         'rolling':('assumption',[f'实际完成{len(selection)}个月×48组评分，选择第5日价格Spearman最高组合。',f"只用截止日已成熟的第5日目标；每组月度样本数{min(observations) if observations else '—'}—{max(observations) if observations else '—'}。",'固定历史微调权重，每月重选推理参数，不在2025年另行训练权重。'],'Spearman口径、月末切换及月度权重重训未完全披露；当前均为明确约定。','少量重叠样本选48组可能不稳定，但尚未以控制实验确认其因果贡献。',{'months':[dict(month=m['month'],cutoff=m['cutoff'],validation_max_target=m['validation_max_target'],winner=m['winner']) for m in selection],'audit':audit},audit.get('checked_monthly_candidates',0)>=432),
         'account':('assumption',['严格>0.5%信号，次日开盘入场，资金从实际开盘买价计收益，持仓中忽略新信号。','第五个持仓日收盘退出，展示零成本/每边5bp；期末持仓按收盘估值。','使用分数指数份额理论账户，尚非ETF或BulletTrade实际订单资金回测。'],'退出时点、成本、月末参数边界为本地约定；指数不可直接成交。','费用和成交时点会改变结果；已独立核对现金、份额、费用、五日持仓与净值，未做其他成交口径归因。',{'account':account('finetuned-rolling'),'audit':audit},bool(audit.get('exact_cost_and_cash_reconstruction'))),
-        'outcome':('result_differs',[f"本地完整微调滚动版零成本收益{pct(actual)}，原文{pct(reported)}，相差{(actual-reported)*100:.2f}个百分点。" if actual is not None else '尚无完整微调滚动结果。',f"微调固定版{pct(account('finetuned-fixed').get('total_return'))}不替代报告滚动结果。",summer_note],'最终收益不一致是已确认事实；尚未找到可以单独证明的根因。','价格相关性高不代表收益方向有效；原文年化超额公式不详，不能混用区间超额。',{'reported_return':reported,'actual_return':actual,'metrics':variants.get('finetuned-rolling',{}).get('metrics'),'period_diagnostics':periods,'repeatability':read(root/'var/kronos/reproduction/finetuned/repeatability-check.json')},bool(audit.get('passed')))
+        'outcome':('result_differs',[f"本地完整微调滚动版零成本收益{pct(actual)}，原文{pct(reported)}，相差{(actual-reported)*100:.2f}个百分点。" if actual is not None else '尚无完整微调滚动结果。',f"微调固定版{pct(account('finetuned-fixed').get('total_return'))}不替代报告滚动结果。",summer_note],'最终收益不一致是已确认事实；尚未找到可以单独证明的根因。','价格相关性高不代表收益方向有效；原文年化超额公式不详，不能混用区间超额。',{'reported_return':reported,'actual_return':actual,'metrics':variants.get('finetuned-rolling',{}).get('metrics'),'period_diagnostics':periods,'repeatability':read(kronos/'reproduction/finetuned/repeatability-check.json')},bool(audit.get('passed')))
     }
     repair=result.get('inference_repair') or {};old_pair=((repair.get('legacy') or {}).get('trained') or {})
     repaired=repair.get('status')=='audited';confirmed=old_pair.get('signal_flips',0)>0
@@ -178,8 +184,8 @@ def kronos_steps(root,report,result):
 def detail(root,identity,runtime_root=None):
     report=next((r for r in registry(root,runtime_root) if r['id']==identity),None)
     if report is None:raise NotFoundError(identity)
-    result=result_for(root,report)
-    steps=kronos_steps(root,report,result) if report.get('adapter')=='kronos' else [s|dict(status=s.get('status','pending'),local=s.get('local',['尚未执行，暂无本地证据。']),verified=s.get('verified',False),cause_confirmed=False) for s in report.get('steps',[])]
+    result=result_for(root,report,runtime_root)
+    steps=kronos_steps(root,report,result,runtime_root) if report.get('adapter')=='kronos' else [s|dict(status=s.get('status','pending'),local=s.get('local',['尚未执行，暂无本地证据。']),verified=s.get('verified',False),cause_confirmed=False) for s in report.get('steps',[])]
     links = (KRONOS_COMPARISON_EVIDENCE if identity == KRONOS_COMPARISON_ID else
              CHINA_EVIDENCE if identity in CHINA_REPORT_IDS else PAPER_EVIDENCE.get(identity))
     evidence_files = [

@@ -1,10 +1,12 @@
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 from ..core.errors import NotFoundError
+from ..runtime import kronos_root
 import json
 
 
 def build_router(runtime, ROOT):
+    kronos = kronos_root(runtime.root)
     router = APIRouter(prefix="/api/v2")
     @router.get('/report-reproduction')
     def report_catalog():
@@ -58,7 +60,7 @@ def build_router(runtime, ROOT):
     @router.get('/report-reproduction/kronos')
     def kronos_reproduction():
         from ..kronos_research import research_view
-        directory=ROOT/'var/kronos/reproduction'
+        directory=kronos/'reproduction'
         result=research_view(directory)
         for filename,key in [('independent-audit.json','audit'),('hardware-benchmark.json','hardware_benchmark'),
                              ('offline-inspection.json','offline_inspection'),('qmt-membership-audit.json','qmt_membership'),
@@ -66,16 +68,16 @@ def build_router(runtime, ROOT):
             evidence=directory/filename
             if evidence.exists():result[key]=json.loads(evidence.read_text(encoding='utf-8'))
         from ..kronos_training_view import extend_result
-        return extend_result(result,ROOT/'var/kronos')
+        return extend_result(result,kronos)
     @router.get('/report-reproduction/kronos/source')
     def kronos_source():
-        path=ROOT/'var/kronos/source.pdf'
+        path=kronos/'source.pdf'
         if not path.is_file():raise HTTPException(404,'Source report unavailable')
         return FileResponse(path,media_type='application/pdf',filename='kronos-a-share-timing.pdf')
     @router.get('/report-reproduction/kronos/export')
     def kronos_export():
         from ..exports import cached_zip
-        directory=ROOT/'var/kronos/reproduction'
+        directory=kronos/'reproduction'
         if not (directory/'result.json').is_file():
             raise HTTPException(404,'No completed Kronos results')
         entries = []
@@ -86,10 +88,10 @@ def build_router(runtime, ROOT):
         correction=ROOT/'docs/KRONOS_CANONICAL_REPAIR.md'
         if correction.is_file():include(correction,'REPAIR.md')
         from ..kronos_revision import evidence_files,export_groups
-        for folder,prefix in export_groups(ROOT/'var/kronos'):
+        for folder,prefix in export_groups(kronos):
             for path in evidence_files(folder):
                 include(path,('/'.join([prefix,path.relative_to(folder).as_posix()])).lstrip('/'))
-        repair=ROOT/'var/kronos/reproduction-v3'
+        repair=kronos/'reproduction-v3'
         if repair.is_dir():
             for path in repair.iterdir():
                 if path.is_file() and path.suffix in {'.json','.csv','.md'}:include(path,'repair/'+path.name)
@@ -102,7 +104,7 @@ def build_router(runtime, ROOT):
             path=ROOT/'backend/quantradar2'/name
             if path.is_file():include(path,'code/'+name)
         for folder in ['finetune-v2','panel/qualified-v1','dividend-snapshots']:
-            source=ROOT/'var/kronos'/folder
+            source=kronos/folder
             for name in (['manifest.json','membership.csv','coverage.json','audit.json','invalid-ohlc.json','membership-count-audit.json','implementation-identity.json','adjustment-implementation.py'] if folder=='panel/qualified-v1' else
                          ['manifest.json','adjustment-parity.json','native-events.json','sample.json'] if folder=='dividend-snapshots' else
                          ['config.json','progress.json','evidence.json','sampling-check.json','tokenizer-selection.json','predictor-selection.json','tokenizer-complete.json','predictor-complete.json']):

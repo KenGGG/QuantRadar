@@ -1,4 +1,5 @@
 """One programmatic eligibility gate. Models cannot waive data requirements."""
+from .core.errors import DomainValidationError
 import ast
 from datetime import datetime
 from .data_health import CHINA
@@ -86,7 +87,7 @@ def assess(source,request,plan=None):
 
 def require(report):
     if report['status'] in {'blocked','pending'}:
-        raise ValueError('Data check '+report['status']+': '+'; '.join(report['reasons']))
+        raise DomainValidationError('Data check '+report['status']+': '+'; '.join(report['reasons']))
     return report
 
 

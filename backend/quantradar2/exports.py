@@ -42,3 +42,31 @@ def cached_zip(directory, entries):
         finally:
             pending.unlink(missing_ok=True)
     raise ValueError("Evidence changed during ZIP export. Retry after publication.")
+
+
+def prepared_download(run_dir, manifest_digest):
+    from fastapi.responses import FileResponse
+    from starlette.background import BackgroundTask
+    manifest = (run_dir/"prepared_archive.json").read_bytes()
+    if hashlib.sha256(manifest).hexdigest() != manifest_digest:
+        raise ValueError("Prepared archive manifest checksum mismatch")
+    with tempfile.NamedTemporaryFile(suffix=".zip", delete=False) as temp:
+        pending = Path(temp.name)
+    try:
+        with zipfile.ZipFile(pending, "w", zipfile.ZIP_DEFLATED) as archive:
+            for name, expected in json.loads(manifest).items():
+                path = run_dir/name
+                if path.resolve() != path or not path.is_relative_to(run_dir/"prepared"):
+                    raise ValueError("Invalid prepared archive member")
+                digest = hashlib.sha256()
+                with path.open("rb") as source, archive.open(name, "w", force_zip64=True) as member:
+                    while block := source.read(1024*1024):
+                        digest.update(block)
+                        member.write(block)
+                if digest.hexdigest() != expected:
+                    raise ValueError("Prepared archive member checksum mismatch")
+        return FileResponse(pending, filename="frozen_data.zip", media_type="application/zip",
+                            background=BackgroundTask(pending.unlink, missing_ok=True))
+    except BaseException:
+        pending.unlink(missing_ok=True)
+        raise

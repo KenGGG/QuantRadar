@@ -95,7 +95,7 @@ def test_readonly_api_exports_only_research_evidence(tmp_path,monkeypatch):
     from quantradar2 import api
     from quantradar2.runtime import Runtime
     monkeypatch.setattr(api,'ROOT',tmp_path)
-    directory=tmp_path/'var/kronos/reproduction';directory.mkdir(parents=True)
+    directory=tmp_path/'kronos/reproduction';directory.mkdir(parents=True)
     app=api.create_app(Runtime(tmp_path/'runtime',tmp_path/'none.env'),worker=False)
     with TestClient(app) as client:
         assert client.get('/api/v2/report-reproduction/kronos/export').status_code==404

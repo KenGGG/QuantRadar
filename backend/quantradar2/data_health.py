@@ -1,5 +1,6 @@
 """Read-only, scoped QMT file inspection. This is not a market database."""
 from __future__ import annotations
+from .core.errors import DomainValidationError
 from collections import Counter
 from datetime import datetime, timezone, timedelta
 import json
@@ -10,7 +11,7 @@ import struct
 import uuid
 
 CHINA = timezone(timedelta(hours=8))
-DEFAULT_ROOT = Path('D:/国信iQuant策略交易平台')
+from .runtime import DEFAULT_QMT_ROOT as DEFAULT_ROOT
 DEFAULT_SYMBOLS = ['600519.XSHG', '000001.XSHE', '510300.XSHG', '000300.XSHG']
 
 
@@ -21,7 +22,7 @@ def qmt_roots():
 
 def normalize(symbol):
     if not isinstance(symbol, str) or not re.fullmatch(r'\d{6}\.(XSHG|XSHE|SH|SZ)', symbol):
-        raise ValueError('Invalid scoped security')
+        raise DomainValidationError('Invalid scoped security')
     return symbol.replace('.XSHG', '.SH').replace('.XSHE', '.SZ')
 
 
@@ -65,9 +66,9 @@ def financial_presence(roots, symbol):
 
 def inspect(symbols, start=None, end=None, calendar=None, infos=None, roots=None, scope='explicit', calendar_error=None):
     symbols=sorted(set(symbols))
-    if not symbols or len(symbols)>100:raise ValueError('Specify 1 to 100 research securities')
+    if not symbols or len(symbols)>100:raise DomainValidationError('Specify 1 to 100 research securities')
     for symbol in symbols:normalize(symbol)
-    if start and end and start>end:raise ValueError('End precedes start')
+    if start and end and start>end:raise DomainValidationError('End precedes start')
     roots=roots if roots is not None else qmt_roots()
     calendar=sorted(set(str(d)[:10] for d in calendar)) if calendar is not None else None
     expected=calendar[-1] if calendar else None

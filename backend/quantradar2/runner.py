@@ -167,7 +167,14 @@ def execute(run_dir:Path,runtime:Runtime):
                 path.write_text(re.sub(r'(<body[^>]*>)',lambda m:m.group(1)+banner,path.read_text(encoding='utf-8'),count=1),encoding='utf-8')
         for name in ["metrics.json","daily_records.csv","report.html","standard_report.html"]:
             if not (run_dir/name).is_file():raise RuntimeError("Native report artifact missing: "+name)
-        if mode in {"record","prepared"}:
+        if mode == "prepared":
+            files = {}
+            for path in sorted((run_dir/"prepared").rglob("*")):
+                if path.is_file():
+                    with path.open("rb") as source:
+                        files[path.relative_to(run_dir).as_posix()] = hashlib.file_digest(source, "sha256").hexdigest()
+            write_json(run_dir/"prepared_archive.json", files)
+        if mode == "record":
             import zipfile
             with zipfile.ZipFile(run_dir/"frozen_data.zip","w",compression=zipfile.ZIP_DEFLATED) as archive:
                 folder='prepared' if mode=='prepared' else 'frozen'

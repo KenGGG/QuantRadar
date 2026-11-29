@@ -1,5 +1,6 @@
 """SQLite application metadata; no market-data or legacy database dependency."""
 from __future__ import annotations
+from .core.errors import DomainValidationError
 from .core.errors import NotFoundError
 import hashlib
 import json
@@ -118,7 +119,7 @@ class Store:
 
     def save_strategy(self, name: str, source: str, strategy_id: str | None = None):
         if not name.strip():
-            raise ValueError("Strategy name must not be blank")
+            raise DomainValidationError("Strategy name must not be blank")
         with self.connection() as db:
             db.execute("BEGIN IMMEDIATE")
             if strategy_id:
@@ -238,8 +239,8 @@ class Store:
             if not row:raise NotFoundError(run_id)
             current=row[0]
             if status!=current and status not in TRANSITIONS.get(current,set()):
-                raise ValueError(f"Invalid run transition {current} -> {status}")
-            if current in TERMINAL:raise ValueError("Terminal run cannot be changed")
+                raise DomainValidationError(f"Invalid run transition {current} -> {status}")
+            if current in TERMINAL:raise DomainValidationError("Terminal run cannot be changed")
             if fields.get("effective_json"):
                 effective = json.loads(fields["effective_json"])
                 if isinstance(effective, dict) and "request" in effective:

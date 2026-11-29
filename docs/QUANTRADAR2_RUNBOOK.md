@@ -151,3 +151,6 @@ BulletTrade 栏读取最近成功实验的校验通过数据附件，显示原�
 - 备份运行元数据时一并备份 `metadata.sqlite3` 与同级 `run-inputs`。大型调度配置按 SHA-256 存放，恢复时会校验摘要。
 - 后端快速回归使用 `python -m pytest -m unit`，完整回归使用 `python -m pytest tests/v2`。前端使用 `npm run lint`、`npm test` 和 `npm run build`。
 - 运行 `python scripts/ops/compact_metadata.py 原库路径 同目录新库路径` 可创建瘦身副本并检验数据库完整性。副本对应备份快照时点，切换前须停写并重新备份。
+
+- Kronos 证据目录默认为运行目录同级的 `kronos`，可通过 `QUANTRADAR2_KRONOS_ROOT` 单独指定。
+- 新的预准备回测保存逐文件摘要。下载 `frozen_data.zip` 时按需构建并核对内容，响应完成后删除临时包。已有任务继续下载原归档。

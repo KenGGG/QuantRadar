@@ -1,3 +1,4 @@
+from ..core.errors import DomainValidationError
 from fastapi import APIRouter, HTTPException, Query
 from datetime import date
 from ..api_models import DataCheckInput, RunInput
@@ -36,11 +37,11 @@ def build_router(store, runtime):
     def offline_preview(security:str=Query(pattern=r'^[0-9]{6}\.(XSHG|XSHE)$'),start:date=Query(),end:date=Query(),frequency:str=Query(default='daily',pattern=r'^(daily|minute)$')):
         from ..qmt_files import read_file,provenance
         from ..data_health import qmt_roots,normalize
-        if end<start or (end-start).days>(366 if frequency=='daily' else 0):raise ValueError('Offline preview is limited to one daily year or one minute day')
+        if end<start or (end-start).days>(366 if frequency=='daily' else 0):raise DomainValidationError('Offline preview is limited to one daily year or one minute day')
         code,market=normalize(security).split('.')
         paths=[root/market/('86400' if frequency=='daily' else '60')/(code+'.DAT') for root in qmt_roots()]
         matches=[(p,read_file(p,'daily' if frequency=='daily' else 'minute')) for p in paths if p.is_file()]
-        if not matches:raise ValueError('No local daily file for '+security)
+        if not matches:raise DomainValidationError('No local daily file for '+security)
         path,rows=max(matches,key=lambda pair:pair[1][-1]['date'] if pair[1] else '')
         rows=[r for r in rows if str(start)<=r['date']<=str(end)]
         return {'security':security,'parser':provenance(),'file':str(path),'count':len(rows),'records':rows,

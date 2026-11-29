@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from 'react';
+import { lazy, Suspense, useEffect, useState, useMemo } from 'react';
 import {
   Alert,
   Button,
@@ -11,10 +11,11 @@ import {
   Table,
   Tag,
 } from 'antd';
-import Editor from '@monaco-editor/react';
 import dayjs from 'dayjs';
 import { parseCSV, number, Row } from './reportData';
 import { statistics, observations, rolling, convention } from './analytics';
+
+const Editor = lazy(() => import('./CodeEditor'));
 
 type Run = {
   id: string;
@@ -525,7 +526,12 @@ function DataTable({ rows, holdings = false }: { rows: Row[]; holdings?: boolean
 }
 export function BacktestDetail({ run, logs, artifacts, busy, onRestore, onReplay, onStop }: Props) {
   const [tab, setTab] = useState('收益概述'),
-    [data, setData] = useState<Record<string, any>>({}),
+    [data, setData] = useState<{
+      [csv: `${string}.csv`]: Row[] | undefined;
+      'metrics.json'?: { meta?: { initial_total_value?: number; runtime_seconds?: number } };
+      'data_preparation.json'?: { seconds?: number; cache_hit?: boolean };
+      revision?: { revision: number; source: string; source_hash: string };
+    }>({}),
     [error, setError] = useState(''),
     [loading, setLoading] = useState(true),
     [errorsOnly, setErrorsOnly] = useState(false);
@@ -681,14 +687,18 @@ export function BacktestDetail({ run, logs, artifacts, busy, onRestore, onReplay
                   disabled: loading || !points.length,
                 },
                 { type: 'divider' },
-                ...artifacts.map((a) => ({
-                  key: a.name,
-                  label: (
-                    <a href={`/api/v2/runs/${run.id}/artifacts/${encodeURIComponent(a.name)}`}>
-                      {a.name}
-                    </a>
-                  ),
-                })),
+                ...artifacts
+                  .map((a) =>
+                    a.name === 'prepared_archive.json' ? { ...a, name: 'frozen_data.zip' } : a,
+                  )
+                  .map((a) => ({
+                    key: a.name,
+                    label: (
+                      <a href={`/api/v2/runs/${run.id}/artifacts/${encodeURIComponent(a.name)}`}>
+                        {a.name}
+                      </a>
+                    ),
+                  })),
               ],
             }}
             disabled={!artifacts.length}
@@ -827,19 +837,21 @@ export function BacktestDetail({ run, logs, artifacts, busy, onRestore, onReplay
                 </span>
                 <Button onClick={onRestore}>复制到编辑器</Button>
               </div>
-              <Editor
-                height="520px"
-                language="python"
-                theme="light"
-                value={data.revision?.source ?? ''}
-                options={{
-                  readOnly: true,
-                  minimap: { enabled: false },
-                  automaticLayout: true,
-                  editContext: false,
-                  scrollBeyondLastLine: false,
-                }}
-              />
+              <Suspense fallback={<div role="status">正在加载策略代码…</div>}>
+                <Editor
+                  height="520px"
+                  language="python"
+                  theme="light"
+                  value={data.revision?.source ?? ''}
+                  options={{
+                    readOnly: true,
+                    minimap: { enabled: false },
+                    automaticLayout: true,
+                    editContext: false,
+                    scrollBeyondLastLine: false,
+                  }}
+                />
+              </Suspense>
               <p className="jq-note">
                 源码 SHA256：{data.revision?.source_hash ?? '—'} · 修改副本后需保存新修订。
               </p>

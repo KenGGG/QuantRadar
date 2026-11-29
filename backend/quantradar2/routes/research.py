@@ -1,3 +1,4 @@
+from ..core.errors import DomainValidationError
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse, JSONResponse
 from ..api_models import AttachRunInput, ExperimentInput, NoteInput, ResearchJobInput, RunInput, StudyInput, StudyTextInput
@@ -48,10 +49,10 @@ def build_router(store, runtime, ROOT, automation, research, prepare_research_re
     def studies():return research.studies()
     @router.post('/research',status_code=201)
     def create_study(body:StudyInput):
-        if body.run_config.get('refresh_data'):raise ValueError('Research comparisons must reuse prepared data; refresh data before creating a study')
+        if body.run_config.get('refresh_data'):raise DomainValidationError('Research comparisons must reuse prepared data; refresh data before creating a study')
         # Validate without queuing; retain the exact effective request.
         try:validated=RunInput.model_validate(dict(body.run_config,revision_id=body.revision_id))
-        except ValidationError as error:raise ValueError('Invalid research run configuration: '+str(error)) from error
+        except ValidationError as error:raise DomainValidationError('Invalid research run configuration: '+str(error)) from error
         from ..research_check import assess
         draft=validated.model_dump(mode='json',exclude={'revision_id'})
         checked=assess(store.revision(body.revision_id)['source'],draft)

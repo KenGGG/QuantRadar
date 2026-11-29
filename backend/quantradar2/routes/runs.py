@@ -42,6 +42,10 @@ def build_router(store, runtime, manager, prepare_request):
     @router.get("/runs/{run_id}/artifacts/{name}")
     def artifact(run_id:str,name:str):
         registered={x["name"] for x in store.artifacts(run_id)}
+        if name == "frozen_data.zip" and name not in registered and "prepared_archive.json" in registered:
+            from ..exports import prepared_download
+            return prepared_download(runtime.run_dir(run_id), next(
+                row["sha256"] for row in store.artifacts(run_id) if row["name"] == "prepared_archive.json"))
         if name not in registered or Path(name).name!=name:raise HTTPException(404,"Artifact not found")
         path=runtime.run_dir(run_id)/name
         if path.is_symlink() or not path.is_file():raise HTTPException(404,"Artifact not found")

@@ -7,7 +7,7 @@ os.environ.setdefault("LOG_DIR",str(Path(__file__).resolve().parents[2]/"var/qua
 import pytest
 
 # Explicit fast suite. New modules default to integration until classified.
-UNIT_MODULES = {"test_storage", "test_hmm_study", "test_fundamental_query", "test_auto_plan"}
+UNIT_MODULES = {"test_storage", "test_hmm_study", "test_pattern_progress", "test_pattern_execution", "test_etf_three_factor", "test_hmm_accounts", "test_fund_adjustment", "test_auto_plan"}
 SLOW_MODULES = {"test_hmm_reproduction", "test_manager", "test_runner"}
 
 

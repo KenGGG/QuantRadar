@@ -778,7 +778,7 @@ function App() {
               runName={active?.request.strategy_name}
               executionModel={active?.request.execution_model}
               artifacts={artifacts}
-              onDetail={() => setPage('detail')}
+              onDetail={() => active && openDetail(active)}
             />
           )}
           {page === 'records' && (
