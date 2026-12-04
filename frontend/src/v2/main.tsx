@@ -23,6 +23,7 @@ import { CodeOutlined, BarChartOutlined, HistoryOutlined } from '@ant-design/ico
 import 'antd/dist/reset.css';
 import './style.css';
 
+import Projects, { ProjectData, ProjectRuns } from './Projects';
 import HistoricalDatePicker from './HistoricalDatePicker';
 const DataSources = React.lazy(() => import('./DataSources'));
 const StrategyEvaluation = React.lazy(() => import('./StrategyEvaluation'));
@@ -100,6 +101,7 @@ def handle_data(context, data):
         order_target(context.security, 100)
 `;
 const sections = new Set([
+  'projects',
   'strategies',
   'workbench',
   'records',
@@ -113,7 +115,7 @@ const sections = new Set([
 function currentSection() {
   const params = new URLSearchParams(location.search);
   const section = params.get('section') ?? '';
-  return sections.has(section) ? section : params.has('report') ? 'reproduction' : 'strategies';
+  return sections.has(section) ? section : params.has('report') ? 'reproduction' : 'projects';
 }
 function App() {
   const [archived, setArchived] = useState<Strategy[]>([]),
@@ -140,13 +142,17 @@ function App() {
     [referenceDate, setReferenceDate] = useState(dayjs().format('YYYY-MM-DD')),
     [error, setError] = useState<string | null>(null);
   const [historyId, setHistoryId] = useState<string | null>(null);
+  const [routeSearch, setRouteSearch] = useState(location.search);
   function navigateSection(next: string) {
     setPage(next);
     const url = new URL(window.location.href);
     url.searchParams.delete('run');
+    url.searchParams.delete('project');
+    url.searchParams.delete('study');
     url.searchParams.set('section', next);
     if (next !== 'reproduction') url.searchParams.delete('report');
-    window.history.replaceState(null, '', url);
+    if (url.search !== location.search) window.history.pushState(null, '', url);
+    setRouteSearch(url.search);
   }
   function openDetail(run: Run) {
     setActive(run);
@@ -155,10 +161,11 @@ function App() {
     url.searchParams.delete('report');
     url.searchParams.set('section', 'records');
     url.searchParams.set('run', run.id);
-    history.replaceState(null, '', url);
+    if (url.search !== location.search) history.pushState(null, '', url);
+    setRouteSearch(url.search);
   }
   useEffect(() => {
-    const id = new URLSearchParams(window.location.search).get('run');
+    const id = new URLSearchParams(routeSearch).get('run');
     if (!id || !/^[0-9a-f]{32}$/.test(id)) return;
     let cancelled = false;
     api<Run>('/runs/' + id)
@@ -174,9 +181,10 @@ function App() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [routeSearch]);
   useEffect(() => {
     const changed = () => {
+      setRouteSearch(location.search);
       if (!new URLSearchParams(location.search).has('run')) setPage(currentSection());
     };
     window.addEventListener('popstate', changed);
@@ -470,7 +478,7 @@ function App() {
             href="#"
             onClick={(e) => {
               e.preventDefault();
-              navigateSection('strategies');
+              navigateSection('projects');
             }}
           >
             <span className="logo-bars">
@@ -483,64 +491,82 @@ function App() {
           <Menu
             theme="dark"
             mode="horizontal"
-            selectedKeys={[page]}
-            onClick={(e) => navigateSection(e.key)}
+            selectedKeys={[
+              page === 'data'
+                ? 'data'
+                : ['records', 'detail'].includes(page)
+                  ? 'records'
+                  : 'projects',
+            ]}
+            onClick={(e) => {
+              if (e.key === 'records') setHistoryId(null);
+              navigateSection(e.key);
+            }}
             items={[
-              { key: 'reproduction', label: '研报复现' },
-              { key: 'etf-volume', label: 'ETF 成交量研究' },
-              { key: 'strategies', label: '策略列表' },
-              { key: 'workbench', label: '策略工作台' },
-              { key: 'records', label: '记录与报告' },
-              { key: 'data', label: '数据与连接' },
-              { key: 'research', label: '研究工作区' },
-              { key: 'strategy-evaluation', label: '策略评估' },
-              { key: 'pattern', label: '自动研究' },
+              { key: 'projects', label: '复现项目' },
+              { key: 'data', label: '数据中心' },
+              { key: 'records', label: '运行与报告' },
             ]}
           />
           <span className="connection">本地研究 · 模拟回测</span>
         </header>
-        {page !== 'strategy-evaluation' &&
-          page !== 'reproduction' &&
-          page !== 'strategies' &&
-          page !== 'research' &&
-          page !== 'data' && (
-            <div className="workspace-header">
-              <div className="workspace-title">
-                <CodeOutlined />
-                <span>
-                  {page === 'workbench'
-                    ? name
-                    : page === 'detail'
-                      ? active?.request.strategy_name
-                      : page === 'records'
-                        ? '回测记录'
-                        : '数据与连接'}
-                </span>
-                <small>Python3 · {frequency === 'day' ? '日频' : '分钟'}</small>
-              </div>
-              <nav className="workspace-tabs" aria-label="策略工作区">
-                <button
-                  className={page === 'workbench' ? 'active' : ''}
-                  onClick={() => navigateSection('workbench')}
-                >
-                  编辑策略
-                </button>
-                <button
-                  className={page === 'detail' ? 'active' : ''}
-                  disabled={!active}
-                  onClick={() => active && openDetail(active)}
-                >
-                  <BarChartOutlined /> 回测详情
-                </button>
-                <button
-                  className={page === 'records' ? 'active' : ''}
-                  onClick={() => navigateSection('records')}
-                >
-                  <HistoryOutlined /> 回测列表
-                </button>
-              </nav>
+        {!['data', 'records', 'detail'].includes(page) && (
+          <nav className="qr-subnav" aria-label="复现工作区">
+            {[
+              ['projects', '项目总览'],
+              ['reproduction', '研报目录'],
+              ['strategies', '策略库'],
+              ['research', '研究实验'],
+              ['pattern', '自动研究'],
+            ].map(([key, label]) => (
+              <button
+                key={key}
+                aria-current={key === page ? 'page' : undefined}
+                onClick={() => navigateSection(key)}
+              >
+                {label}
+              </button>
+            ))}
+          </nav>
+        )}
+        {['workbench', 'detail'].includes(page) && (
+          <div className="workspace-header">
+            <div className="workspace-title">
+              <CodeOutlined />
+              <span>
+                {page === 'workbench'
+                  ? name
+                  : page === 'detail'
+                    ? active?.request.strategy_name
+                    : page === 'records'
+                      ? '回测记录'
+                      : '数据与连接'}
+              </span>
+              <small>Python3 · {frequency === 'day' ? '日频' : '分钟'}</small>
             </div>
-          )}
+            <nav className="workspace-tabs" aria-label="策略工作区">
+              <button
+                className={page === 'workbench' ? 'active' : ''}
+                onClick={() => navigateSection('workbench')}
+              >
+                编辑策略
+              </button>
+              <button
+                className={page === 'detail' ? 'active' : ''}
+                disabled={!active}
+                onClick={() => active && openDetail(active)}
+              >
+                <BarChartOutlined /> 回测详情
+              </button>
+              <button
+                className={page === 'records' ? 'active' : ''}
+                onClick={() => navigateSection('records')}
+              >
+                <HistoryOutlined /> 回测列表
+              </button>
+            </nav>
+          </div>
+        )}
         <main
           className={
             page === 'strategies'
@@ -553,10 +579,12 @@ function App() {
           }
         >
           {error && <Alert type="error" message={error} closable onClose={() => setError(null)} />}
+          {page === 'projects' && <Projects request={api} />}
+          {page === 'records' && <ProjectRuns request={api} />}
           {page === 'strategy-evaluation' && <StrategyEvaluation />}
           {page === 'reproduction' && <ReportReproduction />}
           {page === 'pattern' && (
-            <PatternResearch onExit={(target) => navigateSection(target ?? 'strategies')} />
+            <PatternResearch onExit={(target) => navigateSection(target ?? 'projects')} />
           )}
           {page === 'research' && <ResearchWorkspace />}
           {page === 'strategies' && (
@@ -849,7 +877,14 @@ function App() {
             />
           )}{' '}
           {page === 'etf-volume' && <EtfVolumeResearch />}
-          {page === 'data' && <DataSources />}
+          {page === 'data' && (
+            <>
+              {new URLSearchParams(routeSearch).get('project') && (
+                <ProjectData id={new URLSearchParams(routeSearch).get('project')!} request={api} />
+              )}
+              <DataSources />
+            </>
+          )}
         </main>
       </div>
     </>
@@ -862,7 +897,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
       theme={{
         token: {
           colorPrimary: '#285fa8',
-          borderRadius: 2,
+          borderRadius: 6,
           fontSize: 13,
           colorBorder: '#d6dce3',
           colorText: '#24354b',

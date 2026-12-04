@@ -35,7 +35,12 @@ def phase1_view(directory):
     if not acceptance.exists():
         return dict(status='not_run', accepted=False, accounts=[], curves=[])
     gate = json.loads(acceptance.read_text(encoding='utf-8-sig'))
-    accounts = pd.read_csv(directory/'accounts.csv')
+    missing = []
+    if (directory/'accounts.csv').is_file():
+        accounts = pd.read_csv(directory/'accounts.csv')
+    else:
+        missing.append('accounts.csv')
+        accounts = pd.DataFrame()
     # pandas NaN is not a valid JSON number; absent metrics stay null.
     rows = json.loads(accounts.to_json(orient='records'))
     curves = []
@@ -44,6 +49,9 @@ def phase1_view(directory):
         if row['cost_multiplier'] != 1:
             continue
         path = directory/f"c{row['cooldown']}-cost1"/row['symbol']/'daily.csv'
+        if not path.is_file():
+            missing.append(path.relative_to(directory).as_posix())
+            continue
         daily = pd.read_csv(path, usecols=['date', 'total_value'])
         curves.append(dict(symbol=row['symbol'], cooldown=row['cooldown'],
                            points=json.loads(daily.to_json(orient='records'))))
@@ -66,8 +74,8 @@ def phase1_view(directory):
             rolling=read_json('ROLLING_DEVELOPMENT.json'), cross_fund=read_json('CROSS_FUND.json'),
             accounts=json.loads(pd.read_csv(validation).to_json(orient='records')) if validation.exists() else [],
             report=report.read_text(encoding='utf-8-sig') if report.exists() else None))
-    return dict(status='accepted' if gate.get('phase1_accepted') else 'incomplete',
-                accepted=bool(gate.get('phase1_accepted')), stage=1,
+    return dict(status='missing_evidence' if missing else 'accepted' if gate.get('phase1_accepted') else 'incomplete',
+                accepted=bool(gate.get('phase1_accepted')) and not missing, missing_evidence=missing, stage=1,
                 qualification='conditional diagnostic; not formally qualified',
                 acceptance=gate, accounts=rows, curves=curves, trades=trades, stages=stages,
                 first_divergences=json.loads(divergence_path.read_text(encoding='utf-8')) if divergence_path.exists() else [],

@@ -85,7 +85,7 @@ export default function ResearchWorkspace() {
   }
   useEffect(() => {
     action(async () => {
-      await refresh();
+      await refresh(new URLSearchParams(location.search).get('study') || undefined);
       setStrategies(await request<Strategy[]>('/strategies'));
     });
   }, []);
