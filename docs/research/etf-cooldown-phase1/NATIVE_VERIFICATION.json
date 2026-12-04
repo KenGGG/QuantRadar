@@ -1,0 +1,42 @@
+{
+  "accounts": {
+    "0": {
+      "cash": 0.0,
+      "receivable": 3.637978807091713e-12,
+      "positions_value": 0.0,
+      "total_value": 0.0
+    },
+    "20": {
+      "cash": 0.0,
+      "receivable": 0.0,
+      "positions_value": 0.0,
+      "total_value": 0.0
+    },
+    "40": {
+      "cash": 0.0,
+      "receivable": 0.0,
+      "positions_value": 0.0,
+      "total_value": 0.0
+    },
+    "60": {
+      "cash": 0.0,
+      "receivable": 0.0,
+      "positions_value": 0.0,
+      "total_value": 0.0
+    },
+    "80": {
+      "cash": 0.0,
+      "receivable": 0.0,
+      "positions_value": 0.0,
+      "total_value": 0.0
+    },
+    "100": {
+      "cash": 0.0,
+      "receivable": 3.637978807091713e-12,
+      "positions_value": 0.0,
+      "total_value": 0.0
+    }
+  },
+  "tests": "17 passed: test_multi_etf_exit_research.py and test_hj_exit_discovery.py",
+  "scope": "510500 only; other six funds remain diagnostic/unqualified"
+}

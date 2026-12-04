@@ -1,0 +1,26 @@
+{
+  "corrected_seal_utc": "2026-11-06T13:09:58.0739874Z",
+  "validation_started_utc": "2026-11-06T13:10:14.2913407Z",
+  "validation_ended_utc": "2026-11-06T13:10:23.5585046Z",
+  "rejected_first_run": "Three SPX ETF codes mapped to NDX in initial CLI; outputs quarantined",
+  "corrected_spx": [
+    "513500",
+    "159612",
+    "513650",
+    "159655"
+  ],
+  "corrected_ndx": [
+    "513100",
+    "159941",
+    "513300",
+    "159696",
+    "159501"
+  ],
+  "unchanged_development_sha256": "99cea903eea223b7f0fc742682c474b05d862774a7bfd7ae08f26090d96777d7",
+  "unchanged_executable_sha256": "a69d31b959b9082539454e85f938eb7bd3660ef7afebe615763cf17c790fd449",
+  "unchanged_selection": {
+    "spx": "hold",
+    "ndx": "hold"
+  },
+  "unchanged_final_start": "2020-01-01"
+}

@@ -1,0 +1,4331 @@
+{
+  "full": {
+    "cutoff": 2020,
+    "selected": "hold",
+    "diagnostic": "trend+trail16",
+    "hypotheses": [
+      {
+        "rule": "trend+trail16",
+        "round": 2,
+        "score": -0.001044338450532853,
+        "indexes": {
+          "spx": {
+            "median": -0.001044338450532853,
+            "positive_fraction": 0.03333333333333333
+          },
+          "ndx": {
+            "median": 0.0,
+            "positive_fraction": 0.13333333333333333
+          }
+        },
+        "eligible": false,
+        "reason": "nonpositive median or fewer than 55% wins"
+      },
+      {
+        "rule": "breakout+trail16",
+        "round": 2,
+        "score": -0.007996322125652044,
+        "indexes": {
+          "spx": {
+            "median": 0.0,
+            "positive_fraction": 0.13333333333333333
+          },
+          "ndx": {
+            "median": -0.007996322125652044,
+            "positive_fraction": 0.1
+          }
+        },
+        "eligible": false,
+        "reason": "nonpositive median or fewer than 55% wins"
+      },
+      {
+        "rule": "cooldown_confirm+trail12",
+        "round": 2,
+        "score": -0.05416198110985038,
+        "indexes": {
+          "spx": {
+            "median": -0.0053807291612257835,
+            "positive_fraction": 0.06666666666666667
+          },
+          "ndx": {
+            "median": -0.05416198110985038,
+            "positive_fraction": 0.13333333333333333
+          }
+        },
+        "eligible": false,
+        "reason": "nonpositive median or fewer than 55% wins"
+      },
+      {
+        "rule": "trend+trail12",
+        "round": 1,
+        "score": -0.05459007912095823,
+        "indexes": {
+          "spx": {
+            "median": -0.013180100485227053,
+            "positive_fraction": 0.06666666666666667
+          },
+          "ndx": {
+            "median": -0.05459007912095823,
+            "positive_fraction": 0.2
+          }
+        },
+        "eligible": false,
+        "reason": "nonpositive median or fewer than 55% wins"
+      },
+      {
+        "rule": "breakout+trail12",
+        "round": 1,
+        "score": -0.056397455684910114,
+        "indexes": {
+          "spx": {
+            "median": -0.001044338450532853,
+            "positive_fraction": 0.16666666666666666
+          },
+          "ndx": {
+            "median": -0.056397455684910114,
+            "positive_fraction": 0.2
+          }
+        },
+        "eligible": false,
+        "reason": "nonpositive median or fewer than 55% wins"
+      },
+      {
+        "rule": "rebound_fast+trail12",
+        "round": 2,
+        "score": -0.057282067694109415,
+        "indexes": {
+          "spx": {
+            "median": -0.013180100485227053,
+            "positive_fraction": 0.06666666666666667
+          },
+          "ndx": {
+            "median": -0.057282067694109415,
+            "positive_fraction": 0.1
+          }
+        },
+        "eligible": false,
+        "reason": "nonpositive median or fewer than 55% wins"
+      },
+      {
+        "rule": "cooldown+trail12",
+        "round": 1,
+        "score": -0.060460000472932277,
+        "indexes": {
+          "spx": {
+            "median": -0.005082455809164152,
+            "positive_fraction": 0.1
+          },
+          "ndx": {
+            "median": -0.060460000472932277,
+            "positive_fraction": 0.1
+          }
+        },
+        "eligible": false,
+        "reason": "nonpositive median or fewer than 55% wins"
+      },
+      {
+        "rule": "rebound_confirm+trail12",
+        "round": 2,
+        "score": -0.06340985977929821,
+        "indexes": {
+          "spx": {
+            "median": -0.008548382365914639,
+            "positive_fraction": 0.06666666666666667
+          },
+          "ndx": {
+            "median": -0.06340985977929821,
+            "positive_fraction": 0.13333333333333333
+          }
+        },
+        "eligible": false,
+        "reason": "nonpositive median or fewer than 55% wins"
+      },
+      {
+        "rule": "rebound+trail12",
+        "round": 1,
+        "score": -0.06519476930538744,
+        "indexes": {
+          "spx": {
+            "median": -0.013652248133879094,
+            "positive_fraction": 0.03333333333333333
+          },
+          "ndx": {
+            "median": -0.06519476930538744,
+            "positive_fraction": 0.03333333333333333
+          }
+        },
+        "eligible": false,
+        "reason": "nonpositive median or fewer than 55% wins"
+      },
+      {
+        "rule": "trend+distribution",
+        "round": 1,
+        "score": -0.07660850431867848,
+        "indexes": {
+          "spx": {
+            "median": -0.06497000976069056,
+            "positive_fraction": 0.1
+          },
+          "ndx": {
+            "median": -0.07660850431867848,
+            "positive_fraction": 0.36666666666666664
+          }
+        },
+        "eligible": false,
+        "reason": "nonpositive median or fewer than 55% wins"
+      },
+      {
+        "rule": "trend+trail8",
+        "round": 2,
+        "score": -0.07812178957018243,
+        "indexes": {
+          "spx": {
+            "median": -0.020660932435067933,
+            "positive_fraction": 0.16666666666666666
+          },
+          "ndx": {
+            "median": -0.07812178957018243,
+            "positive_fraction": 0.3333333333333333
+          }
+        },
+        "eligible": false,
+        "reason": "nonpositive median or fewer than 55% wins"
+      },
+      {
+        "rule": "cooldown+distribution",
+        "round": 1,
+        "score": -0.07922326475413591,
+        "indexes": {
+          "spx": {
+            "median": -0.06714795667277086,
+            "positive_fraction": 0.16666666666666666
+          },
+          "ndx": {
+            "median": -0.07922326475413591,
+            "positive_fraction": 0.3
+          }
+        },
+        "eligible": false,
+        "reason": "nonpositive median or fewer than 55% wins"
+      },
+      {
+        "rule": "breakout+trail8",
+        "round": 2,
+        "score": -0.08082821446408814,
+        "indexes": {
+          "spx": {
+            "median": -0.009379244454153751,
+            "positive_fraction": 0.2
+          },
+          "ndx": {
+            "median": -0.08082821446408814,
+            "positive_fraction": 0.23333333333333334
+          }
+        },
+        "eligible": false,
+        "reason": "nonpositive median or fewer than 55% wins"
+      },
+      {
+        "rule": "breakout+distribution",
+        "round": 1,
+        "score": -0.08496541860414081,
+        "indexes": {
+          "spx": {
+            "median": -0.05808822006936065,
+            "positive_fraction": 0.23333333333333334
+          },
+          "ndx": {
+            "median": -0.08496541860414081,
+            "positive_fraction": 0.2
+          }
+        },
+        "eligible": false,
+        "reason": "nonpositive median or fewer than 55% wins"
+      },
+      {
+        "rule": "rebound+distribution",
+        "round": 1,
+        "score": -0.0859693112840486,
+        "indexes": {
+          "spx": {
+            "median": -0.07163275556707105,
+            "positive_fraction": 0.1
+          },
+          "ndx": {
+            "median": -0.0859693112840486,
+            "positive_fraction": 0.23333333333333334
+          }
+        },
+        "eligible": false,
+        "reason": "nonpositive median or fewer than 55% wins"
+      },
+      {
+        "rule": "trend+hybrid",
+        "round": 2,
+        "score": -0.10101300767257959,
+        "indexes": {
+          "spx": {
+            "median": -0.09062757629625985,
+            "positive_fraction": 0.16666666666666666
+          },
+          "ndx": {
+            "median": -0.10101300767257959,
+            "positive_fraction": 0.3333333333333333
+          }
+        },
+        "eligible": false,
+        "reason": "nonpositive median or fewer than 55% wins"
+      },
+      {
+        "rule": "trend+breakdown",
+        "round": 1,
+        "score": -0.10476127326065017,
+        "indexes": {
+          "spx": {
+            "median": -0.10476127326065017,
+            "positive_fraction": 0.26666666666666666
+          },
+          "ndx": {
+            "median": -0.07826739690747596,
+            "positive_fraction": 0.26666666666666666
+          }
+        },
+        "eligible": false,
+        "reason": "nonpositive median or fewer than 55% wins"
+      },
+      {
+        "rule": "cooldown+breakdown",
+        "round": 1,
+        "score": -0.106133063942386,
+        "indexes": {
+          "spx": {
+            "median": -0.037698365767827854,
+            "positive_fraction": 0.3333333333333333
+          },
+          "ndx": {
+            "median": -0.106133063942386,
+            "positive_fraction": 0.26666666666666666
+          }
+        },
+        "eligible": false,
+        "reason": "nonpositive median or fewer than 55% wins"
+      },
+      {
+        "rule": "breakout+hybrid_confirm",
+        "round": 2,
+        "score": -0.10733919315429868,
+        "indexes": {
+          "spx": {
+            "median": -0.028885798499411086,
+            "positive_fraction": 0.36666666666666664
+          },
+          "ndx": {
+            "median": -0.10733919315429868,
+            "positive_fraction": 0.23333333333333334
+          }
+        },
+        "eligible": false,
+        "reason": "nonpositive median or fewer than 55% wins"
+      },
+      {
+        "rule": "trend+hybrid_confirm",
+        "round": 2,
+        "score": -0.10889677323306175,
+        "indexes": {
+          "spx": {
+            "median": -0.07093854797345123,
+            "positive_fraction": 0.23333333333333334
+          },
+          "ndx": {
+            "median": -0.10889677323306175,
+            "positive_fraction": 0.26666666666666666
+          }
+        },
+        "eligible": false,
+        "reason": "nonpositive median or fewer than 55% wins"
+      },
+      {
+        "rule": "breakout+breakdown",
+        "round": 1,
+        "score": -0.11070825953696586,
+        "indexes": {
+          "spx": {
+            "median": -0.07046781927331175,
+            "positive_fraction": 0.23333333333333334
+          },
+          "ndx": {
+            "median": -0.11070825953696586,
+            "positive_fraction": 0.23333333333333334
+          }
+        },
+        "eligible": false,
+        "reason": "nonpositive median or fewer than 55% wins"
+      },
+      {
+        "rule": "breakout+hybrid",
+        "round": 2,
+        "score": -0.12327158677931145,
+        "indexes": {
+          "spx": {
+            "median": -0.04359031208325266,
+            "positive_fraction": 0.23333333333333334
+          },
+          "ndx": {
+            "median": -0.12327158677931145,
+            "positive_fraction": 0.23333333333333334
+          }
+        },
+        "eligible": false,
+        "reason": "nonpositive median or fewer than 55% wins"
+      },
+      {
+        "rule": "rebound+breakdown",
+        "round": 1,
+        "score": -0.14351141371216158,
+        "indexes": {
+          "spx": {
+            "median": -0.05937267773628979,
+            "positive_fraction": 0.13333333333333333
+          },
+          "ndx": {
+            "median": -0.14351141371216158,
+            "positive_fraction": 0.2
+          }
+        },
+        "eligible": false,
+        "reason": "nonpositive median or fewer than 55% wins"
+      }
+    ]
+  },
+  "expanding": [
+    {
+      "cutoff": 2010,
+      "selected": "hold",
+      "diagnostic": "trend+trail16",
+      "hypotheses": [
+        {
+          "rule": "trend+trail16",
+          "round": 2,
+          "score": -0.001044338450532853,
+          "indexes": {
+            "spx": {
+              "median": -0.001044338450532853,
+              "positive_fraction": 0.05
+            },
+            "ndx": {
+              "median": 0.0,
+              "positive_fraction": 0.2
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "trend+trail8",
+          "round": 2,
+          "score": -0.03380680020479997,
+          "indexes": {
+            "spx": {
+              "median": -0.005082455809164152,
+              "positive_fraction": 0.2
+            },
+            "ndx": {
+              "median": -0.03380680020479997,
+              "positive_fraction": 0.45
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "trend+distribution",
+          "round": 1,
+          "score": -0.05296138458054597,
+          "indexes": {
+            "spx": {
+              "median": -0.05296138458054597,
+              "positive_fraction": 0.1
+            },
+            "ndx": {
+              "median": -0.04676808427379053,
+              "positive_fraction": 0.45
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "trend+trail12",
+          "round": 1,
+          "score": -0.05459007912095823,
+          "indexes": {
+            "spx": {
+              "median": -0.005082455809164152,
+              "positive_fraction": 0.1
+            },
+            "ndx": {
+              "median": -0.05459007912095823,
+              "positive_fraction": 0.25
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "breakout+trail12",
+          "round": 1,
+          "score": -0.06708666894944032,
+          "indexes": {
+            "spx": {
+              "median": 0.0,
+              "positive_fraction": 0.25
+            },
+            "ndx": {
+              "median": -0.06708666894944032,
+              "positive_fraction": 0.25
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "rebound_fast+trail12",
+          "round": 2,
+          "score": -0.0711117570367845,
+          "indexes": {
+            "spx": {
+              "median": -0.005082455809164152,
+              "positive_fraction": 0.1
+            },
+            "ndx": {
+              "median": -0.0711117570367845,
+              "positive_fraction": 0.1
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "trend+breakdown",
+          "round": 1,
+          "score": -0.07222295807270236,
+          "indexes": {
+            "spx": {
+              "median": -0.07222295807270236,
+              "positive_fraction": 0.4
+            },
+            "ndx": {
+              "median": -0.03561846175002027,
+              "positive_fraction": 0.4
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "rebound_confirm+trail12",
+          "round": 2,
+          "score": -0.07273648290240858,
+          "indexes": {
+            "spx": {
+              "median": -0.005082455809164152,
+              "positive_fraction": 0.1
+            },
+            "ndx": {
+              "median": -0.07273648290240858,
+              "positive_fraction": 0.15
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "cooldown+trail12",
+          "round": 1,
+          "score": -0.07690109276949443,
+          "indexes": {
+            "spx": {
+              "median": -0.001044338450532853,
+              "positive_fraction": 0.15
+            },
+            "ndx": {
+              "median": -0.07690109276949443,
+              "positive_fraction": 0.1
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "cooldown_confirm+trail12",
+          "round": 2,
+          "score": -0.07690109276949443,
+          "indexes": {
+            "spx": {
+              "median": -0.0023869502531273373,
+              "positive_fraction": 0.1
+            },
+            "ndx": {
+              "median": -0.07690109276949443,
+              "positive_fraction": 0.15
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "breakout+distribution",
+          "round": 1,
+          "score": -0.07736958783680552,
+          "indexes": {
+            "spx": {
+              "median": -0.04690521859263491,
+              "positive_fraction": 0.3
+            },
+            "ndx": {
+              "median": -0.07736958783680552,
+              "positive_fraction": 0.25
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "rebound+distribution",
+          "round": 1,
+          "score": -0.08564639820860084,
+          "indexes": {
+            "spx": {
+              "median": -0.06962940300529398,
+              "positive_fraction": 0.1
+            },
+            "ndx": {
+              "median": -0.08564639820860084,
+              "positive_fraction": 0.25
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "breakout+breakdown",
+          "round": 1,
+          "score": -0.08587549229417421,
+          "indexes": {
+            "spx": {
+              "median": -0.05642054632821045,
+              "positive_fraction": 0.25
+            },
+            "ndx": {
+              "median": -0.08587549229417421,
+              "positive_fraction": 0.35
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "rebound+trail12",
+          "round": 1,
+          "score": -0.08707460217289471,
+          "indexes": {
+            "spx": {
+              "median": -0.013180100485227053,
+              "positive_fraction": 0.05
+            },
+            "ndx": {
+              "median": -0.08707460217289471,
+              "positive_fraction": 0.05
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "trend+hybrid_confirm",
+          "round": 2,
+          "score": -0.08806948440070834,
+          "indexes": {
+            "spx": {
+              "median": -0.04346011259599514,
+              "positive_fraction": 0.25
+            },
+            "ndx": {
+              "median": -0.08806948440070834,
+              "positive_fraction": 0.3
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "cooldown+breakdown",
+          "round": 1,
+          "score": -0.0881750316788051,
+          "indexes": {
+            "spx": {
+              "median": -0.029059111166015617,
+              "positive_fraction": 0.35
+            },
+            "ndx": {
+              "median": -0.0881750316788051,
+              "positive_fraction": 0.3
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "cooldown+distribution",
+          "round": 1,
+          "score": -0.08845854896027154,
+          "indexes": {
+            "spx": {
+              "median": -0.06271620501192084,
+              "positive_fraction": 0.25
+            },
+            "ndx": {
+              "median": -0.08845854896027154,
+              "positive_fraction": 0.4
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "cooldown_confirm+distribution",
+          "round": 2,
+          "score": -0.08845854896027154,
+          "indexes": {
+            "spx": {
+              "median": -0.06271620501192084,
+              "positive_fraction": 0.25
+            },
+            "ndx": {
+              "median": -0.08845854896027154,
+              "positive_fraction": 0.4
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "rebound_confirm+distribution",
+          "round": 2,
+          "score": -0.09337184433981831,
+          "indexes": {
+            "spx": {
+              "median": -0.06020935238626493,
+              "positive_fraction": 0.15
+            },
+            "ndx": {
+              "median": -0.09337184433981831,
+              "positive_fraction": 0.3
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "rebound_fast+distribution",
+          "round": 2,
+          "score": -0.1035004499436799,
+          "indexes": {
+            "spx": {
+              "median": -0.06560733980942725,
+              "positive_fraction": 0.15
+            },
+            "ndx": {
+              "median": -0.1035004499436799,
+              "positive_fraction": 0.2
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "trend+hybrid",
+          "round": 2,
+          "score": -0.10935277741857025,
+          "indexes": {
+            "spx": {
+              "median": -0.08455819034546991,
+              "positive_fraction": 0.2
+            },
+            "ndx": {
+              "median": -0.10935277741857025,
+              "positive_fraction": 0.4
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "rebound+breakdown",
+          "round": 1,
+          "score": -0.1444732633446959,
+          "indexes": {
+            "spx": {
+              "median": -0.05437783731387259,
+              "positive_fraction": 0.15
+            },
+            "ndx": {
+              "median": -0.1444732633446959,
+              "positive_fraction": 0.25
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        }
+      ]
+    },
+    {
+      "cutoff": 2011,
+      "selected": "hold",
+      "diagnostic": "trend+trail16",
+      "hypotheses": [
+        {
+          "rule": "trend+trail16",
+          "round": 2,
+          "score": -0.002088676901065706,
+          "indexes": {
+            "spx": {
+              "median": -0.002088676901065706,
+              "positive_fraction": 0.047619047619047616
+            },
+            "ndx": {
+              "median": 0.0,
+              "positive_fraction": 0.19047619047619047
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "trend+trail8",
+          "round": 2,
+          "score": -0.05594228196972775,
+          "indexes": {
+            "spx": {
+              "median": -0.002088676901065706,
+              "positive_fraction": 0.23809523809523808
+            },
+            "ndx": {
+              "median": -0.05594228196972775,
+              "positive_fraction": 0.42857142857142855
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "trend+distribution",
+          "round": 1,
+          "score": -0.057606219281011284,
+          "indexes": {
+            "spx": {
+              "median": -0.057606219281011284,
+              "positive_fraction": 0.09523809523809523
+            },
+            "ndx": {
+              "median": -0.05192421579078263,
+              "positive_fraction": 0.42857142857142855
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "trend+trail12",
+          "round": 1,
+          "score": -0.05832426791167991,
+          "indexes": {
+            "spx": {
+              "median": -0.008076234717262598,
+              "positive_fraction": 0.09523809523809523
+            },
+            "ndx": {
+              "median": -0.05832426791167991,
+              "positive_fraction": 0.23809523809523808
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "breakout+trail12",
+          "round": 1,
+          "score": -0.062028016015444054,
+          "indexes": {
+            "spx": {
+              "median": 0.0,
+              "positive_fraction": 0.23809523809523808
+            },
+            "ndx": {
+              "median": -0.062028016015444054,
+              "positive_fraction": 0.23809523809523808
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "rebound_fast+trail12",
+          "round": 2,
+          "score": -0.0645566275133933,
+          "indexes": {
+            "spx": {
+              "median": -0.008076234717262598,
+              "positive_fraction": 0.09523809523809523
+            },
+            "ndx": {
+              "median": -0.0645566275133933,
+              "positive_fraction": 0.09523809523809523
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "cooldown+trail12",
+          "round": 1,
+          "score": -0.06511770135273379,
+          "indexes": {
+            "spx": {
+              "median": -0.002088676901065706,
+              "positive_fraction": 0.14285714285714285
+            },
+            "ndx": {
+              "median": -0.06511770135273379,
+              "positive_fraction": 0.09523809523809523
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "cooldown_confirm+trail12",
+          "round": 2,
+          "score": -0.06511770135273379,
+          "indexes": {
+            "spx": {
+              "median": -0.002685223605188969,
+              "positive_fraction": 0.09523809523809523
+            },
+            "ndx": {
+              "median": -0.06511770135273379,
+              "positive_fraction": 0.14285714285714285
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "rebound_confirm+trail12",
+          "round": 2,
+          "score": -0.06511770135273379,
+          "indexes": {
+            "spx": {
+              "median": -0.008076234717262598,
+              "positive_fraction": 0.09523809523809523
+            },
+            "ndx": {
+              "median": -0.06511770135273379,
+              "positive_fraction": 0.14285714285714285
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "trend+breakdown",
+          "round": 1,
+          "score": -0.07349153620940191,
+          "indexes": {
+            "spx": {
+              "median": -0.07349153620940191,
+              "positive_fraction": 0.38095238095238093
+            },
+            "ndx": {
+              "median": -0.043450965666706004,
+              "positive_fraction": 0.38095238095238093
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "breakout+distribution",
+          "round": 1,
+          "score": -0.07817877323436673,
+          "indexes": {
+            "spx": {
+              "median": -0.05780555917585686,
+              "positive_fraction": 0.2857142857142857
+            },
+            "ndx": {
+              "median": -0.07817877323436673,
+              "positive_fraction": 0.23809523809523808
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "rebound+distribution",
+          "round": 1,
+          "score": -0.08648523868752758,
+          "indexes": {
+            "spx": {
+              "median": -0.06985659561534832,
+              "positive_fraction": 0.09523809523809523
+            },
+            "ndx": {
+              "median": -0.08648523868752758,
+              "positive_fraction": 0.23809523809523808
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "rebound+trail12",
+          "round": 1,
+          "score": -0.08691888430156677,
+          "indexes": {
+            "spx": {
+              "median": -0.00902053001456668,
+              "positive_fraction": 0.047619047619047616
+            },
+            "ndx": {
+              "median": -0.08691888430156677,
+              "positive_fraction": 0.047619047619047616
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "trend+hybrid_confirm",
+          "round": 2,
+          "score": -0.09481567665486826,
+          "indexes": {
+            "spx": {
+              "median": -0.058397753145823544,
+              "positive_fraction": 0.23809523809523808
+            },
+            "ndx": {
+              "median": -0.09481567665486826,
+              "positive_fraction": 0.2857142857142857
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "cooldown+distribution",
+          "round": 1,
+          "score": -0.09964413417218013,
+          "indexes": {
+            "spx": {
+              "median": -0.06489292104161626,
+              "positive_fraction": 0.23809523809523808
+            },
+            "ndx": {
+              "median": -0.09964413417218013,
+              "positive_fraction": 0.38095238095238093
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "cooldown_confirm+distribution",
+          "round": 2,
+          "score": -0.09964413417218013,
+          "indexes": {
+            "spx": {
+              "median": -0.06489292104161626,
+              "positive_fraction": 0.23809523809523808
+            },
+            "ndx": {
+              "median": -0.09964413417218013,
+              "positive_fraction": 0.38095238095238093
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "rebound_confirm+distribution",
+          "round": 2,
+          "score": -0.09964413417218013,
+          "indexes": {
+            "spx": {
+              "median": -0.060539488982225415,
+              "positive_fraction": 0.14285714285714285
+            },
+            "ndx": {
+              "median": -0.09964413417218013,
+              "positive_fraction": 0.2857142857142857
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "cooldown+breakdown",
+          "round": 1,
+          "score": -0.10225653734832837,
+          "indexes": {
+            "spx": {
+              "median": -0.03051900062030158,
+              "positive_fraction": 0.3333333333333333
+            },
+            "ndx": {
+              "median": -0.10225653734832837,
+              "positive_fraction": 0.2857142857142857
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "breakout+breakdown",
+          "round": 1,
+          "score": -0.10668276665084014,
+          "indexes": {
+            "spx": {
+              "median": -0.061942661780787,
+              "positive_fraction": 0.23809523809523808
+            },
+            "ndx": {
+              "median": -0.10668276665084014,
+              "positive_fraction": 0.3333333333333333
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "trend+hybrid",
+          "round": 2,
+          "score": -0.1290901076813733,
+          "indexes": {
+            "spx": {
+              "median": -0.0905582619482328,
+              "positive_fraction": 0.19047619047619047
+            },
+            "ndx": {
+              "median": -0.1290901076813733,
+              "positive_fraction": 0.38095238095238093
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "rebound_fast+distribution",
+          "round": 2,
+          "score": -0.13605358213467542,
+          "indexes": {
+            "spx": {
+              "median": -0.06635947553551205,
+              "positive_fraction": 0.14285714285714285
+            },
+            "ndx": {
+              "median": -0.13605358213467542,
+              "positive_fraction": 0.19047619047619047
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "rebound+breakdown",
+          "round": 1,
+          "score": -0.14325598989917407,
+          "indexes": {
+            "spx": {
+              "median": -0.053129114255231924,
+              "positive_fraction": 0.14285714285714285
+            },
+            "ndx": {
+              "median": -0.14325598989917407,
+              "positive_fraction": 0.23809523809523808
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        }
+      ]
+    },
+    {
+      "cutoff": 2012,
+      "selected": "hold",
+      "diagnostic": "trend+trail16",
+      "hypotheses": [
+        {
+          "rule": "trend+trail16",
+          "round": 2,
+          "score": -0.0029777510136374946,
+          "indexes": {
+            "spx": {
+              "median": -0.0029777510136374946,
+              "positive_fraction": 0.045454545454545456
+            },
+            "ndx": {
+              "median": 0.0,
+              "positive_fraction": 0.18181818181818182
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "breakout+trail16",
+          "round": 2,
+          "score": -0.020711082291947472,
+          "indexes": {
+            "spx": {
+              "median": -0.001044338450532853,
+              "positive_fraction": 0.18181818181818182
+            },
+            "ndx": {
+              "median": -0.020711082291947472,
+              "positive_fraction": 0.13636363636363635
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "breakout+trail8",
+          "round": 2,
+          "score": -0.049570262051678915,
+          "indexes": {
+            "spx": {
+              "median": -0.005082455809164152,
+              "positive_fraction": 0.2727272727272727
+            },
+            "ndx": {
+              "median": -0.049570262051678915,
+              "positive_fraction": 0.2727272727272727
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "trend+trail12",
+          "round": 1,
+          "score": -0.06144044771253661,
+          "indexes": {
+            "spx": {
+              "median": -0.013180100485227053,
+              "positive_fraction": 0.09090909090909091
+            },
+            "ndx": {
+              "median": -0.06144044771253661,
+              "positive_fraction": 0.22727272727272727
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "trend+trail8",
+          "round": 2,
+          "score": -0.06542487449090982,
+          "indexes": {
+            "spx": {
+              "median": -0.005082455809164152,
+              "positive_fraction": 0.22727272727272727
+            },
+            "ndx": {
+              "median": -0.06542487449090982,
+              "positive_fraction": 0.4090909090909091
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "rebound_fast+trail12",
+          "round": 2,
+          "score": -0.0711117570367845,
+          "indexes": {
+            "spx": {
+              "median": -0.013180100485227053,
+              "positive_fraction": 0.09090909090909091
+            },
+            "ndx": {
+              "median": -0.0711117570367845,
+              "positive_fraction": 0.09090909090909091
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "breakout+trail12",
+          "round": 1,
+          "score": -0.07271722927997426,
+          "indexes": {
+            "spx": {
+              "median": -0.001044338450532853,
+              "positive_fraction": 0.22727272727272727
+            },
+            "ndx": {
+              "median": -0.07271722927997426,
+              "positive_fraction": 0.22727272727272727
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "rebound_confirm+trail12",
+          "round": 2,
+          "score": -0.07273648290240858,
+          "indexes": {
+            "spx": {
+              "median": -0.008548382365914639,
+              "positive_fraction": 0.09090909090909091
+            },
+            "ndx": {
+              "median": -0.07273648290240858,
+              "positive_fraction": 0.13636363636363635
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "cooldown+trail12",
+          "round": 1,
+          "score": -0.0735328389850106,
+          "indexes": {
+            "spx": {
+              "median": -0.005082455809164152,
+              "positive_fraction": 0.13636363636363635
+            },
+            "ndx": {
+              "median": -0.0735328389850106,
+              "positive_fraction": 0.09090909090909091
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "trend+breakdown",
+          "round": 1,
+          "score": -0.0757475001821867,
+          "indexes": {
+            "spx": {
+              "median": -0.0757475001821867,
+              "positive_fraction": 0.36363636363636365
+            },
+            "ndx": {
+              "median": -0.05747241512564953,
+              "positive_fraction": 0.36363636363636365
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "trend+distribution",
+          "round": 1,
+          "score": -0.07660850431867848,
+          "indexes": {
+            "spx": {
+              "median": -0.059072014203576384,
+              "positive_fraction": 0.09090909090909091
+            },
+            "ndx": {
+              "median": -0.07660850431867848,
+              "positive_fraction": 0.4090909090909091
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "cooldown_confirm+trail12",
+          "round": 2,
+          "score": -0.07690109276949443,
+          "indexes": {
+            "spx": {
+              "median": -0.0053807291612257835,
+              "positive_fraction": 0.09090909090909091
+            },
+            "ndx": {
+              "median": -0.07690109276949443,
+              "positive_fraction": 0.13636363636363635
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "rebound+trail12",
+          "round": 1,
+          "score": -0.08707460217289471,
+          "indexes": {
+            "spx": {
+              "median": -0.013652248133879094,
+              "positive_fraction": 0.045454545454545456
+            },
+            "ndx": {
+              "median": -0.08707460217289471,
+              "positive_fraction": 0.045454545454545456
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "rebound+distribution",
+          "round": 1,
+          "score": -0.09306468642985385,
+          "indexes": {
+            "spx": {
+              "median": -0.07376798366670716,
+              "positive_fraction": 0.09090909090909091
+            },
+            "ndx": {
+              "median": -0.09306468642985385,
+              "positive_fraction": 0.22727272727272727
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "cooldown+distribution",
+          "round": 1,
+          "score": -0.10492759348893739,
+          "indexes": {
+            "spx": {
+              "median": -0.06714795667277086,
+              "positive_fraction": 0.22727272727272727
+            },
+            "ndx": {
+              "median": -0.10492759348893739,
+              "positive_fraction": 0.36363636363636365
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "breakout+breakdown",
+          "round": 1,
+          "score": -0.10723413880574459,
+          "indexes": {
+            "spx": {
+              "median": -0.06271257496215439,
+              "positive_fraction": 0.22727272727272727
+            },
+            "ndx": {
+              "median": -0.10723413880574459,
+              "positive_fraction": 0.3181818181818182
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "cooldown+breakdown",
+          "round": 1,
+          "score": -0.10846226139569846,
+          "indexes": {
+            "spx": {
+              "median": -0.032488371649798606,
+              "positive_fraction": 0.3181818181818182
+            },
+            "ndx": {
+              "median": -0.10846226139569846,
+              "positive_fraction": 0.2727272727272727
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "breakout+hybrid_confirm",
+          "round": 2,
+          "score": -0.10944402601498467,
+          "indexes": {
+            "spx": {
+              "median": -0.039223368718580176,
+              "positive_fraction": 0.3181818181818182
+            },
+            "ndx": {
+              "median": -0.10944402601498467,
+              "positive_fraction": 0.2727272727272727
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "breakout+distribution",
+          "round": 1,
+          "score": -0.11406213574099236,
+          "indexes": {
+            "spx": {
+              "median": -0.05808822006936065,
+              "positive_fraction": 0.2727272727272727
+            },
+            "ndx": {
+              "median": -0.11406213574099236,
+              "positive_fraction": 0.22727272727272727
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "trend+hybrid_confirm",
+          "round": 2,
+          "score": -0.11559725960450619,
+          "indexes": {
+            "spx": {
+              "median": -0.061551034365726426,
+              "positive_fraction": 0.22727272727272727
+            },
+            "ndx": {
+              "median": -0.11559725960450619,
+              "positive_fraction": 0.2727272727272727
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "trend+hybrid",
+          "round": 2,
+          "score": -0.13633120083863998,
+          "indexes": {
+            "spx": {
+              "median": -0.09171845825256804,
+              "positive_fraction": 0.18181818181818182
+            },
+            "ndx": {
+              "median": -0.13633120083863998,
+              "positive_fraction": 0.36363636363636365
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "rebound+breakdown",
+          "round": 1,
+          "score": -0.1444732633446959,
+          "indexes": {
+            "spx": {
+              "median": -0.05437783731387259,
+              "positive_fraction": 0.13636363636363635
+            },
+            "ndx": {
+              "median": -0.1444732633446959,
+              "positive_fraction": 0.22727272727272727
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "breakout+hybrid",
+          "round": 2,
+          "score": -0.16707833445223633,
+          "indexes": {
+            "spx": {
+              "median": -0.055213063950471986,
+              "positive_fraction": 0.2727272727272727
+            },
+            "ndx": {
+              "median": -0.16707833445223633,
+              "positive_fraction": 0.2727272727272727
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        }
+      ]
+    },
+    {
+      "cutoff": 2013,
+      "selected": "hold",
+      "diagnostic": "trend+trail16",
+      "hypotheses": [
+        {
+          "rule": "trend+trail16",
+          "round": 2,
+          "score": -0.002088676901065706,
+          "indexes": {
+            "spx": {
+              "median": -0.002088676901065706,
+              "positive_fraction": 0.043478260869565216
+            },
+            "ndx": {
+              "median": 0.0,
+              "positive_fraction": 0.17391304347826086
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "trend+trail12",
+          "round": 1,
+          "score": -0.05832426791167991,
+          "indexes": {
+            "spx": {
+              "median": -0.008076234717262598,
+              "positive_fraction": 0.08695652173913043
+            },
+            "ndx": {
+              "median": -0.05832426791167991,
+              "positive_fraction": 0.21739130434782608
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "trend+distribution",
+          "round": 1,
+          "score": -0.060537809126141484,
+          "indexes": {
+            "spx": {
+              "median": -0.060537809126141484,
+              "positive_fraction": 0.08695652173913043
+            },
+            "ndx": {
+              "median": -0.05192421579078263,
+              "positive_fraction": 0.43478260869565216
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "breakout+trail12",
+          "round": 1,
+          "score": -0.062028016015444054,
+          "indexes": {
+            "spx": {
+              "median": 0.0,
+              "positive_fraction": 0.21739130434782608
+            },
+            "ndx": {
+              "median": -0.062028016015444054,
+              "positive_fraction": 0.21739130434782608
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "rebound_fast+trail12",
+          "round": 2,
+          "score": -0.0645566275133933,
+          "indexes": {
+            "spx": {
+              "median": -0.008076234717262598,
+              "positive_fraction": 0.08695652173913043
+            },
+            "ndx": {
+              "median": -0.0645566275133933,
+              "positive_fraction": 0.08695652173913043
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "cooldown+trail12",
+          "round": 1,
+          "score": -0.06511770135273379,
+          "indexes": {
+            "spx": {
+              "median": -0.002088676901065706,
+              "positive_fraction": 0.13043478260869565
+            },
+            "ndx": {
+              "median": -0.06511770135273379,
+              "positive_fraction": 0.08695652173913043
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "cooldown_confirm+trail12",
+          "round": 2,
+          "score": -0.06511770135273379,
+          "indexes": {
+            "spx": {
+              "median": -0.002685223605188969,
+              "positive_fraction": 0.08695652173913043
+            },
+            "ndx": {
+              "median": -0.06511770135273379,
+              "positive_fraction": 0.13043478260869565
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "rebound_confirm+trail12",
+          "round": 2,
+          "score": -0.06511770135273379,
+          "indexes": {
+            "spx": {
+              "median": -0.008076234717262598,
+              "positive_fraction": 0.08695652173913043
+            },
+            "ndx": {
+              "median": -0.06511770135273379,
+              "positive_fraction": 0.13043478260869565
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "trend+breakdown",
+          "round": 1,
+          "score": -0.07349153620940191,
+          "indexes": {
+            "spx": {
+              "median": -0.07349153620940191,
+              "positive_fraction": 0.34782608695652173
+            },
+            "ndx": {
+              "median": -0.043450965666706004,
+              "positive_fraction": 0.34782608695652173
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "trend+trail8",
+          "round": 2,
+          "score": -0.07490746701209189,
+          "indexes": {
+            "spx": {
+              "median": -0.008076234717262598,
+              "positive_fraction": 0.21739130434782608
+            },
+            "ndx": {
+              "median": -0.07490746701209189,
+              "positive_fraction": 0.391304347826087
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "breakout+distribution",
+          "round": 1,
+          "score": -0.07817877323436673,
+          "indexes": {
+            "spx": {
+              "median": -0.05837088096286444,
+              "positive_fraction": 0.2608695652173913
+            },
+            "ndx": {
+              "median": -0.07817877323436673,
+              "positive_fraction": 0.21739130434782608
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "rebound+distribution",
+          "round": 1,
+          "score": -0.08648523868752758,
+          "indexes": {
+            "spx": {
+              "median": -0.07340891551879378,
+              "positive_fraction": 0.08695652173913043
+            },
+            "ndx": {
+              "median": -0.08648523868752758,
+              "positive_fraction": 0.2608695652173913
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "rebound+trail12",
+          "round": 1,
+          "score": -0.08691888430156677,
+          "indexes": {
+            "spx": {
+              "median": -0.00902053001456668,
+              "positive_fraction": 0.043478260869565216
+            },
+            "ndx": {
+              "median": -0.08691888430156677,
+              "positive_fraction": 0.043478260869565216
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "trend+hybrid_confirm",
+          "round": 2,
+          "score": -0.09481567665486826,
+          "indexes": {
+            "spx": {
+              "median": -0.06470431558562931,
+              "positive_fraction": 0.21739130434782608
+            },
+            "ndx": {
+              "median": -0.09481567665486826,
+              "positive_fraction": 0.2608695652173913
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "cooldown+distribution",
+          "round": 1,
+          "score": -0.09964413417218013,
+          "indexes": {
+            "spx": {
+              "median": -0.06940299230392546,
+              "positive_fraction": 0.21739130434782608
+            },
+            "ndx": {
+              "median": -0.09964413417218013,
+              "positive_fraction": 0.391304347826087
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "cooldown_confirm+distribution",
+          "round": 2,
+          "score": -0.09964413417218013,
+          "indexes": {
+            "spx": {
+              "median": -0.06489292104161626,
+              "positive_fraction": 0.21739130434782608
+            },
+            "ndx": {
+              "median": -0.09964413417218013,
+              "positive_fraction": 0.391304347826087
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "rebound_confirm+distribution",
+          "round": 2,
+          "score": -0.09964413417218013,
+          "indexes": {
+            "spx": {
+              "median": -0.06940221039523964,
+              "positive_fraction": 0.13043478260869565
+            },
+            "ndx": {
+              "median": -0.09964413417218013,
+              "positive_fraction": 0.30434782608695654
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "cooldown+breakdown",
+          "round": 1,
+          "score": -0.10225653734832837,
+          "indexes": {
+            "spx": {
+              "median": -0.03051900062030158,
+              "positive_fraction": 0.34782608695652173
+            },
+            "ndx": {
+              "median": -0.10225653734832837,
+              "positive_fraction": 0.30434782608695654
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "breakout+breakdown",
+          "round": 1,
+          "score": -0.10668276665084014,
+          "indexes": {
+            "spx": {
+              "median": -0.061942661780787,
+              "positive_fraction": 0.2608695652173913
+            },
+            "ndx": {
+              "median": -0.10668276665084014,
+              "positive_fraction": 0.30434782608695654
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "trend+hybrid",
+          "round": 2,
+          "score": -0.1290901076813733,
+          "indexes": {
+            "spx": {
+              "median": -0.0905582619482328,
+              "positive_fraction": 0.17391304347826086
+            },
+            "ndx": {
+              "median": -0.1290901076813733,
+              "positive_fraction": 0.391304347826087
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "rebound_fast+distribution",
+          "round": 2,
+          "score": -0.13605358213467542,
+          "indexes": {
+            "spx": {
+              "median": -0.06635947553551205,
+              "positive_fraction": 0.13043478260869565
+            },
+            "ndx": {
+              "median": -0.13605358213467542,
+              "positive_fraction": 0.21739130434782608
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "rebound+breakdown",
+          "round": 1,
+          "score": -0.14325598989917407,
+          "indexes": {
+            "spx": {
+              "median": -0.053129114255231924,
+              "positive_fraction": 0.17391304347826086
+            },
+            "ndx": {
+              "median": -0.14325598989917407,
+              "positive_fraction": 0.21739130434782608
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        }
+      ]
+    },
+    {
+      "cutoff": 2014,
+      "selected": "hold",
+      "diagnostic": "trend+trail16",
+      "hypotheses": [
+        {
+          "rule": "trend+trail16",
+          "round": 2,
+          "score": -0.001044338450532853,
+          "indexes": {
+            "spx": {
+              "median": -0.001044338450532853,
+              "positive_fraction": 0.041666666666666664
+            },
+            "ndx": {
+              "median": 0.0,
+              "positive_fraction": 0.16666666666666666
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "breakout+trail16",
+          "round": 2,
+          "score": -0.003752657397707096,
+          "indexes": {
+            "spx": {
+              "median": 0.0,
+              "positive_fraction": 0.16666666666666666
+            },
+            "ndx": {
+              "median": -0.003752657397707096,
+              "positive_fraction": 0.125
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "breakout+trail8",
+          "round": 2,
+          "score": -0.049570262051678915,
+          "indexes": {
+            "spx": {
+              "median": -0.005082455809164152,
+              "positive_fraction": 0.25
+            },
+            "ndx": {
+              "median": -0.049570262051678915,
+              "positive_fraction": 0.2916666666666667
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "trend+trail12",
+          "round": 1,
+          "score": -0.05459007912095823,
+          "indexes": {
+            "spx": {
+              "median": -0.005082455809164152,
+              "positive_fraction": 0.08333333333333333
+            },
+            "ndx": {
+              "median": -0.05459007912095823,
+              "positive_fraction": 0.20833333333333334
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "breakout+trail12",
+          "round": 1,
+          "score": -0.056397455684910114,
+          "indexes": {
+            "spx": {
+              "median": 0.0,
+              "positive_fraction": 0.20833333333333334
+            },
+            "ndx": {
+              "median": -0.056397455684910114,
+              "positive_fraction": 0.20833333333333334
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "trend+distribution",
+          "round": 1,
+          "score": -0.059072014203576384,
+          "indexes": {
+            "spx": {
+              "median": -0.059072014203576384,
+              "positive_fraction": 0.125
+            },
+            "ndx": {
+              "median": -0.04676808427379053,
+              "positive_fraction": 0.4583333333333333
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "rebound_fast+trail12",
+          "round": 2,
+          "score": -0.0625293033278451,
+          "indexes": {
+            "spx": {
+              "median": -0.005082455809164152,
+              "positive_fraction": 0.08333333333333333
+            },
+            "ndx": {
+              "median": -0.0625293033278451,
+              "positive_fraction": 0.08333333333333333
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "cooldown+trail12",
+          "round": 1,
+          "score": -0.06465036503464076,
+          "indexes": {
+            "spx": {
+              "median": -0.001044338450532853,
+              "positive_fraction": 0.125
+            },
+            "ndx": {
+              "median": -0.06465036503464076,
+              "positive_fraction": 0.08333333333333333
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "cooldown_confirm+trail12",
+          "round": 2,
+          "score": -0.06465036503464076,
+          "indexes": {
+            "spx": {
+              "median": -0.0023869502531273373,
+              "positive_fraction": 0.08333333333333333
+            },
+            "ndx": {
+              "median": -0.06465036503464076,
+              "positive_fraction": 0.125
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "rebound_confirm+trail12",
+          "round": 2,
+          "score": -0.06483716443306355,
+          "indexes": {
+            "spx": {
+              "median": -0.005082455809164152,
+              "positive_fraction": 0.08333333333333333
+            },
+            "ndx": {
+              "median": -0.06483716443306355,
+              "positive_fraction": 0.125
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "trend+trail8",
+          "round": 2,
+          "score": -0.06542487449090982,
+          "indexes": {
+            "spx": {
+              "median": -0.005082455809164152,
+              "positive_fraction": 0.20833333333333334
+            },
+            "ndx": {
+              "median": -0.06542487449090982,
+              "positive_fraction": 0.4166666666666667
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "trend+breakdown",
+          "round": 1,
+          "score": -0.0757475001821867,
+          "indexes": {
+            "spx": {
+              "median": -0.0757475001821867,
+              "positive_fraction": 0.3333333333333333
+            },
+            "ndx": {
+              "median": -0.05747241512564953,
+              "positive_fraction": 0.3333333333333333
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "rebound+trail12",
+          "round": 1,
+          "score": -0.07609536077980393,
+          "indexes": {
+            "spx": {
+              "median": -0.008548382365914639,
+              "positive_fraction": 0.041666666666666664
+            },
+            "ndx": {
+              "median": -0.07609536077980393,
+              "positive_fraction": 0.041666666666666664
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "breakout+distribution",
+          "round": 1,
+          "score": -0.07736958783680552,
+          "indexes": {
+            "spx": {
+              "median": -0.05808822006936065,
+              "positive_fraction": 0.2916666666666667
+            },
+            "ndx": {
+              "median": -0.07736958783680552,
+              "positive_fraction": 0.25
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "rebound+distribution",
+          "round": 1,
+          "score": -0.08564639820860084,
+          "indexes": {
+            "spx": {
+              "median": -0.07163275556707105,
+              "positive_fraction": 0.125
+            },
+            "ndx": {
+              "median": -0.08564639820860084,
+              "positive_fraction": 0.2916666666666667
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "trend+hybrid_confirm",
+          "round": 2,
+          "score": -0.08806948440070834,
+          "indexes": {
+            "spx": {
+              "median": -0.061551034365726426,
+              "positive_fraction": 0.25
+            },
+            "ndx": {
+              "median": -0.08806948440070834,
+              "positive_fraction": 0.2916666666666667
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "cooldown+distribution",
+          "round": 1,
+          "score": -0.08845854896027154,
+          "indexes": {
+            "spx": {
+              "median": -0.06714795667277086,
+              "positive_fraction": 0.20833333333333334
+            },
+            "ndx": {
+              "median": -0.08845854896027154,
+              "positive_fraction": 0.375
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "breakout+hybrid_confirm",
+          "round": 2,
+          "score": -0.1030412257999365,
+          "indexes": {
+            "spx": {
+              "median": -0.039223368718580176,
+              "positive_fraction": 0.3333333333333333
+            },
+            "ndx": {
+              "median": -0.1030412257999365,
+              "positive_fraction": 0.2916666666666667
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "breakout+breakdown",
+          "round": 1,
+          "score": -0.10723413880574459,
+          "indexes": {
+            "spx": {
+              "median": -0.06271257496215439,
+              "positive_fraction": 0.25
+            },
+            "ndx": {
+              "median": -0.10723413880574459,
+              "positive_fraction": 0.2916666666666667
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "cooldown+breakdown",
+          "round": 1,
+          "score": -0.10846226139569846,
+          "indexes": {
+            "spx": {
+              "median": -0.032488371649798606,
+              "positive_fraction": 0.3333333333333333
+            },
+            "ndx": {
+              "median": -0.10846226139569846,
+              "positive_fraction": 0.2916666666666667
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "trend+hybrid",
+          "round": 2,
+          "score": -0.10935277741857025,
+          "indexes": {
+            "spx": {
+              "median": -0.08455819034546991,
+              "positive_fraction": 0.20833333333333334
+            },
+            "ndx": {
+              "median": -0.10935277741857025,
+              "positive_fraction": 0.4166666666666667
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "rebound+breakdown",
+          "round": 1,
+          "score": -0.1444732633446959,
+          "indexes": {
+            "spx": {
+              "median": -0.05437783731387259,
+              "positive_fraction": 0.16666666666666666
+            },
+            "ndx": {
+              "median": -0.1444732633446959,
+              "positive_fraction": 0.20833333333333334
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "breakout+hybrid",
+          "round": 2,
+          "score": -0.1603826901406457,
+          "indexes": {
+            "spx": {
+              "median": -0.054352553096981504,
+              "positive_fraction": 0.2916666666666667
+            },
+            "ndx": {
+              "median": -0.1603826901406457,
+              "positive_fraction": 0.2916666666666667
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        }
+      ]
+    },
+    {
+      "cutoff": 2015,
+      "selected": "hold",
+      "diagnostic": "breakout+trail16",
+      "hypotheses": [
+        {
+          "rule": "breakout+trail16",
+          "round": 2,
+          "score": 0.0,
+          "indexes": {
+            "spx": {
+              "median": 0.0,
+              "positive_fraction": 0.16
+            },
+            "ndx": {
+              "median": 0.0,
+              "positive_fraction": 0.12
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "trend+trail16",
+          "round": 2,
+          "score": 0.0,
+          "indexes": {
+            "spx": {
+              "median": 0.0,
+              "positive_fraction": 0.04
+            },
+            "ndx": {
+              "median": 0.0,
+              "positive_fraction": 0.16
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "breakout+trail12",
+          "round": 1,
+          "score": -0.050766895354376174,
+          "indexes": {
+            "spx": {
+              "median": 0.0,
+              "positive_fraction": 0.2
+            },
+            "ndx": {
+              "median": -0.050766895354376174,
+              "positive_fraction": 0.2
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "trend+trail12",
+          "round": 1,
+          "score": -0.05085589033023655,
+          "indexes": {
+            "spx": {
+              "median": -0.002088676901065706,
+              "positive_fraction": 0.08
+            },
+            "ndx": {
+              "median": -0.05085589033023655,
+              "positive_fraction": 0.2
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "breakout+trail8",
+          "round": 2,
+          "score": -0.05146650381261636,
+          "indexes": {
+            "spx": {
+              "median": -0.002088676901065706,
+              "positive_fraction": 0.24
+            },
+            "ndx": {
+              "median": -0.05146650381261636,
+              "positive_fraction": 0.28
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "rebound_fast+trail12",
+          "round": 2,
+          "score": -0.06050197914229691,
+          "indexes": {
+            "spx": {
+              "median": -0.002088676901065706,
+              "positive_fraction": 0.08
+            },
+            "ndx": {
+              "median": -0.06050197914229691,
+              "positive_fraction": 0.08
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "trend+distribution",
+          "round": 1,
+          "score": -0.060537809126141484,
+          "indexes": {
+            "spx": {
+              "median": -0.060537809126141484,
+              "positive_fraction": 0.12
+            },
+            "ndx": {
+              "median": -0.05192421579078263,
+              "positive_fraction": 0.44
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "cooldown+trail12",
+          "round": 1,
+          "score": -0.06418302871654774,
+          "indexes": {
+            "spx": {
+              "median": 0.0,
+              "positive_fraction": 0.12
+            },
+            "ndx": {
+              "median": -0.06418302871654774,
+              "positive_fraction": 0.08
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "cooldown_confirm+trail12",
+          "round": 2,
+          "score": -0.06418302871654774,
+          "indexes": {
+            "spx": {
+              "median": -0.002088676901065706,
+              "positive_fraction": 0.08
+            },
+            "ndx": {
+              "median": -0.06418302871654774,
+              "positive_fraction": 0.12
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "rebound_confirm+trail12",
+          "round": 2,
+          "score": -0.0645566275133933,
+          "indexes": {
+            "spx": {
+              "median": -0.002088676901065706,
+              "positive_fraction": 0.08
+            },
+            "ndx": {
+              "median": -0.0645566275133933,
+              "positive_fraction": 0.12
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "rebound+trail12",
+          "round": 1,
+          "score": -0.06527183725804109,
+          "indexes": {
+            "spx": {
+              "median": -0.008076234717262598,
+              "positive_fraction": 0.04
+            },
+            "ndx": {
+              "median": -0.06527183725804109,
+              "positive_fraction": 0.04
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "trend+trail8",
+          "round": 2,
+          "score": -0.07490746701209189,
+          "indexes": {
+            "spx": {
+              "median": -0.002088676901065706,
+              "positive_fraction": 0.2
+            },
+            "ndx": {
+              "median": -0.07490746701209189,
+              "positive_fraction": 0.4
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "trend+breakdown",
+          "round": 1,
+          "score": -0.0780034641549715,
+          "indexes": {
+            "spx": {
+              "median": -0.0780034641549715,
+              "positive_fraction": 0.32
+            },
+            "ndx": {
+              "median": -0.07149386458459306,
+              "positive_fraction": 0.32
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "breakout+distribution",
+          "round": 1,
+          "score": -0.07817877323436673,
+          "indexes": {
+            "spx": {
+              "median": -0.05837088096286444,
+              "positive_fraction": 0.28
+            },
+            "ndx": {
+              "median": -0.07817877323436673,
+              "positive_fraction": 0.24
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "rebound+distribution",
+          "round": 1,
+          "score": -0.08648523868752758,
+          "indexes": {
+            "spx": {
+              "median": -0.07340891551879378,
+              "positive_fraction": 0.12
+            },
+            "ndx": {
+              "median": -0.08648523868752758,
+              "positive_fraction": 0.28
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "trend+hybrid_confirm",
+          "round": 2,
+          "score": -0.09481567665486826,
+          "indexes": {
+            "spx": {
+              "median": -0.06470431558562931,
+              "positive_fraction": 0.24
+            },
+            "ndx": {
+              "median": -0.09481567665486826,
+              "positive_fraction": 0.28
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "cooldown+distribution",
+          "round": 1,
+          "score": -0.09964413417218013,
+          "indexes": {
+            "spx": {
+              "median": -0.06940299230392546,
+              "positive_fraction": 0.2
+            },
+            "ndx": {
+              "median": -0.09964413417218013,
+              "positive_fraction": 0.36
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "breakout+hybrid_confirm",
+          "round": 2,
+          "score": -0.10696165535244859,
+          "indexes": {
+            "spx": {
+              "median": -0.04942019507167311,
+              "positive_fraction": 0.32
+            },
+            "ndx": {
+              "median": -0.10696165535244859,
+              "positive_fraction": 0.28
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "breakout+breakdown",
+          "round": 1,
+          "score": -0.10778551096064903,
+          "indexes": {
+            "spx": {
+              "median": -0.06348248814352178,
+              "positive_fraction": 0.24
+            },
+            "ndx": {
+              "median": -0.10778551096064903,
+              "positive_fraction": 0.28
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "cooldown+breakdown",
+          "round": 1,
+          "score": -0.11000959053644363,
+          "indexes": {
+            "spx": {
+              "median": -0.03445774267929563,
+              "positive_fraction": 0.32
+            },
+            "ndx": {
+              "median": -0.11000959053644363,
+              "positive_fraction": 0.28
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "trend+hybrid",
+          "round": 2,
+          "score": -0.1290901076813733,
+          "indexes": {
+            "spx": {
+              "median": -0.0905582619482328,
+              "positive_fraction": 0.2
+            },
+            "ndx": {
+              "median": -0.1290901076813733,
+              "positive_fraction": 0.4
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "rebound+breakdown",
+          "round": 1,
+          "score": -0.14325598989917407,
+          "indexes": {
+            "spx": {
+              "median": -0.05562656037251326,
+              "positive_fraction": 0.16
+            },
+            "ndx": {
+              "median": -0.14325598989917407,
+              "positive_fraction": 0.2
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "breakout+hybrid",
+          "round": 2,
+          "score": -0.16408622738883727,
+          "indexes": {
+            "spx": {
+              "median": -0.06679945984623592,
+              "positive_fraction": 0.28
+            },
+            "ndx": {
+              "median": -0.16408622738883727,
+              "positive_fraction": 0.28
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        }
+      ]
+    },
+    {
+      "cutoff": 2016,
+      "selected": "hold",
+      "diagnostic": "trend+trail16",
+      "hypotheses": [
+        {
+          "rule": "trend+trail16",
+          "round": 2,
+          "score": -0.001044338450532853,
+          "indexes": {
+            "spx": {
+              "median": -0.001044338450532853,
+              "positive_fraction": 0.038461538461538464
+            },
+            "ndx": {
+              "median": 0.0,
+              "positive_fraction": 0.15384615384615385
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "breakout+trail16",
+          "round": 2,
+          "score": -0.003752657397707096,
+          "indexes": {
+            "spx": {
+              "median": 0.0,
+              "positive_fraction": 0.15384615384615385
+            },
+            "ndx": {
+              "median": -0.003752657397707096,
+              "positive_fraction": 0.11538461538461539
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "trend+trail12",
+          "round": 1,
+          "score": -0.05459007912095823,
+          "indexes": {
+            "spx": {
+              "median": -0.005082455809164152,
+              "positive_fraction": 0.07692307692307693
+            },
+            "ndx": {
+              "median": -0.05459007912095823,
+              "positive_fraction": 0.19230769230769232
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "breakout+trail12",
+          "round": 1,
+          "score": -0.056397455684910114,
+          "indexes": {
+            "spx": {
+              "median": 0.0,
+              "positive_fraction": 0.19230769230769232
+            },
+            "ndx": {
+              "median": -0.056397455684910114,
+              "positive_fraction": 0.19230769230769232
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "rebound_fast+trail12",
+          "round": 2,
+          "score": -0.0625293033278451,
+          "indexes": {
+            "spx": {
+              "median": -0.005082455809164152,
+              "positive_fraction": 0.07692307692307693
+            },
+            "ndx": {
+              "median": -0.0625293033278451,
+              "positive_fraction": 0.07692307692307693
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "cooldown+trail12",
+          "round": 1,
+          "score": -0.06465036503464076,
+          "indexes": {
+            "spx": {
+              "median": -0.001044338450532853,
+              "positive_fraction": 0.11538461538461539
+            },
+            "ndx": {
+              "median": -0.06465036503464076,
+              "positive_fraction": 0.07692307692307693
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "cooldown_confirm+trail12",
+          "round": 2,
+          "score": -0.06465036503464076,
+          "indexes": {
+            "spx": {
+              "median": -0.0023869502531273373,
+              "positive_fraction": 0.07692307692307693
+            },
+            "ndx": {
+              "median": -0.06465036503464076,
+              "positive_fraction": 0.11538461538461539
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "rebound_confirm+trail12",
+          "round": 2,
+          "score": -0.06483716443306355,
+          "indexes": {
+            "spx": {
+              "median": -0.005082455809164152,
+              "positive_fraction": 0.07692307692307693
+            },
+            "ndx": {
+              "median": -0.06483716443306355,
+              "positive_fraction": 0.11538461538461539
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "breakout+trail8",
+          "round": 2,
+          "score": -0.06589341030625984,
+          "indexes": {
+            "spx": {
+              "median": -0.005082455809164152,
+              "positive_fraction": 0.23076923076923078
+            },
+            "ndx": {
+              "median": -0.06589341030625984,
+              "positive_fraction": 0.2692307692307692
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "rebound+trail12",
+          "round": 1,
+          "score": -0.07609536077980393,
+          "indexes": {
+            "spx": {
+              "median": -0.008548382365914639,
+              "positive_fraction": 0.038461538461538464
+            },
+            "ndx": {
+              "median": -0.07609536077980393,
+              "positive_fraction": 0.038461538461538464
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "trend+distribution",
+          "round": 1,
+          "score": -0.07660850431867848,
+          "indexes": {
+            "spx": {
+              "median": -0.06497000976069056,
+              "positive_fraction": 0.11538461538461539
+            },
+            "ndx": {
+              "median": -0.07660850431867848,
+              "positive_fraction": 0.4230769230769231
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "breakout+distribution",
+          "round": 1,
+          "score": -0.07736958783680552,
+          "indexes": {
+            "spx": {
+              "median": -0.0587513092543922,
+              "positive_fraction": 0.2692307692307692
+            },
+            "ndx": {
+              "median": -0.07736958783680552,
+              "positive_fraction": 0.23076923076923078
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "trend+trail8",
+          "round": 2,
+          "score": -0.07812178957018243,
+          "indexes": {
+            "spx": {
+              "median": -0.005082455809164152,
+              "positive_fraction": 0.19230769230769232
+            },
+            "ndx": {
+              "median": -0.07812178957018243,
+              "positive_fraction": 0.38461538461538464
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "trend+breakdown",
+          "round": 1,
+          "score": -0.08170346021026412,
+          "indexes": {
+            "spx": {
+              "median": -0.08170346021026412,
+              "positive_fraction": 0.3076923076923077
+            },
+            "ndx": {
+              "median": -0.07826739690747596,
+              "positive_fraction": 0.3076923076923077
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "cooldown+distribution",
+          "round": 1,
+          "score": -0.08845854896027154,
+          "indexes": {
+            "spx": {
+              "median": -0.07140595391135962,
+              "positive_fraction": 0.19230769230769232
+            },
+            "ndx": {
+              "median": -0.08845854896027154,
+              "positive_fraction": 0.34615384615384615
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "rebound+distribution",
+          "round": 1,
+          "score": -0.09306468642985385,
+          "indexes": {
+            "spx": {
+              "median": -0.07554414361842988,
+              "positive_fraction": 0.11538461538461539
+            },
+            "ndx": {
+              "median": -0.09306468642985385,
+              "positive_fraction": 0.2692307692307692
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "cooldown+breakdown",
+          "round": 1,
+          "score": -0.106133063942386,
+          "indexes": {
+            "spx": {
+              "median": -0.032488371649798606,
+              "positive_fraction": 0.34615384615384615
+            },
+            "ndx": {
+              "median": -0.106133063942386,
+              "positive_fraction": 0.2692307692307692
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "breakout+hybrid_confirm",
+          "round": 2,
+          "score": -0.10944402601498467,
+          "indexes": {
+            "spx": {
+              "median": -0.039223368718580176,
+              "positive_fraction": 0.34615384615384615
+            },
+            "ndx": {
+              "median": -0.10944402601498467,
+              "positive_fraction": 0.2692307692307692
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "breakout+breakdown",
+          "round": 1,
+          "score": -0.11070825953696586,
+          "indexes": {
+            "spx": {
+              "median": -0.07046781927331175,
+              "positive_fraction": 0.23076923076923078
+            },
+            "ndx": {
+              "median": -0.11070825953696586,
+              "positive_fraction": 0.2692307692307692
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "trend+hybrid_confirm",
+          "round": 2,
+          "score": -0.11559725960450619,
+          "indexes": {
+            "spx": {
+              "median": -0.07093854797345123,
+              "positive_fraction": 0.23076923076923078
+            },
+            "ndx": {
+              "median": -0.11559725960450619,
+              "positive_fraction": 0.2692307692307692
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "trend+hybrid",
+          "round": 2,
+          "score": -0.11877443014392706,
+          "indexes": {
+            "spx": {
+              "median": -0.09062757629625985,
+              "positive_fraction": 0.19230769230769232
+            },
+            "ndx": {
+              "median": -0.11877443014392706,
+              "positive_fraction": 0.38461538461538464
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "rebound+breakdown",
+          "round": 1,
+          "score": -0.1444732633446959,
+          "indexes": {
+            "spx": {
+              "median": -0.0572463500273942,
+              "positive_fraction": 0.15384615384615385
+            },
+            "ndx": {
+              "median": -0.1444732633446959,
+              "positive_fraction": 0.19230769230769232
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "breakout+hybrid",
+          "round": 2,
+          "score": -0.15943866848677263,
+          "indexes": {
+            "spx": {
+              "median": -0.054352553096981504,
+              "positive_fraction": 0.2692307692307692
+            },
+            "ndx": {
+              "median": -0.15943866848677263,
+              "positive_fraction": 0.2692307692307692
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        }
+      ]
+    },
+    {
+      "cutoff": 2017,
+      "selected": "hold",
+      "diagnostic": "trend+trail16",
+      "hypotheses": [
+        {
+          "rule": "trend+trail16",
+          "round": 2,
+          "score": 0.0,
+          "indexes": {
+            "spx": {
+              "median": 0.0,
+              "positive_fraction": 0.037037037037037035
+            },
+            "ndx": {
+              "median": 0.0,
+              "positive_fraction": 0.14814814814814814
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "breakout+trail16",
+          "round": 2,
+          "score": -0.007505314795414192,
+          "indexes": {
+            "spx": {
+              "median": 0.0,
+              "positive_fraction": 0.14814814814814814
+            },
+            "ndx": {
+              "median": -0.007505314795414192,
+              "positive_fraction": 0.1111111111111111
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "trend+trail12",
+          "round": 1,
+          "score": -0.05832426791167991,
+          "indexes": {
+            "spx": {
+              "median": -0.008076234717262598,
+              "positive_fraction": 0.07407407407407407
+            },
+            "ndx": {
+              "median": -0.05832426791167991,
+              "positive_fraction": 0.18518518518518517
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "rebound_fast+trail12",
+          "round": 2,
+          "score": -0.06050197914229691,
+          "indexes": {
+            "spx": {
+              "median": -0.008076234717262598,
+              "positive_fraction": 0.07407407407407407
+            },
+            "ndx": {
+              "median": -0.06050197914229691,
+              "positive_fraction": 0.1111111111111111
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "breakout+trail12",
+          "round": 1,
+          "score": -0.062028016015444054,
+          "indexes": {
+            "spx": {
+              "median": 0.0,
+              "positive_fraction": 0.18518518518518517
+            },
+            "ndx": {
+              "median": -0.062028016015444054,
+              "positive_fraction": 0.18518518518518517
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "cooldown+trail12",
+          "round": 1,
+          "score": -0.06418302871654774,
+          "indexes": {
+            "spx": {
+              "median": -0.002088676901065706,
+              "positive_fraction": 0.1111111111111111
+            },
+            "ndx": {
+              "median": -0.06418302871654774,
+              "positive_fraction": 0.07407407407407407
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "cooldown_confirm+trail12",
+          "round": 2,
+          "score": -0.06418302871654774,
+          "indexes": {
+            "spx": {
+              "median": -0.002685223605188969,
+              "positive_fraction": 0.07407407407407407
+            },
+            "ndx": {
+              "median": -0.06418302871654774,
+              "positive_fraction": 0.1111111111111111
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "rebound_confirm+trail12",
+          "round": 2,
+          "score": -0.0645566275133933,
+          "indexes": {
+            "spx": {
+              "median": -0.008076234717262598,
+              "positive_fraction": 0.07407407407407407
+            },
+            "ndx": {
+              "median": -0.0645566275133933,
+              "positive_fraction": 0.1111111111111111
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "rebound+trail12",
+          "round": 1,
+          "score": -0.06527183725804109,
+          "indexes": {
+            "spx": {
+              "median": -0.00902053001456668,
+              "positive_fraction": 0.037037037037037035
+            },
+            "ndx": {
+              "median": -0.06527183725804109,
+              "positive_fraction": 0.037037037037037035
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "breakout+distribution",
+          "round": 1,
+          "score": -0.07817877323436673,
+          "indexes": {
+            "spx": {
+              "median": -0.05837088096286444,
+              "positive_fraction": 0.25925925925925924
+            },
+            "ndx": {
+              "median": -0.07817877323436673,
+              "positive_fraction": 0.2222222222222222
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "breakout+trail8",
+          "round": 2,
+          "score": -0.08032031679990331,
+          "indexes": {
+            "spx": {
+              "median": -0.008076234717262598,
+              "positive_fraction": 0.2222222222222222
+            },
+            "ndx": {
+              "median": -0.08032031679990331,
+              "positive_fraction": 0.25925925925925924
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "cooldown+distribution",
+          "round": 1,
+          "score": -0.08117356575990886,
+          "indexes": {
+            "spx": {
+              "median": -0.06940299230392546,
+              "positive_fraction": 0.18518518518518517
+            },
+            "ndx": {
+              "median": -0.08117356575990886,
+              "positive_fraction": 0.3333333333333333
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "trend+trail8",
+          "round": 2,
+          "score": -0.08133611212827296,
+          "indexes": {
+            "spx": {
+              "median": -0.008076234717262598,
+              "positive_fraction": 0.18518518518518517
+            },
+            "ndx": {
+              "median": -0.08133611212827296,
+              "positive_fraction": 0.37037037037037035
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "trend+breakdown",
+          "round": 1,
+          "score": -0.08540345626555673,
+          "indexes": {
+            "spx": {
+              "median": -0.08540345626555673,
+              "positive_fraction": 0.2962962962962963
+            },
+            "ndx": {
+              "median": -0.08504092923035886,
+              "positive_fraction": 0.2962962962962963
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "rebound+distribution",
+          "round": 1,
+          "score": -0.08648523868752758,
+          "indexes": {
+            "spx": {
+              "median": -0.07340891551879378,
+              "positive_fraction": 0.1111111111111111
+            },
+            "ndx": {
+              "median": -0.08648523868752758,
+              "positive_fraction": 0.25925925925925924
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "trend+distribution",
+          "round": 1,
+          "score": -0.10129279284657433,
+          "indexes": {
+            "spx": {
+              "median": -0.060537809126141484,
+              "positive_fraction": 0.1111111111111111
+            },
+            "ndx": {
+              "median": -0.10129279284657433,
+              "positive_fraction": 0.4074074074074074
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "cooldown+breakdown",
+          "round": 1,
+          "score": -0.10225653734832837,
+          "indexes": {
+            "spx": {
+              "median": -0.03445774267929563,
+              "positive_fraction": 0.3333333333333333
+            },
+            "ndx": {
+              "median": -0.10225653734832837,
+              "positive_fraction": 0.25925925925925924
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "breakout+hybrid_confirm",
+          "round": 2,
+          "score": -0.10771673095614878,
+          "indexes": {
+            "spx": {
+              "median": -0.02902654236548724,
+              "positive_fraction": 0.37037037037037035
+            },
+            "ndx": {
+              "median": -0.10771673095614878,
+              "positive_fraction": 0.25925925925925924
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "breakout+breakdown",
+          "round": 1,
+          "score": -0.10778551096064903,
+          "indexes": {
+            "spx": {
+              "median": -0.06348248814352178,
+              "positive_fraction": 0.2222222222222222
+            },
+            "ndx": {
+              "median": -0.10778551096064903,
+              "positive_fraction": 0.25925925925925924
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "trend+hybrid",
+          "round": 2,
+          "score": -0.10845875260648083,
+          "indexes": {
+            "spx": {
+              "median": -0.0905582619482328,
+              "positive_fraction": 0.18518518518518517
+            },
+            "ndx": {
+              "median": -0.10845875260648083,
+              "positive_fraction": 0.37037037037037035
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "trend+hybrid_confirm",
+          "round": 2,
+          "score": -0.12297786981125525,
+          "indexes": {
+            "spx": {
+              "median": -0.06470431558562931,
+              "positive_fraction": 0.25925925925925924
+            },
+            "ndx": {
+              "median": -0.12297786981125525,
+              "positive_fraction": 0.25925925925925924
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "rebound+breakdown",
+          "round": 1,
+          "score": -0.14325598989917407,
+          "indexes": {
+            "spx": {
+              "median": -0.05886613968227514,
+              "positive_fraction": 0.14814814814814814
+            },
+            "ndx": {
+              "median": -0.14325598989917407,
+              "positive_fraction": 0.18518518518518517
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "breakout+hybrid",
+          "round": 2,
+          "score": -0.15479110958470801,
+          "indexes": {
+            "spx": {
+              "median": -0.045274977818778234,
+              "positive_fraction": 0.25925925925925924
+            },
+            "ndx": {
+              "median": -0.15479110958470801,
+              "positive_fraction": 0.25925925925925924
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        }
+      ]
+    },
+    {
+      "cutoff": 2018,
+      "selected": "hold",
+      "diagnostic": "trend+trail16",
+      "hypotheses": [
+        {
+          "rule": "trend+trail16",
+          "round": 2,
+          "score": 0.0,
+          "indexes": {
+            "spx": {
+              "median": 0.0,
+              "positive_fraction": 0.03571428571428571
+            },
+            "ndx": {
+              "median": 0.0,
+              "positive_fraction": 0.14285714285714285
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "breakout+trail16",
+          "round": 2,
+          "score": -0.003752657397707096,
+          "indexes": {
+            "spx": {
+              "median": 0.0,
+              "positive_fraction": 0.14285714285714285
+            },
+            "ndx": {
+              "median": -0.003752657397707096,
+              "positive_fraction": 0.10714285714285714
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "cooldown_confirm+trail12",
+          "round": 2,
+          "score": -0.05416198110985038,
+          "indexes": {
+            "spx": {
+              "median": -0.0023869502531273373,
+              "positive_fraction": 0.07142857142857142
+            },
+            "ndx": {
+              "median": -0.05416198110985038,
+              "positive_fraction": 0.10714285714285714
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "trend+trail12",
+          "round": 1,
+          "score": -0.05459007912095823,
+          "indexes": {
+            "spx": {
+              "median": -0.005082455809164152,
+              "positive_fraction": 0.07142857142857142
+            },
+            "ndx": {
+              "median": -0.05459007912095823,
+              "positive_fraction": 0.17857142857142858
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "breakout+trail12",
+          "round": 1,
+          "score": -0.056397455684910114,
+          "indexes": {
+            "spx": {
+              "median": 0.0,
+              "positive_fraction": 0.17857142857142858
+            },
+            "ndx": {
+              "median": -0.056397455684910114,
+              "positive_fraction": 0.17857142857142858
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "rebound_fast+trail12",
+          "round": 2,
+          "score": -0.057282067694109415,
+          "indexes": {
+            "spx": {
+              "median": -0.005082455809164152,
+              "positive_fraction": 0.07142857142857142
+            },
+            "ndx": {
+              "median": -0.057282067694109415,
+              "positive_fraction": 0.10714285714285714
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "cooldown+trail12",
+          "round": 1,
+          "score": -0.060460000472932277,
+          "indexes": {
+            "spx": {
+              "median": -0.001044338450532853,
+              "positive_fraction": 0.10714285714285714
+            },
+            "ndx": {
+              "median": -0.060460000472932277,
+              "positive_fraction": 0.07142857142857142
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "rebound_confirm+trail12",
+          "round": 2,
+          "score": -0.06436982811497052,
+          "indexes": {
+            "spx": {
+              "median": -0.005082455809164152,
+              "positive_fraction": 0.07142857142857142
+            },
+            "ndx": {
+              "median": -0.06436982811497052,
+              "positive_fraction": 0.10714285714285714
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "rebound+trail12",
+          "round": 1,
+          "score": -0.06519476930538744,
+          "indexes": {
+            "spx": {
+              "median": -0.008548382365914639,
+              "positive_fraction": 0.03571428571428571
+            },
+            "ndx": {
+              "median": -0.06519476930538744,
+              "positive_fraction": 0.03571428571428571
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "breakout+trail8",
+          "round": 2,
+          "score": -0.06589341030625984,
+          "indexes": {
+            "spx": {
+              "median": -0.005082455809164152,
+              "positive_fraction": 0.21428571428571427
+            },
+            "ndx": {
+              "median": -0.06589341030625984,
+              "positive_fraction": 0.25
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "trend+distribution",
+          "round": 1,
+          "score": -0.07660850431867848,
+          "indexes": {
+            "spx": {
+              "median": -0.059072014203576384,
+              "positive_fraction": 0.10714285714285714
+            },
+            "ndx": {
+              "median": -0.07660850431867848,
+              "positive_fraction": 0.39285714285714285
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "breakout+distribution",
+          "round": 1,
+          "score": -0.07736958783680552,
+          "indexes": {
+            "spx": {
+              "median": -0.05808822006936065,
+              "positive_fraction": 0.25
+            },
+            "ndx": {
+              "median": -0.07736958783680552,
+              "positive_fraction": 0.21428571428571427
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "trend+trail8",
+          "round": 2,
+          "score": -0.07812178957018243,
+          "indexes": {
+            "spx": {
+              "median": -0.005082455809164152,
+              "positive_fraction": 0.17857142857142858
+            },
+            "ndx": {
+              "median": -0.07812178957018243,
+              "positive_fraction": 0.35714285714285715
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "cooldown+distribution",
+          "round": 1,
+          "score": -0.07922326475413591,
+          "indexes": {
+            "spx": {
+              "median": -0.06714795667277086,
+              "positive_fraction": 0.17857142857142858
+            },
+            "ndx": {
+              "median": -0.07922326475413591,
+              "positive_fraction": 0.32142857142857145
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "rebound+distribution",
+          "round": 1,
+          "score": -0.0859693112840486,
+          "indexes": {
+            "spx": {
+              "median": -0.07163275556707105,
+              "positive_fraction": 0.10714285714285714
+            },
+            "ndx": {
+              "median": -0.0859693112840486,
+              "positive_fraction": 0.25
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "trend+breakdown",
+          "round": 1,
+          "score": -0.09783430869308872,
+          "indexes": {
+            "spx": {
+              "median": -0.09783430869308872,
+              "positive_fraction": 0.2857142857142857
+            },
+            "ndx": {
+              "median": -0.07826739690747596,
+              "positive_fraction": 0.2857142857142857
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "trend+hybrid",
+          "round": 2,
+          "score": -0.10101300767257959,
+          "indexes": {
+            "spx": {
+              "median": -0.08455819034546991,
+              "positive_fraction": 0.17857142857142858
+            },
+            "ndx": {
+              "median": -0.10101300767257959,
+              "positive_fraction": 0.35714285714285715
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "cooldown+breakdown",
+          "round": 1,
+          "score": -0.106133063942386,
+          "indexes": {
+            "spx": {
+              "median": -0.037698365767827854,
+              "positive_fraction": 0.32142857142857145
+            },
+            "ndx": {
+              "median": -0.106133063942386,
+              "positive_fraction": 0.25
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "breakout+hybrid_confirm",
+          "round": 2,
+          "score": -0.10733919315429868,
+          "indexes": {
+            "spx": {
+              "median": -0.028885798499411086,
+              "positive_fraction": 0.35714285714285715
+            },
+            "ndx": {
+              "median": -0.10733919315429868,
+              "positive_fraction": 0.25
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "trend+hybrid_confirm",
+          "round": 2,
+          "score": -0.10889677323306175,
+          "indexes": {
+            "spx": {
+              "median": -0.061551034365726426,
+              "positive_fraction": 0.25
+            },
+            "ndx": {
+              "median": -0.10889677323306175,
+              "positive_fraction": 0.25
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "breakout+breakdown",
+          "round": 1,
+          "score": -0.11070825953696586,
+          "indexes": {
+            "spx": {
+              "median": -0.07046781927331175,
+              "positive_fraction": 0.21428571428571427
+            },
+            "ndx": {
+              "median": -0.11070825953696586,
+              "positive_fraction": 0.25
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "breakout+hybrid",
+          "round": 2,
+          "score": -0.11990745727320944,
+          "indexes": {
+            "spx": {
+              "median": -0.04359031208325266,
+              "positive_fraction": 0.25
+            },
+            "ndx": {
+              "median": -0.11990745727320944,
+              "positive_fraction": 0.25
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "rebound+breakdown",
+          "round": 1,
+          "score": -0.14351141371216158,
+          "indexes": {
+            "spx": {
+              "median": -0.05937267773628979,
+              "positive_fraction": 0.14285714285714285
+            },
+            "ndx": {
+              "median": -0.14351141371216158,
+              "positive_fraction": 0.17857142857142858
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        }
+      ]
+    },
+    {
+      "cutoff": 2019,
+      "selected": "hold",
+      "diagnostic": "trend+trail16",
+      "hypotheses": [
+        {
+          "rule": "trend+trail16",
+          "round": 2,
+          "score": 0.0,
+          "indexes": {
+            "spx": {
+              "median": 0.0,
+              "positive_fraction": 0.034482758620689655
+            },
+            "ndx": {
+              "median": 0.0,
+              "positive_fraction": 0.13793103448275862
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "breakout+trail16",
+          "round": 2,
+          "score": -0.007505314795414192,
+          "indexes": {
+            "spx": {
+              "median": 0.0,
+              "positive_fraction": 0.13793103448275862
+            },
+            "ndx": {
+              "median": -0.007505314795414192,
+              "positive_fraction": 0.10344827586206896
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "cooldown_confirm+trail12",
+          "round": 2,
+          "score": -0.04414093350315301,
+          "indexes": {
+            "spx": {
+              "median": -0.002685223605188969,
+              "positive_fraction": 0.06896551724137931
+            },
+            "ndx": {
+              "median": -0.04414093350315301,
+              "positive_fraction": 0.13793103448275862
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "breakout+trail12",
+          "round": 1,
+          "score": -0.050766895354376174,
+          "indexes": {
+            "spx": {
+              "median": 0.0,
+              "positive_fraction": 0.1724137931034483
+            },
+            "ndx": {
+              "median": -0.050766895354376174,
+              "positive_fraction": 0.20689655172413793
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "trend+trail12",
+          "round": 1,
+          "score": -0.05085589033023655,
+          "indexes": {
+            "spx": {
+              "median": -0.008076234717262598,
+              "positive_fraction": 0.06896551724137931
+            },
+            "ndx": {
+              "median": -0.05085589033023655,
+              "positive_fraction": 0.20689655172413793
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "cooldown+trail12",
+          "round": 1,
+          "score": -0.05673697222931681,
+          "indexes": {
+            "spx": {
+              "median": -0.002088676901065706,
+              "positive_fraction": 0.10344827586206896
+            },
+            "ndx": {
+              "median": -0.05673697222931681,
+              "positive_fraction": 0.10344827586206896
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "rebound_fast+trail12",
+          "round": 2,
+          "score": -0.06050197914229691,
+          "indexes": {
+            "spx": {
+              "median": -0.008076234717262598,
+              "positive_fraction": 0.06896551724137931
+            },
+            "ndx": {
+              "median": -0.06050197914229691,
+              "positive_fraction": 0.10344827586206896
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "trend+distribution",
+          "round": 1,
+          "score": -0.060537809126141484,
+          "indexes": {
+            "spx": {
+              "median": -0.060537809126141484,
+              "positive_fraction": 0.10344827586206896
+            },
+            "ndx": {
+              "median": -0.05192421579078263,
+              "positive_fraction": 0.3793103448275862
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "rebound_confirm+trail12",
+          "round": 2,
+          "score": -0.06418302871654774,
+          "indexes": {
+            "spx": {
+              "median": -0.008076234717262598,
+              "positive_fraction": 0.06896551724137931
+            },
+            "ndx": {
+              "median": -0.06418302871654774,
+              "positive_fraction": 0.13793103448275862
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "rebound+trail12",
+          "round": 1,
+          "score": -0.06527183725804109,
+          "indexes": {
+            "spx": {
+              "median": -0.00902053001456668,
+              "positive_fraction": 0.034482758620689655
+            },
+            "ndx": {
+              "median": -0.06527183725804109,
+              "positive_fraction": 0.034482758620689655
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "trend+trail8",
+          "round": 2,
+          "score": -0.07490746701209189,
+          "indexes": {
+            "spx": {
+              "median": -0.008076234717262598,
+              "positive_fraction": 0.1724137931034483
+            },
+            "ndx": {
+              "median": -0.07490746701209189,
+              "positive_fraction": 0.3448275862068966
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "cooldown+distribution",
+          "round": 1,
+          "score": -0.07727296374836296,
+          "indexes": {
+            "spx": {
+              "median": -0.06489292104161626,
+              "positive_fraction": 0.1724137931034483
+            },
+            "ndx": {
+              "median": -0.07727296374836296,
+              "positive_fraction": 0.3103448275862069
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "breakout+distribution",
+          "round": 1,
+          "score": -0.07817877323436673,
+          "indexes": {
+            "spx": {
+              "median": -0.05780555917585686,
+              "positive_fraction": 0.2413793103448276
+            },
+            "ndx": {
+              "median": -0.07817877323436673,
+              "positive_fraction": 0.20689655172413793
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "breakout+trail8",
+          "round": 2,
+          "score": -0.08032031679990331,
+          "indexes": {
+            "spx": {
+              "median": -0.008076234717262598,
+              "positive_fraction": 0.20689655172413793
+            },
+            "ndx": {
+              "median": -0.08032031679990331,
+              "positive_fraction": 0.2413793103448276
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "rebound+distribution",
+          "round": 1,
+          "score": -0.08545338388056961,
+          "indexes": {
+            "spx": {
+              "median": -0.06985659561534832,
+              "positive_fraction": 0.10344827586206896
+            },
+            "ndx": {
+              "median": -0.08545338388056961,
+              "positive_fraction": 0.2413793103448276
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "breakout+hybrid",
+          "round": 2,
+          "score": -0.09175206397391489,
+          "indexes": {
+            "spx": {
+              "median": -0.04190564634772709,
+              "positive_fraction": 0.2413793103448276
+            },
+            "ndx": {
+              "median": -0.09175206397391489,
+              "positive_fraction": 0.2413793103448276
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "trend+hybrid",
+          "round": 2,
+          "score": -0.09356726273867835,
+          "indexes": {
+            "spx": {
+              "median": -0.0905582619482328,
+              "positive_fraction": 0.1724137931034483
+            },
+            "ndx": {
+              "median": -0.09356726273867835,
+              "positive_fraction": 0.3448275862068966
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "trend+hybrid_confirm",
+          "round": 2,
+          "score": -0.09481567665486826,
+          "indexes": {
+            "spx": {
+              "median": -0.06470431558562931,
+              "positive_fraction": 0.2413793103448276
+            },
+            "ndx": {
+              "median": -0.09481567665486826,
+              "positive_fraction": 0.27586206896551724
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "trend+breakdown",
+          "round": 1,
+          "score": -0.09925738540067963,
+          "indexes": {
+            "spx": {
+              "median": -0.09925738540067963,
+              "positive_fraction": 0.27586206896551724
+            },
+            "ndx": {
+              "median": -0.07149386458459306,
+              "positive_fraction": 0.27586206896551724
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "cooldown+breakdown",
+          "round": 1,
+          "score": -0.10225653734832837,
+          "indexes": {
+            "spx": {
+              "median": -0.03445774267929563,
+              "positive_fraction": 0.3448275862068966
+            },
+            "ndx": {
+              "median": -0.10225653734832837,
+              "positive_fraction": 0.27586206896551724
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "breakout+hybrid_confirm",
+          "round": 2,
+          "score": -0.10696165535244859,
+          "indexes": {
+            "spx": {
+              "median": -0.028745054633334932,
+              "positive_fraction": 0.3793103448275862
+            },
+            "ndx": {
+              "median": -0.10696165535244859,
+              "positive_fraction": 0.2413793103448276
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "breakout+breakdown",
+          "round": 1,
+          "score": -0.10778551096064903,
+          "indexes": {
+            "spx": {
+              "median": -0.06348248814352178,
+              "positive_fraction": 0.2413793103448276
+            },
+            "ndx": {
+              "median": -0.10778551096064903,
+              "positive_fraction": 0.2413793103448276
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        },
+        {
+          "rule": "rebound+breakdown",
+          "round": 1,
+          "score": -0.14325598989917407,
+          "indexes": {
+            "spx": {
+              "median": -0.05886613968227514,
+              "positive_fraction": 0.13793103448275862
+            },
+            "ndx": {
+              "median": -0.14325598989917407,
+              "positive_fraction": 0.20689655172413793
+            }
+          },
+          "eligible": false,
+          "reason": "nonpositive median or fewer than 55% wins"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "completed": true,
+  "date": "2026-11-08",
+  "model_assets": 14,
+  "unique_accounts": 112,
+  "independent_audit_records": 140,
+  "gpu_fresh_replay_points": 42,
+  "future_perturbation_points": 14,
+  "focused_unique_tests_passed": 28,
+  "report_tests_repeated_after_registration": 7,
+  "real_browser": {
+    "passed": true,
+    "url": "http://127.0.0.1:7242",
+    "real_api": true,
+    "fixture_free": true,
+    "models": 2,
+    "indexes": 7,
+    "account_downloads_verified": 4,
+    "numerical_comparison": true,
+    "training_time_warning_visible": true,
+    "mobile_no_overflow": true,
+    "no_mutations": true,
+    "page_errors": []
+  },
+  "api_delivery": {
+    "actual_process": {
+      "pid": 2588,
+      "process_created": 1794139185.0278568,
+      "port": 7242
+    },
+    "process_chain": [
+      {
+        "pid": 2588,
+        "cmd": [
+          "D:\\Users\\ken\\miniforge3\\envs\\qmt\\python.exe",
+          "-B",
+          "scripts/v2_api.py"
+        ]
+      },
+      {
+        "pid": 12112,
+        "cmd": [
+          "D:/Projects/QuantDev/QuantRadar2/.venv-v2/Scripts/python.exe",
+          "-B",
+          "scripts/v2_api.py"
+        ]
+      }
+    ],
+    "initial_bare_interpreter_attempt": "failed: missing fastapi",
+    "serving_api_verified_by_real_browser": true,
+    "no_further_restart": true
+  },
+  "result_sha256": "b63776770d6d174caa0b055d0431d6293348444ce39fa7fbd1e786f5b05182c7",
+  "accounts_sha256": "d5ca0a871a0cdaefe8952910f834467d1dbe19b4240bee74d2dadd8cc8b0e6f8",
+  "protocol_sha256": "e2388f216dd259fd8191d73a8aab299e2cb4b7483ca8ce35394494ea1c872bd6",
+  "original_strict_reproduction_passed": 0,
+  "original_reports": 5,
+  "etf_qualified": false,
+  "point_in_time_out_of_sample": false,
+  "current_other_goal_scheduling_preserved": true,
+  "no_orders": true,
+  "no_push": true
+}

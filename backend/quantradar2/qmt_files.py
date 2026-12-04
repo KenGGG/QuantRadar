@@ -45,6 +45,37 @@ def read_file(path,operation='daily'):
     return rows
 
 
+class StreamReader:
+    """Same pinned Rust parser in a persistent, file-only child process."""
+    def __enter__(self):
+        self.child = subprocess.Popen([str(executable()), '--stream'], stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+        return self
+
+    def read(self, path, operation='daily'):
+        if operation not in {'daily', 'minute', 'finance'}:
+            raise ValueError('Unsupported parser operation')
+        path = Path(path).resolve(strict=True)
+        before = path.stat()
+        self.child.stdin.write((json.dumps({'operation': operation, 'path': str(path)})+'\n').encode())
+        self.child.stdin.flush()
+        payload = json.loads(self.child.stdout.readline())
+        if payload.get('error') or payload.get('qmt_parser_revision') != PARSER_REVISION:
+            raise ValueError('qmt-parser: '+str(payload.get('error', 'revision mismatch')))
+        after = path.stat()
+        if (before.st_size, before.st_mtime_ns) != (after.st_size, after.st_mtime_ns):
+            raise ValueError('QMT source changed during read')
+        return payload['rows']
+
+    def __exit__(self, *args):
+        self.child.stdin.close()
+        try:
+            self.child.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            self.child.terminate(); self.child.wait(timeout=5)
+        self.child.stdout.close(); self.child.stderr.close()
+
+
 def provenance():
     return {'parser':'sunnysab/qmt-parser','revision':PARSER_REVISION,'reader':str(executable()),
             'read_only':True,'sdk_required':False,'python_environment':str(ROOT/'.venv-v2'),

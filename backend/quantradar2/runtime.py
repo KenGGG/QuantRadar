@@ -1,11 +1,19 @@
 """Explicit local runtime paths and audited engine identity."""
 from __future__ import annotations
+from .core.errors import DomainValidationError
 import hashlib, os, sys
 from dataclasses import dataclass
 from importlib.metadata import version
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[2]
+DEFAULT_QMT_ROOT = Path('D:/国信iQuant策略交易平台')
+DEFAULT_ENGINE_ROOT = ROOT.parents[1] / "BulletTrade"
+
+
+def kronos_root(runtime_root):
+    return Path(os.environ.get("QUANTRADAR2_KRONOS_ROOT", runtime_root.parent / "kronos")).resolve()
+
 
 @dataclass(frozen=True)
 class Runtime:
@@ -19,19 +27,20 @@ class Runtime:
         return cls(root,Path(os.environ.get("QUANTRADAR2_DATA_CONFIG",str(root/"data-service.env"))).resolve(),float(os.environ.get("QUANTRADAR2_TIMEOUT","1800")))
 
     def run_dir(self,run_id):
-        if len(run_id)!=32 or any(c not in "0123456789abcdef" for c in run_id):raise ValueError("Invalid run id")
+        if len(run_id)!=32 or any(c not in "0123456789abcdef" for c in run_id):raise DomainValidationError("Invalid run id")
         return self.root/"runs"/run_id
 
 def engine_identity():
     import bullet_trade
     package=Path(bullet_trade.__file__).resolve().parent
-    expected=Path(os.environ.get("QUANTRADAR2_BULLETTRADE_SOURCE","D:/Projects/BulletTrade")).resolve()
+    expected=Path(os.environ.get("QUANTRADAR2_BULLETTRADE_SOURCE",str(DEFAULT_ENGINE_ROOT))).resolve()
     if package!=expected/"bullet_trade":raise RuntimeError("Unexpected BulletTrade load path: "+str(package))
     source_hash=hashlib.sha256()
     for path in sorted(package.rglob("*.py")):
         source_hash.update(str(path.relative_to(package)).encode());source_hash.update(path.read_bytes())
     adapter_hash=hashlib.sha256()
-    for name in ["runtime.py","runner.py","provider.py","frozen.py","prepared.py","compat_engine.py"]:
+    for name in ["runtime.py","runner.py","data_service.py","provider.py","frozen.py","prepared.py","compat_engine.py",
+                 "dynamic_prepared.py","dynamic_plan.py","fundamental_query.py","qmt_history.py","qmt_files.py"]:
         path=Path(__file__).parent/name
         adapter_hash.update(name.encode());adapter_hash.update(path.read_bytes())
     configs_hash=hashlib.sha256()

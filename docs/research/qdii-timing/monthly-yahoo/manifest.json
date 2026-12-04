@@ -1,0 +1,37 @@
+{
+  "513500": {
+    "ticker": "^GSPC",
+    "yahoo_start": "1927-12-30",
+    "yahoo_end": "2026-11-05",
+    "yahoo_rows": 24830,
+    "etf_path": "513500.csv",
+    "etf_sha256": "65d6a0da0cd3b8db663d133a73a429eb56f4f561f316105bd24b05a16d9c5fde",
+    "source": {
+      "qdii-yahoo-spx-1927.json": "73321ee50c1807d72b95a328d1ff9801534a9bafe74c0b68e2b3dd10b5349223",
+      "qdii-yahoo-spx-1937.json": "33825417d5b54f0ec84077e97041136bd7577da032ce1c8cd9fc4b26c754ba55",
+      "qdii-yahoo-spx-1947.json": "f77847d583d885317c60a534a7b9dff3ea7ff3ac76ee6c8774c3e4784c33ae2f",
+      "qdii-yahoo-spx-1957.json": "53f0f3f290daeedf58925c5ee4c4cffaae6adedebee3b8d6a86abaea260fe5eb",
+      "qdii-yahoo-spx-1967.json": "314753a06dac65dcfe459f53a42a62aa09db3ed1a85f9255f2db62be4256ba9d",
+      "qdii-yahoo-spx-1977.json": "dc47c6352616f098244a0716de090a44213fa1620344e5e8f96d7b7cd0658ea2",
+      "qdii-yahoo-spx-1987.json": "57d622498130db0d1d201c2129140105c9a7645230e4a52ef771de25ca64cefa",
+      "qdii-yahoo-spx-1997.json": "06bad4bd9c57304f20dc75014e670ec79d0762ebc8fcb67e2b622cc821807f8e",
+      "qdii-yahoo-spx-2007.json": "ef76765bb473bcd97f44ec3768cbf11f4f02f4e93cc196e9f5f7b356cc295b2b",
+      "qdii-yahoo-spx-2017.json": "e6860e7e69e88516628bfdd7a3ff9b13b1c76c09287652f1abd2608ee0fe6644"
+    }
+  },
+  "513100": {
+    "ticker": "^NDX",
+    "yahoo_start": "1985-10-01",
+    "yahoo_end": "2026-11-05",
+    "yahoo_rows": 10355,
+    "etf_path": "513100.csv",
+    "etf_sha256": "71a4107900e5dfeaf5a225665622c8f0d51f31f289ea6e8934069981eba948c9",
+    "source": {
+      "qdii-yahoo-ndx-1985.json": "721474e9b54ad840a4b7053c70806595e106ce0d4a36e9762c4c0d4cb7a4c60f",
+      "qdii-yahoo-ndx-1995.json": "7a092f964b15dcc3ff7a34dd9ff3dee071f6734ee55edebb4ed87aaf1b42066d",
+      "qdii-yahoo-ndx-2005.json": "2ad4381614f8a9cb963b6ea993729a59b5544c1696316785738ed9af573eb218",
+      "qdii-yahoo-ndx-2015.json": "dd02582f1b96b35585f8ba71bbad9ed968a3c5e7cda6adff2af4adc9e776fcea",
+      "qdii-yahoo-ndx-2025.json": "e22bb0d4a1375aaf731a3670a5b54164ed12a7d4a8d565e3bf16e0f1ccc9e7fe"
+    }
+  }
+}

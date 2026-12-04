@@ -1,4 +1,6 @@
 """Single-writer bounded RD-style coordinator, outside the BulletTrade slot."""
+from ..core.errors import DomainValidationError
+from ..core.errors import NotFoundError
 import hashlib
 import json
 from pathlib import Path
@@ -35,7 +37,7 @@ class PatternResearch:
             db.execute('CREATE TABLE IF NOT EXISTS pattern_sessions (id TEXT PRIMARY KEY, body_json TEXT NOT NULL, updated_at TEXT NOT NULL)')
 
     def directory(self,identity):
-        if len(identity)!=32 or any(c not in '0123456789abcdef' for c in identity):raise ValueError('Invalid session ID')
+        if len(identity)!=32 or any(c not in '0123456789abcdef' for c in identity):raise DomainValidationError('Invalid session ID')
         return self.runtime.root/'pattern-research'/identity
 
     def sessions(self):
@@ -46,7 +48,7 @@ class PatternResearch:
         self.directory(identity)
         with self.store.connection() as db:
             row=db.execute('SELECT body_json FROM pattern_sessions WHERE id=?',(identity,)).fetchone()
-        if not row:raise KeyError(identity)
+        if not row:raise NotFoundError(identity)
         body=json.loads(row[0]);body['progress']=progress(body)
         return body
 
@@ -71,30 +73,33 @@ class PatternResearch:
         securities=config.get('securities',sorted(set(DEFAULT_SECURITIES+[config.get('seed_security','600519.XSHG')])))
         import re
         if not isinstance(securities,list) or not 2<=len(securities)<=30 or any(not re.fullmatch(r'\d{6}\.(XSHG|XSHE)',s) for s in securities):
-            raise ValueError('Declare 2 to 30 valid securities')
+            raise DomainValidationError('Declare 2 to 30 valid securities')
         defaults=dict(securities=sorted(set(securities)),seed_security='600519.XSHG',seed_start='2020-03-20',seed_end='2020-07-15',
                       data_start='2014-01-01',data_end='2026-10-16',development_start='2021-01-01',development_end='2023-12-29',
                       sealed_start='2024-01-01',rounds=2,initial_cash=500000,horizon=60,target_return=.15,max_drawdown=.15,
                       objective='annual_return - max_drawdown',max_seconds=7200)
         defaults['purpose']='研究指定形态的早期量价条件与持有退出策略'
-        if set(config)-set(defaults):raise ValueError('Unknown research setting')
+        if set(config)-set(defaults):raise DomainValidationError('Unknown research setting')
         defaults.update(config);defaults['securities']=sorted(set(securities))
         c=defaults
-        if c['seed_security'] not in securities:raise ValueError('Seed must be in declared pool')
-        dates=[date.fromisoformat(c[k]) for k in ['data_start','seed_start','seed_end','development_start','development_end','sealed_start','data_end']]
-        if not dates[0]<=dates[1]<dates[2]<dates[3]<dates[4]<dates[5]<=dates[6]:raise ValueError('Invalid temporal boundaries')
-        if type(c['rounds']) is not int or not 2<=c['rounds']<=6:raise ValueError('Round budget must be 2 to 6')
-        if c['objective']!='annual_return - max_drawdown':raise ValueError('Objective is frozen')
-        if not 0<c['target_return']<2 or not 0<c['max_drawdown']<1 or not 2<=c['horizon']<=252:raise ValueError('Invalid target label')
-        if not 30<=c['max_seconds']<=28800 or not 0<c['initial_cash']<=1e9:raise ValueError('Invalid resource budget')
+        if c['seed_security'] not in securities:raise DomainValidationError('Seed must be in declared pool')
+        try:
+            dates=[date.fromisoformat(c[k]) for k in ['data_start','seed_start','seed_end','development_start','development_end','sealed_start','data_end']]
+        except (TypeError, ValueError) as error:
+            raise DomainValidationError("Research dates must use YYYY-MM-DD") from error
+        if not dates[0]<=dates[1]<dates[2]<dates[3]<dates[4]<dates[5]<=dates[6]:raise DomainValidationError('Invalid temporal boundaries')
+        if type(c['rounds']) is not int or not 2<=c['rounds']<=6:raise DomainValidationError('Round budget must be 2 to 6')
+        if c['objective']!='annual_return - max_drawdown':raise DomainValidationError('Objective is frozen')
+        if not 0<c['target_return']<2 or not 0<c['max_drawdown']<1 or not 2<=c['horizon']<=252:raise DomainValidationError('Invalid target label')
+        if not 30<=c['max_seconds']<=28800 or not 0<c['initial_cash']<=1e9:raise DomainValidationError('Invalid resource budget')
         hermes.executable()
         with self.lock,self.store.connection() as db:
             for row in db.execute('SELECT body_json FROM pattern_sessions'):
                 old=json.loads(row[0])
                 if old['submission_key']==submission_key:
-                    if old['config']!=c:raise ValueError('Submission key reused with different settings')
+                    if old['config']!=c:raise DomainValidationError('Submission key reused with different settings')
                     return old
-                if old['status']=='RUNNING':raise ValueError('A pattern research session is already running')
+                if old['status']=='RUNNING':raise DomainValidationError('A pattern research session is already running')
             identity=uuid.uuid4().hex
             body=dict(id=identity,submission_key=submission_key,config=c,status='DRAFT',stage='TARGET',
                       created_at=now(),rounds=[],logs=[],error=None,elapsed_seconds=0)
@@ -102,24 +107,41 @@ class PatternResearch:
         self.save(body)
         return body
 
+    def recover(self):
+        with self.store.connection() as db:
+            db.execute("BEGIN IMMEDIATE")
+            self.recover_sessions(db)
+
+    def recover_sessions(self, db, starting=False):
+        for record in db.execute("SELECT body_json FROM pattern_sessions").fetchall():
+            session = json.loads(record[0])
+            if session["status"] != "RUNNING":
+                continue
+            owner = session.get("owner")
+            alive = False
+            if owner:
+                try:
+                    alive = abs(psutil.Process(owner["pid"]).create_time() - owner["created"]) < .001
+                except psutil.NoSuchProcess:
+                    pass
+                except psutil.AccessDenied:
+                    alive = True
+            if alive:
+                if starting:
+                    raise DomainValidationError("A research coordinator already owns a running session")
+                continue
+            session["status"] = "INTERRUPTED"
+            db.execute("UPDATE pattern_sessions SET body_json=?,updated_at=? WHERE id=?",
+                       (encode(session), now(), session["id"]))
+
     def start(self,identity):
         with self.lock:
-            if self.thread and self.thread.is_alive():raise ValueError('Coordinator is busy')
+            if self.thread and self.thread.is_alive():raise DomainValidationError('Coordinator is busy')
             body=self.get(identity)
             if body['status']=='SUCCEEDED':return body
             with self.store.connection() as db:
                 db.execute('BEGIN IMMEDIATE')
-                for record in db.execute('SELECT body_json FROM pattern_sessions'):
-                    other=json.loads(record[0]);owner=other.get('owner')
-                    if other['status']!='RUNNING':continue
-                    if owner:
-                        try:
-                            process=psutil.Process(owner['pid'])
-                            if abs(process.create_time()-owner['created'])<.001:
-                                raise ValueError('A research coordinator already owns a running session')
-                        except psutil.Error:pass
-                    other['status']='INTERRUPTED'
-                    db.execute('UPDATE pattern_sessions SET body_json=?,updated_at=? WHERE id=?',(encode(other),now(),other['id']))
+                self.recover_sessions(db, starting=True)
                 body.update(status='RUNNING',error=None,owner=dict(pid=os.getpid(),created=psutil.Process().create_time()))
                 db.execute('UPDATE pattern_sessions SET body_json=?,updated_at=? WHERE id=?',(encode(body),now(),identity))
             self.halt.clear()
@@ -154,9 +176,9 @@ class PatternResearch:
             previous=db.execute('SELECT request_json,revision_id FROM runs WHERE id=?',(run_id,)).fetchone()
             if previous:
                 clean=lambda value:{k:v for k,v in value.items() if k!='data_check'}
-                if clean(json.loads(previous[0]))!=clean(request) or previous[1]!=revision:raise ValueError('Run idempotency conflict')
+                if clean(self.store.unpack_request(json.loads(previous[0])))!=clean(request) or previous[1]!=revision:raise ValueError('Run idempotency conflict')
             else:
-                db.execute("INSERT INTO runs(id,revision_id,request_json,status,created_at) VALUES (?,?,?,'QUEUED',?)",(run_id,revision,encode(request),now()))
+                db.execute("INSERT INTO runs(id,revision_id,request_json,status,created_at) VALUES (?,?,?,'QUEUED',?)",(run_id,revision,self.store.pack_request(request),now()))
         return run_id
 
     def wait(self,identity,run_id):
@@ -423,7 +445,7 @@ class PatternResearch:
             body.update(status='SUCCEEDED',stage='COMPLETE')
             body['progress']=progress(body)
         elif body['status']!='SUCCEEDED':
-            raise ValueError('Complete the research session before exporting its frozen package')
+            raise DomainValidationError('Complete the research session before exporting its frozen package')
         trace=Trace()
         for row in body['rounds']:
             if row.get('metrics'):

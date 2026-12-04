@@ -10,7 +10,10 @@
     "preview": "vite preview --config vite.v2.config.ts",
     "typecheck": "tsc --noEmit",
     "dev:v2": "vite --config vite.v2.config.ts",
-    "build:v2": "tsc --noEmit && vite build --config vite.v2.config.ts"
+    "build:v2": "tsc --noEmit && vite build --config vite.v2.config.ts",
+    "test": "vitest run",
+    "lint": "eslint src",
+    "format": "prettier --write src"
   },
   "dependencies": {
     "@ant-design/icons": "^5.5.1",
@@ -24,8 +27,12 @@
   "devDependencies": {
     "@types/react": "^18.3.3",
     "@types/react-dom": "^18.3.0",
-    "@vitejs/plugin-react": "^4.3.1",
+    "@vitejs/plugin-react": "^6.3.0",
+    "eslint": "^10.16.0",
+    "prettier": "^3.10.1",
     "typescript": "^5.5.4",
-    "vite": "^5.4.2"
+    "typescript-eslint": "^8.74.0",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
   }
 }

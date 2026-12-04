@@ -1,0 +1,24 @@
+[
+  {
+    "fund": "513500",
+    "session": "2026-11-06",
+    "us_close_date": "2026-11-05",
+    "research_rule": "trend+trail16",
+    "instruction": "WAIT",
+    "qualified": false,
+    "diagnostic_sleeve_target": 1.0,
+    "policy_sleeve_target": 1.0,
+    "condition": "Research monitor; verify live qualification and execution inputs"
+  },
+  {
+    "fund": "513100",
+    "session": "2026-11-06",
+    "us_close_date": "2026-11-05",
+    "research_rule": "trend+trail16",
+    "instruction": "WAIT",
+    "qualified": false,
+    "diagnostic_sleeve_target": 1.0,
+    "policy_sleeve_target": 1.0,
+    "condition": "Research monitor; verify live qualification and execution inputs"
+  }
+]

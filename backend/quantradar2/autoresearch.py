@@ -1,4 +1,6 @@
 """Persistent bounded research jobs. Hermes proposes; QuantRadar executes."""
+from .core.errors import DomainValidationError
+from .core.errors import NotFoundError
 import json
 import threading
 import time
@@ -45,7 +47,7 @@ class AutoResearch:
         with self.store.connection() as db:
             row=db.execute('SELECT * FROM research_jobs WHERE id=?',(identity,)).fetchone()
         if not row:
-            raise KeyError(identity)
+            raise NotFoundError(identity)
         return dict(json.loads(row['body_json']),id=identity,study_id=row['study_id'],kind=row['kind'],status=row['status'],created_at=row['created_at'])
 
     def _update(self, identity, status=None, **updates):
@@ -71,23 +73,23 @@ class AutoResearch:
             study=self.research.study(study_id)
             require(assess(self.store.revision(study['revision_id'])['source'],study['run_config']))
         if kind not in {'analysis','auto'}:
-            raise ValueError('Unknown research job kind')
+            raise DomainValidationError('Unknown research job kind')
         if type(max_experiments) is not int or not 1<=max_experiments<=10 or type(max_seconds) is not int or not 30<=max_seconds<=7200:
-            raise ValueError('Research budget out of range')
+            raise DomainValidationError('Research budget out of range')
         allowed=allowed_parameters or {'allocation':[.99,.9,.8,.7,.5]}
         if not isinstance(allowed,dict) or not allowed or len(allowed)>7:
-            raise ValueError('Allowed parameters must be a bounded map')
+            raise DomainValidationError('Allowed parameters must be a bounded map')
         for name,values in allowed.items():
             if not isinstance(values,list) or not 1<=len(values)<=20:
-                raise ValueError('Each parameter requires 1 to 20 allowed values')
+                raise DomainValidationError('Each parameter requires 1 to 20 allowed values')
             for value in values:self.research.validate_parameters({name:value})
         criteria=criteria or {}
         if set(criteria)-{'max_drawdown','minimum_annual_return'}:
-            raise ValueError('Unknown evaluation criterion')
+            raise DomainValidationError('Unknown evaluation criterion')
         for key,value in criteria.items():
             import math
             if type(value) not in (float,int) or not math.isfinite(value) or not (-1<=value<=1 if key=='minimum_annual_return' else 0<value<=1):
-                raise ValueError('Invalid evaluation criterion')
+                raise DomainValidationError('Invalid evaluation criterion')
         # Fail before making a job if Hermes has not been installed.
         hermes.executable()
         config=dict(max_experiments=max_experiments,max_seconds=max_seconds,allowed_parameters=allowed,
@@ -99,11 +101,11 @@ class AutoResearch:
             if existing:
                 old=json.loads(existing['body_json'])
                 if existing['kind']!=kind or any(old.get(k)!=v for k,v in config.items()):
-                    raise ValueError('Job submission key reused for different inputs')
+                    raise DomainValidationError('Job submission key reused for different inputs')
                 identity=existing['id']
             else:
                 if db.execute("SELECT 1 FROM research_jobs WHERE status='RUNNING'").fetchone():
-                    raise ValueError('A Hermes research job is already running')
+                    raise DomainValidationError('A Hermes research job is already running')
                 identity=uuid.uuid4().hex
                 db.execute('INSERT INTO research_jobs VALUES (?,?,?,?,?,?,?)',
                            (identity,study_id,kind,'RUNNING',encode(dict(config,experiments=[],analyses=[],error=None)),now(),now()))

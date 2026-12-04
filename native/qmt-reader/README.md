@@ -10,6 +10,12 @@ file's raw previous close; no automatic adjustment or suspension inference.
 Finance output preserves column order, duplicate names and unknown columns.
 Parsing alone does not qualify historical financial publication semantics.
 
+Some BigQMT daily files have a leading 64-byte metadata record with the exact
+record id `0x7ffffffffffffffe`. The bridge removes only that record before
+calling the pinned DailyReader. It never discards arbitrary bad quotes. This
+layout was checked against QMT native history for 002605; source files are not
+rewritten by the reader.
+
 Build: `.venv-v2/Scripts/python.exe scripts/v2_build_qmt_reader.py`.
 The builder uses cargo already on PATH, or the isolated toolchain under
 `var/toolchain`. It installs only `var/bin/qmt-reader.exe`.

@@ -1,0 +1,101 @@
+[
+  {
+    "fund": "513500",
+    "session": "2026-11-06",
+    "rule": "hold",
+    "index_close_date": "2026-11-05",
+    "model_target": 0.5,
+    "instruction": "WAIT",
+    "next_condition": "Research monitor only; independent trading qualification required",
+    "primary": true,
+    "assigned_sleeve": 0.5
+  },
+  {
+    "fund": "159612",
+    "session": "2026-11-06",
+    "rule": "hold",
+    "index_close_date": "2026-11-05",
+    "model_target": 0.0,
+    "instruction": "WAIT",
+    "next_condition": "Research monitor only; independent trading qualification required",
+    "primary": false,
+    "assigned_sleeve": 0.0
+  },
+  {
+    "fund": "159655",
+    "session": "2026-11-06",
+    "rule": "hold",
+    "index_close_date": "2026-11-05",
+    "model_target": 0.0,
+    "instruction": "WAIT",
+    "next_condition": "Research monitor only; independent trading qualification required",
+    "primary": false,
+    "assigned_sleeve": 0.0
+  },
+  {
+    "fund": "513650",
+    "session": "2026-11-06",
+    "rule": "hold",
+    "index_close_date": "2026-11-05",
+    "model_target": 0.0,
+    "instruction": "WAIT",
+    "next_condition": "Research monitor only; independent trading qualification required",
+    "primary": false,
+    "assigned_sleeve": 0.0
+  },
+  {
+    "fund": "513100",
+    "session": "2026-11-06",
+    "rule": "hold",
+    "index_close_date": "2026-11-05",
+    "model_target": 0.5,
+    "instruction": "WAIT",
+    "next_condition": "Research monitor only; independent trading qualification required",
+    "primary": true,
+    "assigned_sleeve": 0.5
+  },
+  {
+    "fund": "159941",
+    "session": "2026-11-06",
+    "rule": "hold",
+    "index_close_date": "2026-11-05",
+    "model_target": 0.0,
+    "instruction": "WAIT",
+    "next_condition": "Research monitor only; independent trading qualification required",
+    "primary": false,
+    "assigned_sleeve": 0.0
+  },
+  {
+    "fund": "513300",
+    "session": "2026-11-06",
+    "rule": "hold",
+    "index_close_date": "2026-11-05",
+    "model_target": 0.0,
+    "instruction": "WAIT",
+    "next_condition": "Research monitor only; independent trading qualification required",
+    "primary": false,
+    "assigned_sleeve": 0.0
+  },
+  {
+    "fund": "159501",
+    "session": "2026-11-06",
+    "rule": "hold",
+    "index_close_date": "2026-11-05",
+    "model_target": 0.0,
+    "instruction": "WAIT",
+    "next_condition": "Research monitor only; independent trading qualification required",
+    "primary": false,
+    "assigned_sleeve": 0.0
+  },
+  {
+    "fund": "159696",
+    "session": "2026-11-06",
+    "rule": "hold",
+    "index_close_date": "2026-11-05",
+    "model_target": 0.0,
+    "instruction": "WAIT",
+    "next_condition": "Research monitor only; independent trading qualification required",
+    "primary": false,
+    "assigned_sleeve": 0.0
+  }
+]

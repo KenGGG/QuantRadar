@@ -1,0 +1,32 @@
+[
+  {
+    "file": "development.json",
+    "canonical_sha256": "99cea903eea223b7f0fc742682c474b05d862774a7bfd7ae08f26090d96777d7",
+    "replay_sha256": "99cea903eea223b7f0fc742682c474b05d862774a7bfd7ae08f26090d96777d7",
+    "match": true
+  },
+  {
+    "file": "expanding.csv",
+    "canonical_sha256": "3d3ff3f8a0453b3bc1f0f2e565072a750b781195a0c7479a335bf9dc1e7caedf",
+    "replay_sha256": "3d3ff3f8a0453b3bc1f0f2e565072a750b781195a0c7479a335bf9dc1e7caedf",
+    "match": true
+  },
+  {
+    "file": "validation.csv",
+    "canonical_sha256": "84f120aae139416a1de028081aad97f4059350f0dd62d5a6fc5f9a0e83afaadb",
+    "replay_sha256": "84f120aae139416a1de028081aad97f4059350f0dd62d5a6fc5f9a0e83afaadb",
+    "match": true
+  },
+  {
+    "file": "qualification.json",
+    "canonical_sha256": "81b322a4f1f5347d6a29fcd425348ec80389f41f4832ada2c500e9d00ea7b062",
+    "replay_sha256": "81b322a4f1f5347d6a29fcd425348ec80389f41f4832ada2c500e9d00ea7b062",
+    "match": true
+  },
+  {
+    "file": "daily.csv.gz",
+    "canonical_sha256": "ca7a71bcedfb101f9f55c8efa001dacd01237a7e7ae94ef080de4ffc2b9b769f",
+    "replay_sha256": "ca7a71bcedfb101f9f55c8efa001dacd01237a7e7ae94ef080de4ffc2b9b769f",
+    "match": true
+  }
+]

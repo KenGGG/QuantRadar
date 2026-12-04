@@ -52,5 +52,5 @@ def test_explicit_builtins_aliases_and_real_fixed_strategy():
 def test_extras_security_pool_and_unsupported_range():
     assert resolve_requirements('pass',extras={'pool':['510300.XSHG']})[0]['securities']==['510300.XSHG']
     with pytest.raises(ValueError):resolve_requirements("get_price('510300.XSHG',count=5001)")
-    with pytest.raises(ValueError, match='get_index_stocks'):
-        resolve_requirements("pool=get_index_stocks('000300.XSHG')",benchmark='000300.XSHG')
+    dynamic,_=resolve_requirements("pool=get_index_stocks('000300.XSHG')",benchmark='000300.XSHG')
+    assert dynamic['kind']=='historical_equity' and dynamic['indexes']==['000300.XSHG']

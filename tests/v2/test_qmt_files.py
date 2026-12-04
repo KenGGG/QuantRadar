@@ -27,6 +27,23 @@ def test_actual_parser_rejects_partial_record_and_duplicate_dates(tmp_path):
     with pytest.raises(ValueError,match='layout'):read_file(path)
 
 
+def test_big_qmt_metadata_sentinel_is_not_a_quote(tmp_path):
+    path=bars(tmp_path,'600001',['2024-01-02','2024-01-03'])
+    quotes=path.read_bytes()
+    header=bytearray(64)
+    struct.pack_into('<Q',header,0,0x7ffffffffffffffe)
+    struct.pack_into('<I',header,8,2254583040)
+    struct.pack_into('<I',header,36,400)
+    struct.pack_into('<2f',header,52,1.,1.)
+    path.write_bytes(header+quotes)
+    original=path.read_bytes()
+    assert [r['date'] for r in read_file(path)]==['2024-01-02','2024-01-03']
+    assert path.read_bytes()==original
+    broken=bytearray(quotes);struct.pack_into('<I',broken,8,2254583040)
+    path.write_bytes(broken)
+    with pytest.raises(ValueError,match='timestamp'):read_file(path)
+
+
 def test_financial_columns_keep_unknowns_nulls_and_announcement_date(tmp_path):
     path=tmp_path/'600001_7001.DAT';block=bytearray(1264)
     report=int(datetime(2024,6,30,tzinfo=CHINA).timestamp()*1000)

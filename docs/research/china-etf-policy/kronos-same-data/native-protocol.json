@@ -1,0 +1,21 @@
+{
+  "parent_protocol_sha256": "e2388f216dd259fd8191d73a8aab299e2cb4b7483ca8ce35394494ea1c872bd6",
+  "source": "same exact frozen input CSVs and same forecast files",
+  "kronos_ledger": "existing quantradar2.kronos_research.backtest",
+  "entry": "next session open",
+  "exit": "fifth held session close",
+  "threshold": 0.005,
+  "initial_cash": 100000,
+  "costs_bps": [
+    0,
+    20
+  ],
+  "controls": "MA20 and hold: previous-close signal, next-open execution",
+  "evidence_kind": "retrospective existing-weight diagnostic; not point-in-time ETF performance",
+  "primary_presentation": "native next-open, trained model, 20bp; matched next-close also retained",
+  "code_sha256": {
+    "scripts\\v2_kronos_native_same_data.py": "a209e031144af7ddacad4728dba8b3502134fefa0638c9515dc00b3255778244",
+    "backend\\quantradar2\\kronos_research.py": "64fd3af2b4a6e75f1fe7831637f3b6bd64a9329ca253b8f7e78fd6b814b46cd0",
+    "backend\\quantradar2\\policy_flow.py": "db949d93a62f4ed59ea2f7813689bc71ea7c0c1189a1961a0d4b5cc1a13804c2"
+  }
+}

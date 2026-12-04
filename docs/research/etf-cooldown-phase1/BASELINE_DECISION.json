@@ -1,0 +1,13 @@
+{
+  "window": 20,
+  "multiple": 2,
+  "cooldown": 60,
+  "exit_rule": "hold_60",
+  "stop": 0.08,
+  "decision": "retain inherited baseline; no proven superior cooldown",
+  "development_only_selection": true,
+  "history_previously_seen": true,
+  "rolling_status": "retrospective temporal sensitivity, not unseen validation",
+  "model_session": "20261023_090849_c8f087",
+  "formal_qualified": false
+}

@@ -1,0 +1,116 @@
+{
+  "version": 2,
+  "base_run": "dfc158406517427ab99cd9e77e04b8b8",
+  "input_source_run": "5b4f252d14284a66b70da1b6e50905b6",
+  "initial_cash": 100000,
+  "start": "2019-01-01",
+  "end": "2025-12-31",
+  "stock_scope": "sh_sz_a_shares_only",
+  "live_trading": false,
+  "cases": [
+    {
+      "id": "baseline",
+      "label": "原策略基线",
+      "kind": "baseline"
+    },
+    {
+      "id": "etf_equal_hold",
+      "label": "三ETF初始等权持有",
+      "kind": "control",
+      "mode": "equal_hold"
+    },
+    {
+      "id": "etf_original_funding",
+      "label": "ETF原资金规则（取消股票）",
+      "kind": "control",
+      "mode": "etf_funding"
+    },
+    {
+      "id": "commission_2x",
+      "label": "佣金2倍",
+      "kind": "stress",
+      "commission_multiplier": 2
+    },
+    {
+      "id": "commission_3x",
+      "label": "佣金3倍",
+      "kind": "stress",
+      "commission_multiplier": 3
+    },
+    {
+      "id": "slippage_10bp",
+      "label": "价格滑点额外10bp",
+      "kind": "stress",
+      "extra_slippage_bp": 10
+    },
+    {
+      "id": "slippage_20bp",
+      "label": "价格滑点额外20bp",
+      "kind": "stress",
+      "extra_slippage_bp": 20
+    },
+    {
+      "id": "friction_20bp",
+      "label": "全资产额外20bp成交成本",
+      "kind": "stress",
+      "extra_cost_bp": 20
+    },
+    {
+      "id": "delay_1d",
+      "label": "决策延迟1交易日执行",
+      "kind": "stress",
+      "delay_days": 1
+    },
+    {
+      "id": "delay_2d",
+      "label": "决策延迟2交易日执行",
+      "kind": "stress",
+      "delay_days": 2
+    },
+    {
+      "id": "combined",
+      "label": "组合：佣金3倍＋额外20bp成本＋延迟1日",
+      "kind": "stress",
+      "commission_multiplier": 3,
+      "extra_cost_bp": 20,
+      "delay_days": 1
+    }
+  ],
+  "identity": {
+    "source_sha256": "9495050b622068ba31c1ce5fd74a74728d0255c9e74abc1a5d86c8f3b18523d8",
+    "snapshot_manifest_sha256": "fc0b75b7b9a91f4117d6433b7465ddd80f5c5c5525bec4a36b29e7f9ca32278f",
+    "base_request_sha256": "deffccf2fd3e1a56fcb7b0a66cb1095822be8616495e200f0abbb19e645b6b98",
+    "implementation_sha256": "f670a6d038641ed424e199b007f6e7ff472d425bebb5b52229e35a192542cf3e",
+    "native_environment": {
+      "adapter_fingerprint": "1037de667cc0c31951910a89ca4d211cfe21dd12dc6fe3d2c42bbb02505cec2a",
+      "native_config_fingerprint": "e8d60caef396fa2e2841d418b013d17bfef127236904d78a2cc3da48ac4b141f",
+      "source_fingerprint": "0414f86bce593aa0873dedb99baa2b5d4bad8820c352600228f58594971fbf48",
+      "dependency_versions": {
+        "pandas": "2.3.3",
+        "numpy": "2.5.3",
+        "bullet-trade": "0.10.0"
+      },
+      "python": "D:\\Projects\\QuantDev\\QuantRadar2\\.venv-v2\\Scripts\\python.exe",
+      "python_version": "3.12.15 | packaged by conda-forge | (main, Oct  6 2026, 23:39:35) [MSC v.1944 64 bit (AMD64)]",
+      "bullettrade_version": "0.10.0",
+      "bullettrade_source": "D:\\Projects\\BulletTrade\\bullet_trade",
+      "engine_sha256": "bcc59905f82b35a2f7d73bc876cdf4fb7335b3eaebb7ccd23c9a1b9755390328"
+    }
+  },
+  "superseded_diagnostic_plan_sha256": "3bb964d819cedc26e3923bc88f7baae7728b536599d5a441ab9e16156ad5ec84",
+  "case_parameters_unchanged": true,
+  "execution_correction": "301 ChiNext and689 STAR included in20% board limits; old diagnostics preserved, all scenarios rerun",
+  "attribution": "market value + cumulative sales - purchases - costs + distributions; percentage points of initial capital",
+  "equal_hold": "one third initial budget per ETF at first session; whole lots/fees; cash dividends retained; no rebalancing",
+  "delay": "freeze candidates/funds/1% budget, execute original trader 1/2 official sessions later; recheck current prices, cash and positions; discard final pending signals",
+  "price_slippage": "base one-way12.3bp plus10/20bp, original protective prices still bind, especially ETF buys",
+  "extra_cost": "additional20bp on all traded notionals as cash execution friction, separated from base stamp tax in exports",
+  "fees": "multiply commissions and minimum commission only; base stamp tax unchanged",
+  "limitations": [
+    "股票范围按用户要求限定沪深A股，历史指数成分中的北交所证券在计算10%小市值池之前排除；原ETF资金规则保留。",
+    "日线近似：盘中回调按当日开盘价观察和成交，日终按收盘价估值；不是09:35真实行情回测。",
+    "财务按同报告利润表/资产负债表/现金流量表公告日对齐；缺失值保留，采用QMT当前保存的报表版本，历史修订版本不可恢复。",
+    "无K线日按不可交易处理、以前一有效收盘价估值；涨跌停按历史ST和板块规则估算，未建模逐笔流动性和IPO特殊限价。",
+    "扣非ROE由扣非归母净利润及报告加权ROE推导；少量缺失加权分母时使用期初期末归母权益均值，筛选仍严格要求扣非ROE>0。"
+  ]
+}

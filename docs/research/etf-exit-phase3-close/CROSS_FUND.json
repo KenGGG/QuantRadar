@@ -1,0 +1,98 @@
+[
+  {
+    "period": "development",
+    "label": "hold_60-stop0.06",
+    "return_improved_funds": 5,
+    "drawdown_improved_funds": 5,
+    "worst_fund_drawdown": -0.3936558273879872,
+    "annual_return_difference": {
+      "510050.XSHG": -0.0007739542592167005,
+      "510300.XSHG": -0.0329005856179214,
+      "510500.XSHG": 0.005386665368496885,
+      "512100.XSHG": 0.007228888103604201,
+      "588000.XSHG": 0.0160977487560011,
+      "159915.XSHE": 0.011583467506840004,
+      "159949.XSHE": 0.02280344297515599
+    }
+  },
+  {
+    "period": "development",
+    "label": "hold_60-stop0.08",
+    "return_improved_funds": 0,
+    "drawdown_improved_funds": 0,
+    "worst_fund_drawdown": -0.3442734923512256,
+    "annual_return_difference": {
+      "510050.XSHG": 0.0,
+      "510300.XSHG": 0.0,
+      "510500.XSHG": 0.0,
+      "512100.XSHG": 0.0,
+      "588000.XSHG": 0.0,
+      "159915.XSHE": 0.0,
+      "159949.XSHE": 0.0
+    }
+  },
+  {
+    "period": "historical_review",
+    "label": "hold_60-stop0.06",
+    "return_improved_funds": 5,
+    "drawdown_improved_funds": 5,
+    "worst_fund_drawdown": -0.2523153822916708,
+    "annual_return_difference": {
+      "510050.XSHG": 0.0073607489852918,
+      "510300.XSHG": -0.012744261321194102,
+      "510500.XSHG": 0.008133922972746399,
+      "512100.XSHG": -0.0861728816745983,
+      "588000.XSHG": 0.03273360178304641,
+      "159915.XSHE": 0.00011846435717070836,
+      "159949.XSHE": 0.01887599202304771
+    }
+  },
+  {
+    "period": "historical_review",
+    "label": "hold_60-stop0.08",
+    "return_improved_funds": 0,
+    "drawdown_improved_funds": 0,
+    "worst_fund_drawdown": -0.2665291281269019,
+    "annual_return_difference": {
+      "510050.XSHG": 0.0,
+      "510300.XSHG": 0.0,
+      "510500.XSHG": 0.0,
+      "512100.XSHG": 0.0,
+      "588000.XSHG": 0.0,
+      "159915.XSHE": 0.0,
+      "159949.XSHE": 0.0
+    }
+  },
+  {
+    "period": "full",
+    "label": "hold_60-stop0.06",
+    "return_improved_funds": 5,
+    "drawdown_improved_funds": 5,
+    "worst_fund_drawdown": -0.4786225365286007,
+    "annual_return_difference": {
+      "510050.XSHG": 0.0031962952681300998,
+      "510300.XSHG": -0.0233338373778846,
+      "510500.XSHG": 0.006690762355017921,
+      "512100.XSHG": -0.0352707988014742,
+      "588000.XSHG": 0.023516564112300103,
+      "159915.XSHE": 0.006140068234999199,
+      "159949.XSHE": 0.020942279995200208
+    }
+  },
+  {
+    "period": "full",
+    "label": "hold_60-stop0.08",
+    "return_improved_funds": 0,
+    "drawdown_improved_funds": 0,
+    "worst_fund_drawdown": -0.4011549169921548,
+    "annual_return_difference": {
+      "510050.XSHG": 0.0,
+      "510300.XSHG": 0.0,
+      "510500.XSHG": 0.0,
+      "512100.XSHG": 0.0,
+      "588000.XSHG": 0.0,
+      "159915.XSHE": 0.0,
+      "159949.XSHE": 0.0
+    }
+  }
+]

@@ -1,0 +1,23 @@
+{
+  "validation_rows": 763,
+  "daily_ledger_rows": 165807,
+  "daily_asset_rule_pairs": 140,
+  "nested_oos_folds": 16,
+  "full_development_hypotheses": {
+    "spx": 21,
+    "ndx": 21
+  },
+  "source_strictly_before_trade_date": true,
+  "cash_plus_shares_nav_match": true,
+  "nonnegative_cash_and_shares_to_1e_12": true,
+  "buy_and_hold_direct_ratio_parity": true,
+  "all_nine_etf_index_mappings_match_selection": true,
+  "artifact_sha256": {
+    "daily.csv.gz": "ca7a71bcedfb101f9f55c8efa001dacd01237a7e7ae94ef080de4ffc2b9b769f",
+    "development.json": "99cea903eea223b7f0fc742682c474b05d862774a7bfd7ae08f26090d96777d7",
+    "expanding.csv": "3d3ff3f8a0453b3bc1f0f2e565072a750b781195a0c7479a335bf9dc1e7caedf",
+    "selection.json": "d3d93411dce9de5e23e02c235e05e48571b2d111d5f1031e87d29cd152c46993",
+    "validation.csv": "84f120aae139416a1de028081aad97f4059350f0dd62d5a6fc5f9a0e83afaadb",
+    "qualification.json": "81b322a4f1f5347d6a29fcd425348ec80389f41f4832ada2c500e9d00ea7b062"
+  }
+}

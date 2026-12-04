@@ -57,7 +57,9 @@ def simulate(frame, actions, entry_dates, calendar, start, end, rule, stop=.08,
     trades, daily, event_log = [], [], []
     entered, entry_index, notional, income, peak, peak_index = None, None, 0., 0., 1., None
     pending = None
+    close_peak = None
     fees = 0.
+    entry_fee = 0.
     fills = []
 
     def execution_price(price, buy):
@@ -74,7 +76,9 @@ def simulate(frame, actions, entry_dates, calendar, start, end, rule, stop=.08,
         fees += fee
         fills.append(dict(date=day, time=time, quantity=-shares, price=price, fee=fee))
         trades.append(dict(entry_date=entered, exit_date=day, reason=reason,
-                           holding_sessions=sessions[day]-entry_index+1))
+                           holding_sessions=sessions[day]-entry_index+1,
+                           net_profit=shares*price-fee+income-notional-entry_fee,
+                           net_return=(shares*price-fee+income)/(notional+entry_fee)-1))
         shares = 0
         pending = None
 
@@ -116,6 +120,8 @@ def simulate(frame, actions, entry_dates, calendar, start, end, rule, stop=.08,
             if scale != 1:
                 old = shares
                 shares = math.ceil(shares*scale-1e-10)
+                if close_peak is not None:
+                    close_peak /= scale
                 event_log.append(dict(date=day, kind='split', quantity=shares-old))
         had_pending = pending is not None
         if shares and pending:
@@ -130,7 +136,9 @@ def simulate(frame, actions, entry_dates, calendar, start, end, rule, stop=.08,
                 cash -= quantity*price+fee
                 shares = quantity
                 fees += fee
+                entry_fee = fee
                 entered, entry_index = day, sessions[day]
+                close_peak = None
                 notional, income, peak, peak_index = quantity*price, 0., 1., sessions[day]
                 fills.append(dict(date=day, time='open', quantity=quantity, price=price, fee=fee))
         if shares:
@@ -140,6 +148,12 @@ def simulate(frame, actions, entry_dates, calendar, start, end, rule, stop=.08,
             reason = exit_reason(rule, sessions[day]-entry_index+1, wealth, peak,
                 sessions[day]-peak_index, float(technical.loc[day]), float(ma.loc[day]),
                 bool(ratio.loc[day] >= 1.5 and technical.loc[day] <= previous_technical.loc[day]), stop)
+            if family == 'trailclose':
+                # Raw highest close, split-adjusted when the split becomes
+                # effective. Cash dividends are not a synthetic price gain.
+                close_peak = max(float(row.close), close_peak if close_peak is not None else float(row.close))
+                if reason is None and row.close <= close_peak*(1-float(value)):
+                    reason = 'close_price_trailing'
             if wealth > peak:
                 peak_index = sessions[day]
             peak = max(peak, wealth)
@@ -154,6 +168,7 @@ def simulate(frame, actions, entry_dates, calendar, start, end, rule, stop=.08,
     if d.empty:
         raise ValueError('Empty evaluation period')
     values = np.r_[initial_cash, d.total_value.to_numpy()]
+    returns = pd.Series(values).pct_change().dropna()
     summary = dict(rule=rule, stop=stop, total_return=float(values[-1]/initial_cash-1),
         annual_return=float((values[-1]/initial_cash)**(250/len(d))-1),
         max_drawdown=float((values/np.maximum.accumulate(values)-1).min()),
@@ -163,6 +178,10 @@ def simulate(frame, actions, entry_dates, calendar, start, end, rule, stop=.08,
         terminal_shares=shares, terminal_receivable=dividend, pending_exit=pending,
         mean_holding_sessions=float(np.mean([r['holding_sessions'] for r in trades])) if trades else None,
         formal_qualified=False)
+    summary.update(win_rate=float(np.mean([t['net_profit']>0 for t in trades])) if trades else None,
+        sharpe=float(returns.mean()/returns.std(ddof=1)*np.sqrt(250)) if returns.std(ddof=1)>0 else None,
+        calmar=summary['annual_return']/abs(summary['max_drawdown']) if summary['max_drawdown'] else None,
+        capital_utilization=float((d.positions_value/d.total_value).mean()))
     return summary, d, pd.DataFrame(fills), trades, event_log
 
 

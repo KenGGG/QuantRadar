@@ -1,0 +1,17 @@
+index,stage,rule,reductions,losing_reductions,losing_reduction_rate,bull_count,bull_capture,bear_count,bear_loss_avoided,bull_observed_slices,bull_observed_capture,bear_observed_slices,bear_observed_loss_avoided,pivots,subsequent_changes,unmatched_changes,matched_changes
+ndx,forward,hold,0,0,,0,,0,,1,1.0,0,,0,0,0,0
+ndx,forward,hold50,0,0,,0,,0,,1,0.5886904842561831,0,,0,0,0,0
+ndx,forward,ma200,16,12,0.75,0,,0,,1,0.5624292305921078,0,,0,32,32,0
+ndx,forward,recovery:return:asymmetric,0,0,,0,,0,,1,1.0,0,,0,0,0,0
+ndx,retrospective,hold,0,0,,0,,1,0.0,1,1.0,1,0.0,2,0,0,0
+ndx,retrospective,hold50,0,0,,0,,1,0.39935960375917545,1,0.5750331841515273,1,0.39935960375917545,2,0,0,0
+ndx,retrospective,ma200,11,7,0.6363636363636364,0,,1,0.5324776672510485,1,0.8601725883168846,1,0.5324776672510485,2,22,20,2
+ndx,retrospective,recovery:return:asymmetric,0,0,,0,,1,0.0,1,1.0,1,0.0,2,0,0,0
+spx,forward,hold,0,0,,0,,0,,1,1.0,0,,0,0,0,0
+spx,forward,hold50,0,0,,0,,0,,1,0.5558904125868501,0,,0,0,0,0
+spx,forward,ma200,18,13,0.7222222222222222,0,,0,,1,0.40506683604956983,0,,0,36,36,0
+spx,forward,recovery:return:asymmetric,0,0,,0,,0,,1,1.0,0,,0,0,0,0
+spx,retrospective,hold,0,0,,1,1.0,1,0.0,1,1.0,2,0.0,3,0,0,0
+spx,retrospective,hold50,0,0,,1,0.5184698452906575,1,0.4408355870676469,1,0.5184698452906575,2,0.48032442401096975,3,0,0,0
+spx,retrospective,ma200,20,12,0.6,1,0.6936553106038554,1,0.4312551532247243,1,0.6936553106038554,2,0.5338812761747402,3,40,37,3
+spx,retrospective,recovery:return:asymmetric,0,0,,1,1.0,1,0.0,1,1.0,2,0.0,3,0,0,0

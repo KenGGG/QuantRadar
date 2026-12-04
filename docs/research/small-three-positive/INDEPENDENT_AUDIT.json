@@ -1,0 +1,22 @@
+{
+  "run_id": "5b4f252d14284a66b70da1b6e50905b6",
+  "days": 1699,
+  "selection_days_passed": 1699,
+  "position_size_rule_passed": true,
+  "cash_max_error": 1.9099388737231493e-11,
+  "nav_max_error": 1.1641532182693481e-10,
+  "frozen_close_max_error": 0.0,
+  "daily_open_fill_checks": 2323,
+  "beijing_trades": 0,
+  "buy_budget_and_cash_threshold_checks": 1232,
+  "holdings_days_passed": 1699,
+  "held_rights_issues": [],
+  "smallest_decile_missing_facts_per_day": {
+    "min": 0,
+    "max": 4,
+    "mean": 0.7781047675103002
+  },
+  "trades": 2323,
+  "events": 128,
+  "status": "PASSED"
+}

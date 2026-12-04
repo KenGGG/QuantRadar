@@ -1,0 +1,10 @@
+{
+  "scripts\\v2_etf_exit_phase3.py": "bbbf45646c3fb37e6eca11ddba0ad39a59920b9bff0cd7d34cce3c5287aad961",
+  "scripts\\v2_etf_exit_phase3_native.py": "5207ca11ae3e3089b55893dcb754aa59eb46d06f920a1356e3f36681cf406a67",
+  "scripts\\v2_etf_exit_phase3_stability.py": "cda600678e9957d668d06ed90f6747b89acbd2e4fba060bcab28e4b2f0063c10",
+  "scripts\\v2_etf_exit_phase3_validate.py": "3004934310b1cc60bc61ad21cf4c2c926f8a69b86bc6582e83dda5844e4ea374",
+  "backend\\quantradar2\\etf_exit_research.py": "4d0c422393422e7d7eac8d0ad1b7064cda9b0dcbdde4308853e224c3c8d82473",
+  "tests\\v2\\test_etf_close_trail.py": "f24b31ddfa66401c276c70270f824c9e2da0af0ac554527e8d5678546be9dba4",
+  "docs\\research\\etf-exit-phase3-close\\CONTRACT.json": "84ed7a97f37e46edcd059cd0f896ba289eaa42a760930bccd05b43e7f176bcc6",
+  "docs\\research\\etf-exit-phase3-close\\CANDIDATE_FREEZE.json": "a01b37e6988b11e25d36c53410231312b19afb9f54813ea6b5d7a1416acec93f"
+}

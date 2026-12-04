@@ -1,0 +1,19 @@
+{
+  "browser": "Chrome real local UI",
+  "url": "http://127.0.0.1:5174/",
+  "stages_visible": [
+    1,
+    2,
+    3
+  ],
+  "account_detail": "510050 baseline development: NAV and dated open/close fills visible",
+  "export_download": "D:\\Users\\ken\\Downloads\\etf-volume-research (1).json",
+  "export_bytes": 4446094,
+  "export_accounts": [
+    84,
+    126,
+    84
+  ],
+  "backend_tests": "184 passed",
+  "browser_status": "passed core data/detail/download; no mobile claim"
+}

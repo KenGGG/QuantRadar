@@ -1,0 +1,7 @@
+# Frozen evaluation protocol
+
+Use Yahoo SPX and NDX closes from the sibling monthly study. Fit a single rule across both indexes, on independently reset calendar-year USD index proxy accounts, 1990 onward. The final holdout starts 2020-01-01. Expanding historical evaluation trains up to each year from 2010 through 2019 and tests the following calendar-year observations independently, without updating the rule intra-year. Each training run evaluates seed rules, then structurally mutates the two best base rules, with a maximum of two rounds.
+
+The score for each index-year is excess CAGR plus 0.75 times drawdown reduction, against the better of full and initial-half buy-and-hold in that index-year. The selection criterion is positive median score and at least 55% positive years for each index. If no candidate qualifies, hold is the fallback, and the best development timing candidate is sealed as a diagnostic only. Both choices and all source hashes are committed to the seal before holdout evaluation.
+
+Final ETF tests map only strictly earlier US closes to Chinese sessions, with adjusted opens and closes, zero interest, fractional positions and one-way costs 10/25/50 bp. Baselines use the same fills and dates. A timing rule can qualify only if it passed development and each ETF has positive full-window score versus both passive benchmarks, a strictly lower drawdown than full hold, and positive score versus both passive benchmarks in at least two out of three fixed subperiods. Historical operational qualification remains unavailable with daily bars.

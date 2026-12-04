@@ -1,0 +1,26 @@
+{
+  "selected": {
+    "spx": "recovery:return:asymmetric",
+    "ndx": "recovery:return:asymmetric"
+  },
+  "development_sha256": "dee3c6f2b1b2746fb47cb0906ad62bab0e81c169c9ece52b4ebbbe8b510a9d84",
+  "inputs": {
+    "engine.py": "70e68f4b24d0cda4fa2046178d46f371218a554152ebf7afea8e3e751c2135b0",
+    "data.py": "db477a79f691b0fc8b622ecac504f35a32ad93aefe998ab75d1bcee9e2b10d9e",
+    "strategy.py": "e68fef9930cd53c49dcd04ea2b560baa75bd8d6d8e4a365f308e952a2b0c60b8",
+    "PROTOCOL.md": "eb3c8ee63f2af881ab00fd9112effaa50aad86787d8a4649644d08a61ad79bda",
+    "loop.py": "a69d31b959b9082539454e85f938eb7bd3660ef7afebe615763cf17c790fd449",
+    "spx-yahoo.csv": "13a0fdb9ea76276a6e02f1b5012fd967a55a096cf1256fc8739d7ada49898270",
+    "ndx-yahoo.csv": "7024c1a268e81587062bd0b23ba9175b72779de8f6d9d8ea3456550e14658d4e"
+  },
+  "stages": {
+    "forward": [
+      "2015-01-01",
+      "2019-12-31"
+    ],
+    "retrospective": [
+      "2020-01-01",
+      null
+    ]
+  }
+}

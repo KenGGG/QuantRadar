@@ -1,0 +1,156 @@
+{
+  "status": "blocked",
+  "strict_reproduction_ready": false,
+  "optimization_allowed": false,
+  "datasets": [
+    {
+      "dataset": "national_holdings",
+      "required_period": "2010-01-01..2024-05-31",
+      "required_fields": [
+        "observation_date",
+        "available_at",
+        "security",
+        "entity",
+        "shares",
+        "restricted_status",
+        "source",
+        "revision_id"
+      ],
+      "path": "var\\china-etf-policy\\external-data\\national_holdings.csv",
+      "status": "missing",
+      "qualified": false
+    },
+    {
+      "dataset": "stock_pit",
+      "required_period": "2010-01-01..2024-05-31",
+      "required_fields": [
+        "observation_date",
+        "available_at",
+        "security",
+        "close_unadjusted",
+        "free_float_shares",
+        "index_memberships",
+        "is_st",
+        "paused",
+        "high_limit",
+        "low_limit",
+        "source",
+        "revision_id"
+      ],
+      "path": "var\\china-etf-policy\\external-data\\stock_pit.csv",
+      "status": "missing",
+      "qualified": false
+    },
+    {
+      "dataset": "index_wind",
+      "required_period": "per-report inception..2021-07-21; BOC to 2024-05-31",
+      "required_fields": [
+        "observation_date",
+        "available_at",
+        "security",
+        "close",
+        "source",
+        "revision_id"
+      ],
+      "path": "var\\china-etf-policy\\external-data\\index_wind.csv",
+      "status": "missing",
+      "qualified": false
+    },
+    {
+      "dataset": "funding_pit",
+      "required_period": "full per-indicator history..2021-05-31",
+      "required_fields": [
+        "observation_date",
+        "available_at",
+        "security",
+        "indicator",
+        "value",
+        "unit",
+        "frequency",
+        "source",
+        "revision_id"
+      ],
+      "path": "var\\china-etf-policy\\external-data\\funding_pit.csv",
+      "status": "missing",
+      "qualified": false
+    },
+    {
+      "dataset": "etf_history",
+      "required_period": "2013-01-01..2024-07-31; include liquidated funds",
+      "required_fields": [
+        "observation_date",
+        "available_at",
+        "security",
+        "shares",
+        "unit_nav",
+        "share_unit",
+        "split_factor",
+        "listing_date",
+        "liquidation_date",
+        "source",
+        "revision_id"
+      ],
+      "path": "var\\china-etf-policy\\external-data\\etf_history.csv",
+      "status": "missing",
+      "qualified": false
+    },
+    {
+      "dataset": "ubs_universe",
+      "required_period": "2024-02-23 original 19/19/7/9 ETF list",
+      "required_fields": [
+        "security",
+        "index_group",
+        "source"
+      ],
+      "path": "var\\china-etf-policy\\external-data\\ubs_universe.csv",
+      "status": "missing",
+      "qualified": false
+    },
+    {
+      "dataset": "etf_turnover",
+      "required_period": "2023-01-01..2024-02-23",
+      "required_fields": [
+        "observation_date",
+        "available_at",
+        "security",
+        "amount_cny",
+        "source",
+        "revision_id"
+      ],
+      "path": "var\\china-etf-policy\\external-data\\etf_turnover.csv",
+      "status": "missing",
+      "qualified": false
+    },
+    {
+      "dataset": "sector_mapping",
+      "required_period": "2023 annual-report snapshot + author manual overrides",
+      "required_fields": [
+        "security",
+        "industry_sw2021",
+        "weight",
+        "manual_override",
+        "tracking_index",
+        "source"
+      ],
+      "path": "var\\china-etf-policy\\external-data\\sector_mapping.csv",
+      "status": "missing",
+      "qualified": false
+    },
+    {
+      "dataset": "sector_indexes",
+      "required_period": "2015-12-31..2024-07-31",
+      "required_fields": [
+        "observation_date",
+        "available_at",
+        "security",
+        "close",
+        "source",
+        "revision_id"
+      ],
+      "path": "var\\china-etf-policy\\external-data\\sector_indexes.csv",
+      "status": "missing",
+      "qualified": false
+    }
+  ],
+  "reason": "Schema presence alone cannot establish original-source parity, point-in-time coverage or five-report numerical acceptance."
+}

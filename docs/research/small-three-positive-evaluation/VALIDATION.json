@@ -1,0 +1,12 @@
+{
+  "backend_regression": {
+    "passed": 255,
+    "log": "tests.log"
+  },
+  "task_focused": {
+    "passed": 16,
+    "log": "focused-tests.log"
+  },
+  "frontend_build": "PASSED",
+  "live_trading": false
+}

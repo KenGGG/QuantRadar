@@ -1,0 +1,72 @@
+[
+  {
+    "train_end": "2020-12-31",
+    "test_start": "2021-01-01",
+    "test_end": "2021-12-31",
+    "selected_config": {
+      "window": 20,
+      "multiple": 1.5,
+      "cooldown": 60,
+      "direction": "any",
+      "above_ma20": false
+    },
+    "outcomes": [
+      {
+        "config": {
+          "window": 20,
+          "multiple": 1.5,
+          "cooldown": 60,
+          "direction": "any",
+          "above_ma20": false
+        },
+        "annual_return": 0.02126776392334446
+      },
+      {
+        "config": {
+          "window": 20,
+          "multiple": 2,
+          "cooldown": 60,
+          "direction": "any",
+          "above_ma20": false
+        },
+        "annual_return": -0.026723096801247403
+      }
+    ],
+    "limitation": "Config set was selected using entire development period; this is conditional retrospective sensitivity, not nested blind validation. No post-cutoff outcome enters numerical training rank."
+  },
+  {
+    "train_end": "2021-12-31",
+    "test_start": "2022-01-01",
+    "test_end": "2022-12-30",
+    "selected_config": {
+      "window": 20,
+      "multiple": 1.5,
+      "cooldown": 40,
+      "direction": "down",
+      "above_ma20": false
+    },
+    "outcomes": [
+      {
+        "config": {
+          "window": 20,
+          "multiple": 1.5,
+          "cooldown": 40,
+          "direction": "down",
+          "above_ma20": false
+        },
+        "annual_return": -0.05788439817071952
+      },
+      {
+        "config": {
+          "window": 20,
+          "multiple": 2,
+          "cooldown": 60,
+          "direction": "any",
+          "above_ma20": false
+        },
+        "annual_return": 0.017931887374860542
+      }
+    ],
+    "limitation": "Config set was selected using entire development period; this is conditional retrospective sensitivity, not nested blind validation. No post-cutoff outcome enters numerical training rank."
+  }
+]

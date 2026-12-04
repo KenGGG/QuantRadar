@@ -1,0 +1,18 @@
+{
+  "last_complete": "2026-10-31",
+  "cutoff": "2020-01-01",
+  "inputs": {
+    "spx": {
+      "file": "spx-yahoo.csv",
+      "sha256": "13a0fdb9ea76276a6e02f1b5012fd967a55a096cf1256fc8739d7ada49898270",
+      "days": 24830,
+      "completed_months": 1187
+    },
+    "ndx": {
+      "file": "ndx-yahoo.csv",
+      "sha256": "7024c1a268e81587062bd0b23ba9175b72779de8f6d9d8ea3456550e14658d4e",
+      "days": 10355,
+      "completed_months": 493
+    }
+  }
+}

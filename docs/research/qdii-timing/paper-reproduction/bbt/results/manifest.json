@@ -1,0 +1,16 @@
+{
+  "kind": "two price-index proxies with lagged Treasury-bill rate",
+  "inputs": {
+    "fred-tb3ms.csv": "f101866e565c8ed772a2e15b2e320cbd581f74e815ec224464de6494eaf71d2f",
+    "spx-yahoo.csv": "13a0fdb9ea76276a6e02f1b5012fd967a55a096cf1256fc8739d7ada49898270",
+    "ndx-yahoo.csv": "7024c1a268e81587062bd0b23ba9175b72779de8f6d9d8ea3456550e14658d4e"
+  },
+  "complete_years": 66,
+  "proxy_regression": {
+    "years": 32,
+    "slope": -0.04557985501583249,
+    "intercept": 0.24566122551818922,
+    "r_squared": 0.37129173995875664
+  },
+  "prefix_checks": 8
+}

@@ -1,0 +1,9 @@
+{
+  "local_checks": "passed",
+  "diagnostic_accounts": 84,
+  "native_accounts": 6,
+  "formal_qualified": false,
+  "phase1_accepted": true,
+  "pending": [],
+  "model_feedback_session": "20261023_090849_c8f087"
+}

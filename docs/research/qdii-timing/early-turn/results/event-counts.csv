@@ -1,0 +1,9 @@
+index,rule,events,transitions,matched,unmatched
+spx,trend+trail16,3,8,2,6
+spx,hold,3,0,0,0
+spx,daily20,3,4,1,3
+spx,monthly20,3,4,0,4
+ndx,trend+trail16,2,8,2,6
+ndx,hold,2,0,0,0
+ndx,daily20,2,8,2,6
+ndx,monthly20,2,2,1,1

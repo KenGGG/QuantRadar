@@ -1,0 +1,16 @@
+{
+  "accepted": true,
+  "formal_qualified": false,
+  "local_evidence": [
+    "development one-family controls",
+    "development frozen three-way choice",
+    "84 validation accounts with doubled costs",
+    "native510500 zero daily parity error",
+    "cross-ETF and annual outputs",
+    "retrospective temporal checks",
+    "close-trailing execution tests"
+  ],
+  "pending": [],
+  "scope": "Research completeness; no qualified stable improvement",
+  "tests": "184 backend passed; frontend production build passed; real browser detail/export verified"
+}

@@ -1,0 +1,140 @@
+{
+  "researcher": "current conversation, no Hermes",
+  "ranking": [
+    {
+      "label": "hold_10-stop0.08",
+      "annual_return": 0.04641231398418237,
+      "drawdown": 0.10877270211261766,
+      "calmar": 0.42669082483700227,
+      "exposure_ratio": 0.18944936465152085,
+      "closed": 54,
+      "covered": 7,
+      "rule": "hold_10",
+      "stop": 0.08
+    },
+    {
+      "label": "hold_20-stop0.08",
+      "annual_return": 0.04745248915000351,
+      "drawdown": 0.16909801690806867,
+      "calmar": 0.2806212043030723,
+      "exposure_ratio": 0.3842895648825567,
+      "closed": 54,
+      "covered": 7,
+      "rule": "hold_20",
+      "stop": 0.08
+    },
+    {
+      "label": "hold_40-stop0.08",
+      "annual_return": 0.07190435547197693,
+      "drawdown": 0.21735631575673045,
+      "calmar": 0.33081327874757377,
+      "exposure_ratio": 0.7123604158644589,
+      "closed": 54,
+      "covered": 7,
+      "rule": "hold_40",
+      "stop": 0.08
+    },
+    {
+      "label": "hold_60-stop0.06",
+      "annual_return": 0.045074283274002494,
+      "drawdown": 0.23301556814336324,
+      "calmar": 0.19343893471645834,
+      "exposure_ratio": 0.9295340777820564,
+      "closed": 54,
+      "covered": 7,
+      "rule": "hold_60",
+      "stop": 0.06
+    },
+    {
+      "label": "hold_60-stop0.08",
+      "annual_return": 0.04087061572643678,
+      "drawdown": 0.251202846563265,
+      "calmar": 0.16269965203656075,
+      "exposure_ratio": 1.0,
+      "closed": 54,
+      "covered": 7,
+      "rule": "hold_60",
+      "stop": 0.08
+    },
+    {
+      "label": "hold_60-stop0.1",
+      "annual_return": 0.03388805375736477,
+      "drawdown": 0.2714734187060216,
+      "calmar": 0.12483009908996698,
+      "exposure_ratio": 1.0666153253754336,
+      "closed": 54,
+      "covered": 7,
+      "rule": "hold_60",
+      "stop": 0.1
+    },
+    {
+      "label": "trailclose_0.05-stop0.08",
+      "annual_return": 0.038266130291808795,
+      "drawdown": 0.20341385217555433,
+      "calmar": 0.18811958911620033,
+      "exposure_ratio": 0.5360030804774739,
+      "closed": 54,
+      "covered": 7,
+      "rule": "trailclose_0.05",
+      "stop": 0.08
+    },
+    {
+      "label": "trailclose_0.08-stop0.08",
+      "annual_return": 0.023230036567781717,
+      "drawdown": 0.2514912560647568,
+      "calmar": 0.0923691619791353,
+      "exposure_ratio": 0.9484020023103584,
+      "closed": 46,
+      "covered": 7,
+      "rule": "trailclose_0.08",
+      "stop": 0.08
+    },
+    {
+      "label": "trailclose_0.1-stop0.08",
+      "annual_return": 0.017636706490026015,
+      "drawdown": 0.27718720703091954,
+      "calmar": 0.0636274187360266,
+      "exposure_ratio": 1.1678860223334617,
+      "closed": 41,
+      "covered": 7,
+      "rule": "trailclose_0.1",
+      "stop": 0.08
+    }
+  ],
+  "return_candidate": {
+    "label": "hold_60-stop0.06",
+    "annual_return": 0.045074283274002494,
+    "drawdown": 0.23301556814336324,
+    "calmar": 0.19343893471645834,
+    "exposure_ratio": 0.9295340777820564,
+    "closed": 54,
+    "covered": 7,
+    "rule": "hold_60",
+    "stop": 0.06
+  },
+  "risk_candidate": {
+    "label": "hold_60-stop0.06",
+    "annual_return": 0.045074283274002494,
+    "drawdown": 0.23301556814336324,
+    "calmar": 0.19343893471645834,
+    "exposure_ratio": 0.9295340777820564,
+    "closed": 54,
+    "covered": 7,
+    "rule": "hold_60",
+    "stop": 0.06
+  },
+  "balanced_candidate": {
+    "label": "hold_60-stop0.06",
+    "annual_return": 0.045074283274002494,
+    "drawdown": 0.23301556814336324,
+    "calmar": 0.19343893471645834,
+    "exposure_ratio": 0.9295340777820564,
+    "closed": 54,
+    "covered": 7,
+    "rule": "hold_60",
+    "stop": 0.06
+  },
+  "baseline": "hold_60-stop0.08",
+  "selection_uses_historical_review": false,
+  "formal_qualified": false
+}

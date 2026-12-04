@@ -16,3 +16,4 @@ docs/*
 !docs/QUANTRADAR2_RUNBOOK.md
 research/
 native/qmt-reader/target/
+/logs/

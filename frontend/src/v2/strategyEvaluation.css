@@ -1,0 +1,107 @@
+.evaluation-page {
+  max-width: 1500px;
+  margin: 0 auto;
+  min-width: 0;
+}
+.eval-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+}
+.eval-heading h1 {
+  font-size: 25px;
+  margin: 8px 0;
+}
+.eval-heading p {
+  color: #63728b;
+}
+.eval-downloads {
+  margin: 18px 0;
+}
+.eval-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.eval-cards > div {
+  background: white;
+  border: 1px solid #dbe3ee;
+  padding: 18px;
+}
+.eval-cards span {
+  display: block;
+  color: #63728b;
+  margin-bottom: 8px;
+}
+.eval-cards strong {
+  font-size: 24px;
+  color: #285fa8;
+}
+.evaluation-page .ant-tabs-content-holder {
+  background: white;
+  padding: 20px;
+  border: 1px solid #dbe3ee;
+}
+.evaluation-page details {
+  margin: 12px 0;
+}
+.eval-chart-panel {
+  background: white;
+  border: 1px solid #dbe3ee;
+  padding: 20px;
+  margin: 20px 0;
+}
+.eval-chart svg {
+  width: 100%;
+  display: block;
+  margin-top: 14px;
+}
+.eval-chart svg text {
+  font-size: 11px;
+  fill: #65758e;
+}
+.eval-chart .ant-space {
+  padding: 8px 0;
+}
+.evaluation-page code {
+  word-break: break-all;
+}
+.evaluation-page .ant-table-cell {
+  font-variant-numeric: tabular-nums;
+}
+.evaluation-page .ant-checkbox-group {
+  gap: 10px;
+}
+.evaluation-page .ant-table-wrapper {
+  max-width: 100%;
+}
+@media (max-width: 700px) {
+  .eval-heading {
+    align-items: flex-start;
+  }
+  .eval-heading h1 {
+    font-size: 20px;
+  }
+  .eval-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .eval-cards > div {
+    padding: 12px;
+  }
+  .eval-cards strong {
+    font-size: 20px;
+  }
+  .evaluation-page .ant-tabs-content-holder,
+  .eval-chart-panel {
+    padding: 12px;
+  }
+  .eval-chart svg {
+    min-height: 180px;
+  }
+  .eval-heading .ant-tag {
+    white-space: normal;
+    min-width: 70px;
+  }
+}

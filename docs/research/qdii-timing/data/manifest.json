@@ -1,0 +1,550 @@
+{
+  "fred": {
+    "url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=SP500,NASDAQ100,DEXCHUS",
+    "sha256": "80c69848c1a72204ddf70a3a9181f34252ca26f1726eae9b0197e450a7386544"
+  },
+  "series": {
+    "ndx": {
+      "rows": 10293,
+      "start": "1986-01-02",
+      "end": "2026-11-05",
+      "sha256": "d986041923d0678c3a0368fd0988cc6c225b110bd05af1bf47adda2d68540487",
+      "provider": "FRED",
+      "series": "NASDAQ100"
+    },
+    "usdcny": {
+      "rows": 11440,
+      "start": "1981-01-02",
+      "end": "2026-10-30",
+      "sha256": "a27d1f6b55037287e36a5df6438a1bef54afce29bbf3d7b403cece9b6b27aafb",
+      "provider": "FRED",
+      "series": "DEXCHUS"
+    },
+    "spx_fred": {
+      "rows": 2512,
+      "start": "2016-11-07",
+      "end": "2026-11-04",
+      "sha256": "f60b1e690af12a5887a028808ff63938db0aeb00ac7305a5397e435fe1d0c12e",
+      "provider": "FRED",
+      "series": "SP500"
+    },
+    "spx": {
+      "rows": 10172,
+      "start": "1986-03-17",
+      "end": "2026-11-05",
+      "sha256": "7543a1f91b85d1fdc9dc991d05a1db453ed822f0df4f403162b2b16fcdc09a67",
+      "provider": "Eastmoney",
+      "code": "SPX",
+      "name": "标普500",
+      "url": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
+      "parameters": {
+        "secid": "100.SPX",
+        "klt": 101,
+        "fqt": 0,
+        "beg": "19500101",
+        "end": "20261106"
+      },
+      "raw_sha256": "2372ba702eb800672aa2e6798fb1c2719f0fe5bcfa2b5b781a3e74f533b90693",
+      "crosscheck": {
+        "FRED_series": "SP500",
+        "overlap": 2512,
+        "max_close_abs_delta": 0.66,
+        "close_deltas_over_one_cent": {
+          "2017-07-25": -0.05,
+          "2018-11-27": 0.03,
+          "2019-01-15": -0.32,
+          "2019-08-12": -0.66,
+          "2021-04-13": -0.42,
+          "2021-04-19": 0.02,
+          "2024-11-14": 0.03,
+          "2024-11-15": -0.02
+        }
+      }
+    },
+    "ndx_ohlc": {
+      "rows": 1907,
+      "start": "2019-04-08",
+      "end": "2026-11-05",
+      "sha256": "55e7fcc852e6d0d3250e4abdc964c9482ee4cda88cf204965e9f0b00453ac78b",
+      "provider": "Eastmoney",
+      "code": "NDX100",
+      "name": "纳斯达克100",
+      "url": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
+      "parameters": {
+        "secid": "100.NDX100",
+        "klt": 101,
+        "fqt": 0,
+        "beg": "19500101",
+        "end": "20261106"
+      },
+      "raw_sha256": "838fa3afa8c03e5f967b693a571b95c0a2c588dc5fb65f7b512110c89524eeca",
+      "crosscheck": {
+        "FRED_series": "NASDAQ100",
+        "overlap": 1907,
+        "max_close_abs_delta": 0.01,
+        "close_deltas_over_one_cent": {}
+      }
+    }
+  },
+  "etfs": {
+    "513500": {
+      "rows": 3112,
+      "start": "2014-01-15",
+      "end": "2026-11-06",
+      "sha256": "65d6a0da0cd3b8db663d133a73a429eb56f4f561f316105bd24b05a16d9c5fde",
+      "name": "标普500ETF博时",
+      "nav": {
+        "rows": 3043,
+        "start": "2013-12-05",
+        "end": "2026-11-05",
+        "sha256": "9e93d609820435a401d339d3f13723de62b451fa11380a44a745ed18241163e6"
+      },
+      "same_reference_day_nav_overlap": 3025,
+      "raw_sources": {
+        "513500-raw.json": "32b4d6e16b43c39a083e27d1ea75effb3eace7a4f0c90881dd722efa2ea07c9c",
+        "513500-qfq.json": "c722e9a72295b4e645e48176bf7227491a9ba759ec78cfc984cb4eb1b6d9ab73",
+        "513500-nav.js": "641d39c2ab17cdcfcb0d25e5b04c9ce0f70c9331fb717081319313ca1668b48f"
+      },
+      "kline_endpoint": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
+      "kline_fields": {
+        "f51": "date",
+        "f52": "open",
+        "f53": "close",
+        "f54": "high",
+        "f55": "low",
+        "f56": "volume_lots",
+        "f57": "amount_cny",
+        "f61": "turnover_pct"
+      },
+      "kline_parameters": {
+        "secid": "1.513500",
+        "klt": 101,
+        "raw_fqt": 0,
+        "adjusted_fqt": 1,
+        "end": "20261106"
+      },
+      "nav_endpoint": "https://fund.eastmoney.com/pingzhongdata/513500.js",
+      "nav_publication_timestamps_verified": false,
+      "qmt_audit": {
+        "status": "compared",
+        "parser_revision": "0862d09de5bcf6fc489b5d1db75d774139cff06e",
+        "source": "D:\\国信iQuant策略交易平台\\datadir\\SH\\86400\\513500.DAT",
+        "sha256": "c20174d49d21a08f697e18cce52025762eeb36de07f01d434025ddc7f3714c18",
+        "qmt_rows": 3109,
+        "overlap": 3108,
+        "ohlc_mismatch_gt_0.00101": 0,
+        "sample_mismatches": [],
+        "start": "2014-01-16",
+        "end": "2026-11-03"
+      }
+    },
+    "159612": {
+      "rows": 1082,
+      "start": "2022-05-20",
+      "end": "2026-11-06",
+      "sha256": "5b891cccad1ea79b79a5f45836c111311e6ce0c668801216ffe3c5b257a48c61",
+      "name": "标普500ETF国泰",
+      "nav": {
+        "rows": 1094,
+        "start": "2022-05-09",
+        "end": "2026-11-04",
+        "sha256": "622eeab829e7ad35e151d34d43555e9f1c0acd4a07674541ce0f9189175a3bb0"
+      },
+      "same_reference_day_nav_overlap": 1080,
+      "raw_sources": {
+        "159612-raw.json": "19b0fef03a26a22cea66fb03f38cf05043a8ed87e03e95a564e188af19b5f7de",
+        "159612-qfq.json": "7c8448917d56c6f408ab93038ff9a507574cefe8de2fcc1ccb1872444f83ce71",
+        "159612-nav.js": "0b095e5ae1de5929fc557badef9f2bbc3e6c33df69fccf2fc8c4bd82407e979e"
+      },
+      "kline_endpoint": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
+      "kline_fields": {
+        "f51": "date",
+        "f52": "open",
+        "f53": "close",
+        "f54": "high",
+        "f55": "low",
+        "f56": "volume_lots",
+        "f57": "amount_cny",
+        "f61": "turnover_pct"
+      },
+      "kline_parameters": {
+        "secid": "0.159612",
+        "klt": 101,
+        "raw_fqt": 0,
+        "adjusted_fqt": 1,
+        "end": "20261106"
+      },
+      "nav_endpoint": "https://fund.eastmoney.com/pingzhongdata/159612.js",
+      "nav_publication_timestamps_verified": false,
+      "qmt_audit": {
+        "status": "compared",
+        "parser_revision": "0862d09de5bcf6fc489b5d1db75d774139cff06e",
+        "source": "D:\\国信iQuant策略交易平台\\datadir\\SZ\\86400\\159612.DAT",
+        "sha256": "0af8f1e6d5fb17ca49670d234072b33325fabb6c84105347d0983c3afccbcbe9",
+        "qmt_rows": 1078,
+        "overlap": 1078,
+        "ohlc_mismatch_gt_0.00101": 0,
+        "sample_mismatches": [],
+        "start": "2022-05-23",
+        "end": "2026-11-03"
+      }
+    },
+    "513650": {
+      "rows": 870,
+      "start": "2023-04-04",
+      "end": "2026-11-06",
+      "sha256": "ed1a0b9ac1c8afbe2b95fbb457bf535823960251fa26c914c4c0b01547c713c9",
+      "name": "标普500ETF南方",
+      "nav": {
+        "rows": 876,
+        "start": "2023-03-23",
+        "end": "2026-11-05",
+        "sha256": "0810e9bf1ee5a0bfb3bd6dcbfdea16bdb9d3ddf9ee1bb447104f9838291b540c"
+      },
+      "same_reference_day_nav_overlap": 869,
+      "raw_sources": {
+        "513650-raw.json": "514cb15342d9639b30cd92cbb1e37fb71f95dda5b6d4f9d6d777f43a4d395c3a",
+        "513650-qfq.json": "71b315b63c1c88a3e3f32cae3335e551cbc9a3230cb181cdae6985d156b5fcdc",
+        "513650-nav.js": "296ff4ae82f8dc7511aba2650d1e997f3798454999aaa665b8375bd250ef95f4"
+      },
+      "kline_endpoint": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
+      "kline_fields": {
+        "f51": "date",
+        "f52": "open",
+        "f53": "close",
+        "f54": "high",
+        "f55": "low",
+        "f56": "volume_lots",
+        "f57": "amount_cny",
+        "f61": "turnover_pct"
+      },
+      "kline_parameters": {
+        "secid": "1.513650",
+        "klt": 101,
+        "raw_fqt": 0,
+        "adjusted_fqt": 1,
+        "end": "20261106"
+      },
+      "nav_endpoint": "https://fund.eastmoney.com/pingzhongdata/513650.js",
+      "nav_publication_timestamps_verified": false,
+      "qmt_audit": {
+        "status": "compared",
+        "parser_revision": "0862d09de5bcf6fc489b5d1db75d774139cff06e",
+        "source": "D:\\国信iQuant策略交易平台\\datadir\\SH\\86400\\513650.DAT",
+        "sha256": "8e8ffd793d5876902f28d615d8ceea51d8ce3dac8c59f42adc41c70cc7b5cc0a",
+        "qmt_rows": 866,
+        "overlap": 866,
+        "ohlc_mismatch_gt_0.00101": 0,
+        "sample_mismatches": [],
+        "start": "2023-04-06",
+        "end": "2026-11-03"
+      }
+    },
+    "513100": {
+      "rows": 3276,
+      "start": "2013-05-15",
+      "end": "2026-11-06",
+      "sha256": "71a4107900e5dfeaf5a225665622c8f0d51f31f289ea6e8934069981eba948c9",
+      "name": "纳指ETF国泰",
+      "nav": {
+        "rows": 3247,
+        "start": "2013-04-25",
+        "end": "2026-11-05",
+        "sha256": "ebb3c500c95dae24e4ff1830f99fe5fca8971161af22b6700f32311b6acadf34"
+      },
+      "same_reference_day_nav_overlap": 3231,
+      "raw_sources": {
+        "513100-raw.json": "30395d4e7067858528d4bf26db244d764c6e569dd5e2760e921231af9000dcb4",
+        "513100-qfq.json": "385609f4594772fa87f8af71381e0027f9e6731383a859b8bdb6724c26bce6a7",
+        "513100-nav.js": "2a314d9a7a76442b369810026f2622b8325d3b6fcf7f40066ba74570694e6a93"
+      },
+      "kline_endpoint": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
+      "kline_fields": {
+        "f51": "date",
+        "f52": "open",
+        "f53": "close",
+        "f54": "high",
+        "f55": "low",
+        "f56": "volume_lots",
+        "f57": "amount_cny",
+        "f61": "turnover_pct"
+      },
+      "kline_parameters": {
+        "secid": "1.513100",
+        "klt": 101,
+        "raw_fqt": 0,
+        "adjusted_fqt": 1,
+        "end": "20261106"
+      },
+      "nav_endpoint": "https://fund.eastmoney.com/pingzhongdata/513100.js",
+      "nav_publication_timestamps_verified": false,
+      "qmt_audit": {
+        "status": "compared",
+        "parser_revision": "0862d09de5bcf6fc489b5d1db75d774139cff06e",
+        "source": "D:\\国信iQuant策略交易平台\\datadir\\SH\\86400\\513100.DAT",
+        "sha256": "48b7569bd48fc852c83e5129b2f0c5ea6062789fba5fde7e5bb391d0603faaa7",
+        "qmt_rows": 3273,
+        "overlap": 3272,
+        "ohlc_mismatch_gt_0.00101": 0,
+        "sample_mismatches": [],
+        "start": "2013-05-16",
+        "end": "2026-11-03"
+      }
+    },
+    "159941": {
+      "rows": 2750,
+      "start": "2015-07-13",
+      "end": "2026-11-06",
+      "sha256": "b71bed0ecaf4832815ff32f78f851cfb4b3d5573b4fc0750f5c7299a06ae84d8",
+      "name": "纳指ETF广发",
+      "nav": {
+        "rows": 2745,
+        "start": "2015-06-10",
+        "end": "2026-11-05",
+        "sha256": "79da9454124bea35283e5db51778bb001e2c7c809cafb162d8756e1735d53f46"
+      },
+      "same_reference_day_nav_overlap": 2730,
+      "raw_sources": {
+        "159941-raw.json": "1972a62ddc6eedf2ef6d233ae08342b20953e2653f5c6f01246e5f5415397e2c",
+        "159941-qfq.json": "44c2dba2166cd23da3d74321f96fd5e713d3ba39bd795846e5c0310e2015155a",
+        "159941-nav.js": "5f2871751c870a494a8ba9a2c144ec154ff1548f4cd70916b4fa6faa583e4755"
+      },
+      "kline_endpoint": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
+      "kline_fields": {
+        "f51": "date",
+        "f52": "open",
+        "f53": "close",
+        "f54": "high",
+        "f55": "low",
+        "f56": "volume_lots",
+        "f57": "amount_cny",
+        "f61": "turnover_pct"
+      },
+      "kline_parameters": {
+        "secid": "0.159941",
+        "klt": 101,
+        "raw_fqt": 0,
+        "adjusted_fqt": 1,
+        "end": "20261106"
+      },
+      "nav_endpoint": "https://fund.eastmoney.com/pingzhongdata/159941.js",
+      "nav_publication_timestamps_verified": false,
+      "qmt_audit": {
+        "status": "compared",
+        "parser_revision": "0862d09de5bcf6fc489b5d1db75d774139cff06e",
+        "source": "D:\\国信iQuant策略交易平台\\datadir\\SZ\\86400\\159941.DAT",
+        "sha256": "a7ee9ad16ce3cf779dc4413f266b15788f314a3283455e36d3da3712b8d8bfbc",
+        "qmt_rows": 2746,
+        "overlap": 2746,
+        "ohlc_mismatch_gt_0.00101": 0,
+        "sample_mismatches": [],
+        "start": "2015-07-14",
+        "end": "2026-11-03"
+      }
+    },
+    "513300": {
+      "rows": 1456,
+      "start": "2020-11-05",
+      "end": "2026-11-06",
+      "sha256": "6ef15cc86d219b12a69a24a93faf01a13b780ede5c4e727ffdc0de9d17985c0d",
+      "name": "纳斯达克ETF华夏",
+      "nav": {
+        "rows": 1463,
+        "start": "2020-10-22",
+        "end": "2026-11-05",
+        "sha256": "71778ffd6976b517f400028927fb96478234fcc506f246af47ed5221ec5688a8"
+      },
+      "same_reference_day_nav_overlap": 1455,
+      "raw_sources": {
+        "513300-raw.json": "345ec1c8306aa404ca33fae6fb82fd3c6b2d66c24adea2c2f45d2e1065ff5322",
+        "513300-qfq.json": "3201e9ee775256f599b1b26c8ead9e4056d4a58fac694329531c7a94882f3b96",
+        "513300-nav.js": "508a1067bdd569c7d3a1a80ba5f754d9eb4d8eef4b1b5d05036f4f85de87535e"
+      },
+      "kline_endpoint": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
+      "kline_fields": {
+        "f51": "date",
+        "f52": "open",
+        "f53": "close",
+        "f54": "high",
+        "f55": "low",
+        "f56": "volume_lots",
+        "f57": "amount_cny",
+        "f61": "turnover_pct"
+      },
+      "kline_parameters": {
+        "secid": "1.513300",
+        "klt": 101,
+        "raw_fqt": 0,
+        "adjusted_fqt": 1,
+        "end": "20261106"
+      },
+      "nav_endpoint": "https://fund.eastmoney.com/pingzhongdata/513300.js",
+      "nav_publication_timestamps_verified": false,
+      "qmt_audit": {
+        "status": "compared",
+        "parser_revision": "0862d09de5bcf6fc489b5d1db75d774139cff06e",
+        "source": "D:\\国信iQuant策略交易平台\\datadir\\SH\\86400\\513300.DAT",
+        "sha256": "e6626ad2f80281c120e69af2a8c17e3ef1225c58d9d4a9425fc873b117068c21",
+        "qmt_rows": 1452,
+        "overlap": 1452,
+        "ohlc_mismatch_gt_0.00101": 0,
+        "sample_mismatches": [],
+        "start": "2020-11-06",
+        "end": "2026-11-03"
+      }
+    },
+    "159696": {
+      "rows": 773,
+      "start": "2023-08-25",
+      "end": "2026-11-06",
+      "sha256": "24b3a55a4892591d4ae1aec2e06777fbe28f89d09a56fa8b57cbf5c1498453e9",
+      "name": "纳指ETF易方达",
+      "nav": {
+        "rows": 780,
+        "start": "2023-08-17",
+        "end": "2026-11-05",
+        "sha256": "5a2eb65b4639b5331de9da40fdfc3d71c47d6f6f6698fc6466a6c6ea61cc7a6c"
+      },
+      "same_reference_day_nav_overlap": 772,
+      "raw_sources": {
+        "159696-raw.json": "aef8a947dc6ca939f16ed79987a6064c1881f05a32eac978a6ce92150e431253",
+        "159696-qfq.json": "7c13ee98433511830176776e863f06df4b19c28833d8c767574acc54dcb3fb9f",
+        "159696-nav.js": "6f5e8ab47ab3fb497fda8179141ed8f92ff84ac3081de268637beb7779602927"
+      },
+      "kline_endpoint": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
+      "kline_fields": {
+        "f51": "date",
+        "f52": "open",
+        "f53": "close",
+        "f54": "high",
+        "f55": "low",
+        "f56": "volume_lots",
+        "f57": "amount_cny",
+        "f61": "turnover_pct"
+      },
+      "kline_parameters": {
+        "secid": "0.159696",
+        "klt": 101,
+        "raw_fqt": 0,
+        "adjusted_fqt": 1,
+        "end": "20261106"
+      },
+      "nav_endpoint": "https://fund.eastmoney.com/pingzhongdata/159696.js",
+      "nav_publication_timestamps_verified": false,
+      "qmt_audit": {
+        "status": "compared",
+        "parser_revision": "0862d09de5bcf6fc489b5d1db75d774139cff06e",
+        "source": "D:\\国信iQuant策略交易平台\\datadir\\SZ\\86400\\159696.DAT",
+        "sha256": "59e33f050df55d0ded26b780b5bb4f63f06f6b632c94d8621f07095efc8968c0",
+        "qmt_rows": 769,
+        "overlap": 769,
+        "ohlc_mismatch_gt_0.00101": 0,
+        "sample_mismatches": [],
+        "start": "2023-08-28",
+        "end": "2026-11-03"
+      }
+    },
+    "159501": {
+      "rows": 823,
+      "start": "2023-06-14",
+      "end": "2026-11-06",
+      "sha256": "550c3bb265f573bc37af4ac78b48d8d5a317fc772b579e452ac57056db33b7f6",
+      "name": "纳指ETF嘉实",
+      "nav": {
+        "rows": 829,
+        "start": "2023-05-31",
+        "end": "2026-11-05",
+        "sha256": "281591c645fc9378ac14ba670a8d151989ffc5c2cf9bcd36680666cfc9c91bbf"
+      },
+      "same_reference_day_nav_overlap": 822,
+      "raw_sources": {
+        "159501-raw.json": "5eb9896a202ec86354c5980e45352055aa5d81fc24309759fedbf16fe4af38da",
+        "159501-qfq.json": "ff3d25bf350768a1884b17750cf08257fad62cc14534e70c991f86decd22f0d3",
+        "159501-nav.js": "31da37b4c59a39339c8da1b9551b850a981601b99916a71b6225853c340827ef"
+      },
+      "kline_endpoint": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
+      "kline_fields": {
+        "f51": "date",
+        "f52": "open",
+        "f53": "close",
+        "f54": "high",
+        "f55": "low",
+        "f56": "volume_lots",
+        "f57": "amount_cny",
+        "f61": "turnover_pct"
+      },
+      "kline_parameters": {
+        "secid": "0.159501",
+        "klt": 101,
+        "raw_fqt": 0,
+        "adjusted_fqt": 1,
+        "end": "20261106"
+      },
+      "nav_endpoint": "https://fund.eastmoney.com/pingzhongdata/159501.js",
+      "nav_publication_timestamps_verified": false,
+      "qmt_audit": {
+        "status": "compared",
+        "parser_revision": "0862d09de5bcf6fc489b5d1db75d774139cff06e",
+        "source": "D:\\国信iQuant策略交易平台\\datadir\\SZ\\86400\\159501.DAT",
+        "sha256": "35457dc76a8bae612394a1b9f2efc39dd7c7400eda49e3428edff977b9f389de",
+        "qmt_rows": 819,
+        "overlap": 819,
+        "ohlc_mismatch_gt_0.00101": 0,
+        "sample_mismatches": [],
+        "start": "2023-06-15",
+        "end": "2026-11-03"
+      }
+    },
+    "159655": {
+      "rows": 979,
+      "start": "2022-10-25",
+      "end": "2026-11-06",
+      "sha256": "84a4d314c6cdcb1ae8bc8635ce6acf82047aae51931eab36a622773e241a4118",
+      "name": "标普500ETF华夏",
+      "nav": {
+        "rows": 986,
+        "start": "2022-10-12",
+        "end": "2026-11-05",
+        "sha256": "c7fa0961bcd4157fa44d3dc692bf90074a219f102769f7ef19c86fed50bbdbd5"
+      },
+      "same_reference_day_nav_overlap": 978,
+      "raw_sources": {
+        "159655-raw.json": "76815c09b84619e22334807051bafd42cebc32c14846c97a22106e6fe5cd7c97",
+        "159655-qfq.json": "3b5b8e4eb4f8f154459642101623644b6536ff5cd71541c04303c858ae466696",
+        "159655-nav.js": "86049546e3b458b8342541bead725988faeb4712fa00fb0724544063094fa9fa"
+      },
+      "kline_endpoint": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
+      "kline_fields": {
+        "f51": "date",
+        "f52": "open",
+        "f53": "close",
+        "f54": "high",
+        "f55": "low",
+        "f56": "volume_lots",
+        "f57": "amount_cny",
+        "f61": "turnover_pct"
+      },
+      "kline_parameters": {
+        "secid": "0.159655",
+        "klt": 101,
+        "raw_fqt": 0,
+        "adjusted_fqt": 1,
+        "end": "20261106"
+      },
+      "nav_endpoint": "https://fund.eastmoney.com/pingzhongdata/159655.js",
+      "nav_publication_timestamps_verified": false,
+      "qmt_audit": {
+        "status": "compared",
+        "parser_revision": "0862d09de5bcf6fc489b5d1db75d774139cff06e",
+        "source": "D:\\国信iQuant策略交易平台\\datadir\\SZ\\86400\\159655.DAT",
+        "sha256": "1c79a99c47e3b21dcaa376a1e4f7e44b3fe67f7d25cfb3e5ab8f3737a2fed0d9",
+        "qmt_rows": 975,
+        "overlap": 975,
+        "ohlc_mismatch_gt_0.00101": 0,
+        "sample_mismatches": [],
+        "start": "2022-10-26",
+        "end": "2026-11-03"
+      }
+    }
+  }
+}

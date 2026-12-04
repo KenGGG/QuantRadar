@@ -1,0 +1,150 @@
+{
+  "spx": {
+    "forward": {
+      "family": "recovery",
+      "objective": "return",
+      "actions": "asymmetric",
+      "hypothesis": "Prior weakness plus a rebound and improving slope distinguish reversal from a falling knife.",
+      "features": [
+        "drawdown_252",
+        "rebound_63",
+        "ret_21",
+        "ma50_slope_10",
+        "recovery_interaction"
+      ],
+      "return_weights_3_6_12m": [
+        0.25,
+        0.5,
+        0.25
+      ],
+      "downside_penalty": 0.0,
+      "train_rows": 1020,
+      "train_last": "2013-12-30 00:00:00",
+      "fit_end": "2014-12-31",
+      "max_maturity": "2014-12-30 00:00:00",
+      "intercept": 0.041909069092880176,
+      "coefficients": {
+        "drawdown_252": -0.025107444178627245,
+        "rebound_63": 0.018532816389113985,
+        "ret_21": 0.00489752795902378,
+        "ma50_slope_10": 0.0018508518329216114,
+        "recovery_interaction": -0.043907762922823085
+      },
+      "mean_exposure": 1.0,
+      "signal_rows": 1259,
+      "first_signal": "2014-12-31",
+      "full_sleeve_fraction": 1.0,
+      "after_initial_weight_changes": 0
+    },
+    "retrospective": {
+      "family": "recovery",
+      "objective": "return",
+      "actions": "asymmetric",
+      "hypothesis": "Prior weakness plus a rebound and improving slope distinguish reversal from a falling knife.",
+      "features": [
+        "drawdown_252",
+        "rebound_63",
+        "ret_21",
+        "ma50_slope_10",
+        "recovery_interaction"
+      ],
+      "return_weights_3_6_12m": [
+        0.25,
+        0.5,
+        0.25
+      ],
+      "downside_penalty": 0.0,
+      "train_rows": 1080,
+      "train_last": "2018-12-28 00:00:00",
+      "fit_end": "2019-12-31",
+      "max_maturity": "2019-12-30 00:00:00",
+      "intercept": 0.042373361240657305,
+      "coefficients": {
+        "drawdown_252": -0.02307552026115392,
+        "rebound_63": 0.018475440748772068,
+        "ret_21": 0.003658708369207543,
+        "ma50_slope_10": 0.0008386794666037852,
+        "recovery_interaction": -0.042163765207874314
+      },
+      "mean_exposure": 1.0,
+      "signal_rows": 1722,
+      "first_signal": "2019-12-31",
+      "full_sleeve_fraction": 1.0,
+      "after_initial_weight_changes": 0
+    }
+  },
+  "ndx": {
+    "forward": {
+      "family": "recovery",
+      "objective": "return",
+      "actions": "asymmetric",
+      "hypothesis": "Prior weakness plus a rebound and improving slope distinguish reversal from a falling knife.",
+      "features": [
+        "drawdown_252",
+        "rebound_63",
+        "ret_21",
+        "ma50_slope_10",
+        "recovery_interaction"
+      ],
+      "return_weights_3_6_12m": [
+        0.25,
+        0.5,
+        0.25
+      ],
+      "downside_penalty": 0.0,
+      "train_rows": 328,
+      "train_last": "2013-12-30 00:00:00",
+      "fit_end": "2014-12-31",
+      "max_maturity": "2014-12-30 00:00:00",
+      "intercept": 0.09145567532976095,
+      "coefficients": {
+        "drawdown_252": 0.007794993751481065,
+        "rebound_63": 0.009677855720418835,
+        "ret_21": 0.007527048213943743,
+        "ma50_slope_10": -0.002205500681525539,
+        "recovery_interaction": -0.03276554066113239
+      },
+      "mean_exposure": 1.0,
+      "signal_rows": 1259,
+      "first_signal": "2014-12-31",
+      "full_sleeve_fraction": 1.0,
+      "after_initial_weight_changes": 0
+    },
+    "retrospective": {
+      "family": "recovery",
+      "objective": "return",
+      "actions": "asymmetric",
+      "hypothesis": "Prior weakness plus a rebound and improving slope distinguish reversal from a falling knife.",
+      "features": [
+        "drawdown_252",
+        "rebound_63",
+        "ret_21",
+        "ma50_slope_10",
+        "recovery_interaction"
+      ],
+      "return_weights_3_6_12m": [
+        0.25,
+        0.5,
+        0.25
+      ],
+      "downside_penalty": 0.0,
+      "train_rows": 388,
+      "train_last": "2018-12-28 00:00:00",
+      "fit_end": "2019-12-31",
+      "max_maturity": "2019-12-30 00:00:00",
+      "intercept": 0.09053610742781694,
+      "coefficients": {
+        "drawdown_252": 0.007576674307699437,
+        "rebound_63": 0.008604796663276477,
+        "ret_21": 0.0052656701609246235,
+        "ma50_slope_10": -0.002621298321201737,
+        "recovery_interaction": -0.028380575915590057
+      },
+      "mean_exposure": 1.0,
+      "signal_rows": 1722,
+      "first_signal": "2019-12-31",
+      "full_sleeve_fraction": 1.0,
+      "after_initial_weight_changes": 0
+    }
+  }
+}

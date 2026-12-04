@@ -1,0 +1,35 @@
+{
+  "layout": "QMT7008 344 bytes; trailing parent/deducted profit slots 39/40",
+  "cases": [
+    {
+      "symbol": "600381.SH",
+      "period": "2017-12-31",
+      "actual": 271511776.0,
+      "published": 271511774.94,
+      "source": "https://file.finance.sina.com.cn/211.154.219.97%3A9494/MRGG/CNSESH_STOCK/2018/2018-4/2018-04-16/4232969.PDF"
+    },
+    {
+      "symbol": "600381.SH",
+      "period": "2018-12-31",
+      "actual": 25514036.0,
+      "published": 25514035.68,
+      "source": "https://epaper.cs.com.cn/zgzqb/images/2020-04/30/B684/ZQBXP6840430C.pdf"
+    },
+    {
+      "symbol": "600381.SH",
+      "period": "2024-12-31",
+      "actual": -161569008.0,
+      "published": -161569002.51,
+      "source": "https://epaper.cs.com.cn/zgzqb/images/2025-04/29/B808/zqB80829.pdf"
+    },
+    {
+      "symbol": "000001.SZ",
+      "period": "2020-12-31",
+      "actual": 28839999488.0,
+      "published": 28840000000.0,
+      "source": "https://ebank.pingan.com.cn/ir/file/upload/平安银行股份有限公司2020年年度报告.pdf"
+    }
+  ],
+  "status": "passed",
+  "negative_value_checked": true
+}

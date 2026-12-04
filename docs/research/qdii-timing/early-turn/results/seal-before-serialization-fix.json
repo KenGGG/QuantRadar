@@ -1,0 +1,16 @@
+{
+  "selected": "hold",
+  "diagnostic": "trend+trail16",
+  "final_start": "2020-01-01",
+  "inputs": {
+    "study.py": "158b5aba123a2c013c2e1a09c6612785bb53bc88bdea7ba94271db0dc6c86f0b",
+    "signals.py": "b9b451e38f279e75b9aaeecd9655339b5738a948406de0b810a490aa6a078894",
+    "VALIDATION_PROTOCOL.md": "2a1ddcf5e656947d1b63f6890730279a27c905465cc02f44f42b3934d3f54d9f",
+    "loop.py": "a69d31b959b9082539454e85f938eb7bd3660ef7afebe615763cf17c790fd449",
+    "spx-yahoo.csv": "13a0fdb9ea76276a6e02f1b5012fd967a55a096cf1256fc8739d7ada49898270",
+    "ndx-yahoo.csv": "7024c1a268e81587062bd0b23ba9175b72779de8f6d9d8ea3456550e14658d4e",
+    "513500.csv": "65d6a0da0cd3b8db663d133a73a429eb56f4f561f316105bd24b05a16d9c5fde",
+    "513100.csv": "71a4107900e5dfeaf5a225665622c8f0d51f31f289ea6e8934069981eba948c9"
+  },
+  "development": "1627b6c62ff8c3b49dddf18a3ffdef60cbf9bb11b5aeaceeadbcf2cd48fe258d"
+}

@@ -1,0 +1,208 @@
+{
+  "run_id": "5b4f252d14284a66b70da1b6e50905b6",
+  "replay_id": "61009dd32c5145f695175b2cfe91606f",
+  "url": "http://127.0.0.1:7242/?run=5b4f252d14284a66b70da1b6e50905b6",
+  "strategy_revision_id": "cc0eac953c1342e3b0e7d54da057649e",
+  "strategy_source_sha256": "9495050b622068ba31c1ce5fd74a74728d0255c9e74abc1a5d86c8f3b18523d8",
+  "start": "2019-01-01",
+  "end": "2025-12-31",
+  "initial_cash": 100000,
+  "days": 1699,
+  "ending_value": 423093.9053855278,
+  "profit": 323093.9053855278,
+  "return_pct": 323.09390538552776,
+  "annualized_250_pct": 23.645204233141893,
+  "max_drawdown_pct": 12.73861300588277,
+  "drawdown_range": [
+    "2020-02-24",
+    "2020-03-23"
+  ],
+  "benchmark": "000300.XSHG",
+  "benchmark_return_pct": 53.78539518044274,
+  "years": [
+    {
+      "year": "2019",
+      "return_pct": 34.46015500005555,
+      "ending_value": 134460.15500005556
+    },
+    {
+      "year": "2020",
+      "return_pct": 15.578601707109584,
+      "ending_value": 155407.1670022764
+    },
+    {
+      "year": "2021",
+      "return_pct": 18.915299061124614,
+      "ending_value": 184802.89740317836
+    },
+    {
+      "year": "2022",
+      "return_pct": 3.9170858813482923,
+      "ending_value": 192041.7856056808
+    },
+    {
+      "year": "2023",
+      "return_pct": 24.535226977456492,
+      "ending_value": 239159.67359559497
+    },
+    {
+      "year": "2024",
+      "return_pct": 24.720928415606846,
+      "ending_value": 298282.16530416097
+    },
+    {
+      "year": "2025",
+      "return_pct": 41.84351416186589,
+      "ending_value": 423093.9053855278
+    }
+  ],
+  "trades": 2323,
+  "total_fees": 13520.09424,
+  "fund_trade_counts": {
+    "511220.XSHG": 9,
+    "513500.XSHG": 40,
+    "518880.XSHG": 67
+  },
+  "ending_allocation": {
+    "stocks": 82848.26999999999,
+    "funds": 336572.60000000003,
+    "cash": 3673.035385527848
+  },
+  "stock_scope": "sh_sz_a_shares_only",
+  "securities": 5349,
+  "missing_files": [
+    {
+      "symbol": "300114.SZ",
+      "kind": "7001"
+    },
+    {
+      "symbol": "300114.SZ",
+      "kind": "7002"
+    },
+    {
+      "symbol": "300114.SZ",
+      "kind": "7003"
+    },
+    {
+      "symbol": "300114.SZ",
+      "kind": "7004"
+    },
+    {
+      "symbol": "300114.SZ",
+      "kind": "7008"
+    }
+  ],
+  "limitations": [
+    "股票范围按用户要求限定沪深A股，历史指数成分中的北交所证券在计算10%小市值池之前排除；原ETF资金规则保留。",
+    "日线近似：盘中回调按当日开盘价观察和成交，日终按收盘价估值；不是09:35真实行情回测。",
+    "财务按同报告利润表/资产负债表/现金流量表公告日对齐；缺失值保留，采用QMT当前保存的报表版本，历史修订版本不可恢复。",
+    "无K线日按不可交易处理、以前一有效收盘价估值；涨跌停按历史ST和板块规则估算，未建模逐笔流动性和IPO特殊限价。",
+    "扣非ROE由扣非归母净利润及报告加权ROE推导；少量缺失加权分母时使用期初期末归母权益均值，筛选仍严格要求扣非ROE>0。"
+  ],
+  "settings": {
+    "options": {
+      "use_real_price": true,
+      "avoid_future_data": true,
+      "order_volume_ratio": 1.0,
+      "order_match_mode": "immediate",
+      "match_by_signal": false,
+      "fq_ref_date": "2026-11-08",
+      "equity_cash_decimals": null,
+      "backtest_frequency": "day"
+    },
+    "order_cost": {
+      "stock": {
+        "open_tax": 0.0,
+        "close_tax": 0.001,
+        "open_commission": 0.0003,
+        "close_commission": 0.0003,
+        "min_commission": 5.0,
+        "close_today_commission": 0.0,
+        "commission_type": "by_money"
+      },
+      "fund": {
+        "open_tax": 0.0,
+        "close_tax": 0.0,
+        "open_commission": 0.0003,
+        "close_commission": 0.0003,
+        "min_commission": 5.0,
+        "close_today_commission": 0.0,
+        "commission_type": "by_money"
+      },
+      "money_market_fund": {
+        "open_tax": 0.0,
+        "close_tax": 0.0,
+        "open_commission": 0.0,
+        "close_commission": 0.0,
+        "min_commission": 0.0,
+        "close_today_commission": 0.0,
+        "commission_type": "by_money"
+      },
+      "futures": {
+        "open_tax": 0.0,
+        "close_tax": 0.0,
+        "open_commission": 0.0,
+        "close_commission": 0.0,
+        "min_commission": 0.0,
+        "close_today_commission": 0.0,
+        "commission_type": "by_money"
+      }
+    },
+    "order_cost_overrides": {},
+    "slippage": null,
+    "slippage_map": {},
+    "subportfolios": []
+  },
+  "engine_policy": {
+    "strict_data": true,
+    "market_buy_price_percent": 0.015,
+    "market_sell_price_percent": -0.015,
+    "scheduler_market_periods": null
+  },
+  "independent_audit": {
+    "run_id": "5b4f252d14284a66b70da1b6e50905b6",
+    "days": 1699,
+    "selection_days_passed": 1699,
+    "position_size_rule_passed": true,
+    "cash_max_error": 1.9099388737231493e-11,
+    "nav_max_error": 1.1641532182693481e-10,
+    "frozen_close_max_error": 0.0,
+    "daily_open_fill_checks": 2323,
+    "beijing_trades": 0,
+    "buy_budget_and_cash_threshold_checks": 1232,
+    "holdings_days_passed": 1699,
+    "held_rights_issues": [],
+    "smallest_decile_missing_facts_per_day": {
+      "min": 0,
+      "max": 4,
+      "mean": 0.7781047675103002
+    },
+    "trades": 2323,
+    "events": 128,
+    "status": "PASSED"
+  },
+  "offline_replay": {
+    "network_fallback": false,
+    "identical_files": {
+      "daily_records.csv": "6d9e4974e6e60c6f61328e426926f4fe12e92c07861b57fb1278f05e7d4e08e4",
+      "daily_positions.csv": "c206324ed1b5d22edae0694116d61c12d802ed5d57d70607baa4150e093d0714",
+      "trades.csv": "dd73797513c66b3c35eda7d070d90ad746b707d927e33ba11991959b71b24893",
+      "dividend_split_events.csv": "25029ca968d817eb8b70e181b98b5f3955eb0be22dde0109c958f5d412e7fe6b",
+      "selection_audit.json": "1f585f1a403a609259f6bc4599af0af266e6fae4e4894981d5e195c5326365d2",
+      "financial_queries.json": "0b92cca040d29f3de96d6db0fe972beb5f00cca83c6bf64919e8cda7e356463c"
+    }
+  },
+  "browser": {
+    "run_id": "5b4f252d14284a66b70da1b6e50905b6",
+    "url": "http://127.0.0.1:7242/?run=5b4f252d14284a66b70da1b6e50905b6",
+    "desktop": true,
+    "mobile": true,
+    "daily_approximation_label": true,
+    "actual_metric_matched_csv": true,
+    "artifact_download": true,
+    "native_report_label": true,
+    "browser_errors": [],
+    "status": "PASSED"
+  },
+  "status": "COMPLETED_DAILY_APPROXIMATION"
+}

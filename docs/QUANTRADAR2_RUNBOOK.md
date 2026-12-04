@@ -1,8 +1,42 @@
 # QuantRadar2 Windows 运行说明
 
-当前只提供本机可信策略研究与模拟回测。现有大 QMT Gateway 仍可能开放交易，V2 专用数据服务禁用 broker；不要把其他服务地址当作 V2 数据服务。
+## Orca 工作树与本地依赖
+
+本地 `main` 是正式开发基准。新增工作树后，在该目录构建 QMT 读取器。读取器会校验分红数据库副本的位置，因此各工作树应使用自己构建的 `var/bin/qmt-reader.exe`。
+
+使用项目 Python 3.12 环境和锁定的前端依赖。在链接工作树中，`scripts/v2_api.py` 从主检出的位置定位已审核的 BulletTrade 安装。单独调用回测执行器时，可用 `QUANTRADAR2_BULLETTRADE_SOURCE` 指定该安装。隔离验证通过 `QUANTRADAR2_RUNTIME` 选择独立的元数据库及任务目录，通过 `QUANTRADAR2_DATA_CONFIG` 指向本机数据服务配置。
+
+全量后端验收需要 HJ 冻结研究样本。在新检出中，按原相对路径从本地研究备份提供 `docs/research/hj-etf-ml-01`，并补齐其中 `CONFIG.json` 的 `sources` 所列输入。测试读取训练成员、预测、标签和配置，并复核源文件哈希。QMT 原始行情、模型权重和第三方原始研究数据单独配置。KiT 页面使用随代码提交的汇总、预测和账户表。
+
+## QMT数据可靠性
+
+固定使用项目`.venv-v2`，通过真实sunnysab/qmt-parser Rust库读取QMT离线文件，不需要conda、XtQuant服务或QMT在线。原目录只读；不下载、不接管QMT更新、不复制完整数据库。日线/分钟读取保留文件昨收，财务读取保留未知字段和重复列名，不推断复权、停牌或历史公告资格。
+
+首次构建：`.venv-v2/Scripts/python.exe scripts/v2_build_qmt_reader.py`。需要Rust 1.90+；本机工具链隔离在var/toolchain，产物仅var/bin/qmt-reader.exe（约2.5MB）。依赖固定上游0862d09de5bcf6fc489b5d1db75d774139cff06e、关闭Polars并锁定Cargo依赖。源代码和许可证见native/qmt-reader。
+
+离线读取示例：
+
+```powershell
+.venv-v2/Scripts/python.exe scripts/v2_qmt_files.py daily 'D:\国信iQuant策略交易平台\datadir\SH\86400\510300.DAT' --start 2024-01-02 --end 2024-01-05 --output var/preview.json
+```
+
+operation支持daily、minute和finance（7001—7008）。网页“数据与连接”提供原始文件预览和指定池健康检查；文件存在或最大日期不等于完整。缺K线需核对上市/停牌；没有覆盖该区间的已保存官方日历则标未验证，不从行情猜交易日。当前证券列表、历史ST、行业、成分和财务时点均不能因文件存在而自动通过。
+
+单位限制：本机4ETF的文件解析量/额与已保存QMT接口值相差100倍，金额还存在最多约1元精度差异；指数成交量比例不同，接口价格按两位小数。原始输出保留这些差异，预览标明文件单位，不直接替换现有回测。分红LevelDB暂不直接打开，以免锁文件或写入原库。
+
+离线验证：`.venv-v2/Scripts/python.exe scripts/v2_data_validate.py`。默认只读本地文件，与已有prepared附件作静态对照；--against-run指定参考任务，--securities指定样本，--start/--end指定区间，--detail输出完整证据。报告在var/quantradar2/data-health/offline-validation/latest.json。limited表示已识别单位/精度限制，不是严格回测资格。官方SDK/context对照只在--official或--context-output时运行，是可选诊断，不阻塞离线解析。
+
+手动体检：`.venv-v2/Scripts/python.exe -B scripts/v2_data_check.py --securities 510300.XSHG,159915.XSHE`。默认四证券示例池，不代表全市场。健康报告在var/quantradar2/data-health/latest.json；实验最终报告在任务目录data_health.json，准备时间与源文件更新时间分开。已有缓存通过校验不表示最新。
+
+每日检查：`powershell -ExecutionPolicy Bypass -File scripts/v2_register_data_check.ps1 -Preview`预览；去掉-Preview注册当前用户登录时每日17:00任务。已有QuantRadar2-DataHealth任务无需重建，直接使用新的离线读取器。StartWhenAvailable支持漏跑后补跑；不重叠，不下载，无法确认日历时报告未验证。-Remove卸载。
+
+新实验共用程序检查（Web/API/MCP/AutoResearch），不足研究可保存草稿但不能执行。Hermes可提出需求，不能移除必要条件。执行仍复用已有prepared附件、ETF复权、参考日期、费用及回放流程；未验证的解析值不混入原回测口径。
+
+既有模拟回测数据服务仍与离线文件检查分开。V2专用服务禁用broker，QMT Gateway本身可能有交易能力；本次没有新增交易调用或数据服务。
 
 ## 启动
+
+仅离线检查/预览不要求QMT在线，可直接启动V2 API。下面原数据服务启动步骤仅供沿用既有回测路径时使用。主API若由高权限启动，需要原权限运行`powershell -ExecutionPolicy Bypass -File scripts/v2_restart_api.ps1`；脚本在无排队/运行回测时核验PID身份，只重启该API，不停止QMT或数据服务。
 
 在 PowerShell 进入 `D:\Projects\QuantDev\QuantRadar2`，先启动并登录 QMT；涉及 QMT GUI 的操作手动完成。已有服务在运行时不要重复启动。
 
@@ -31,6 +65,34 @@
 该命令验证 API PID、创建时间和命令再停止。启动后，遗留任务先核验身份；已有有效完成文件的恢复结果，其他运行中任务标记 INTERRUPTED，不自动重跑。QMT 与数据服务不会随 API 停止。数据服务用其启动终端 Ctrl+C 关闭。
 
 任务代码可信，进程分离不是恶意 Python 的沙箱。禁止在策略中调用外部交易客户端。
+
+## Research Loop 与 Hermes
+
+网页顶部“研究工作区”创建研究，选择固定策略修订并填写日期、资金与基准配置。ETF三因子研究修订支持 `allocation` 等 `extras` 参数；其他策略可以使用空参数创建基线实验。实验保存后点击运行，读取结果并关联实验保存结论。每次运行复用现有模拟回测队列。
+
+“导出给 Hermes 的研究包”下载 Markdown，同时在本地 `var/quantradar2/research/<研究ID>/research.md` 保存副本。手动把研究包交给 Hermes，分析后选择“粘贴 Hermes 分析”写回；也可直接点击“交给 Hermes 分析”，状态会显示在下方。
+
+半自动分析和 AutoResearch 使用 Microsoft Store Hermes 已安装的 CLI 及模型配置，不另配模型凭证。自动发现 `%LOCALAPPDATA%/hermes/installs/*/environments/*/venv/Scripts/hermes.exe`，或通过 `QUANTRADAR2_HERMES_COMMAND` 指定本地运行器。出现模型/连接错误时在任务下查看错误，详细日志只保留在研究目录的 jobs 子目录。不要公开这些日志。
+
+统一 JSON 文件入口：
+
+```powershell
+& '.\.venv-v2\Scripts\python.exe' scripts/v2_research.py study study.json
+& '.\.venv-v2\Scripts\python.exe' scripts/v2_research.py experiment experiment.json <研究ID>
+& '.\.venv-v2\Scripts\python.exe' scripts/v2_research.py run <实验ID>
+& '.\.venv-v2\Scripts\python.exe' scripts/v2_research.py result <实验ID>
+& '.\.venv-v2\Scripts\python.exe' scripts/v2_research.py report <研究ID>
+```
+
+study.json 包含 title、question、hypothesis、revision_id、run_config；run_config 至少包含 start_date 和 end_date。experiment.json 包含 label、reason、parameters、submission_key；同一研究的 submission_key 重复提交相同配置会返回原实验，不会重复执行。
+
+MCP 接入使用 `scripts/v2_research_mcp.py`（stdio），仅提供研究查询、实验、结果和笔记工具。运行 `scripts/v2_hermes_setup.py --print-only` 查看配置；安装可选依赖 `.[hermes]` 后运行该脚本，将研究工具合并到已安装 Hermes 的配置，原配置先备份，不修改其他服务器。Hermes 新会话加载工具；已有会话可以使用 `/reload-mcp`。
+
+命令行只启用研究工具时使用 `hermes chat -t quantradar_research`（服务器别名）。在 Hermes 桌面新会话中可请求“用 QuantRadar 研究工具读取最近研究，分析证据，提出下一轮实验”。工具不提供策略源码修改或交易接口。
+
+AutoResearch 在网页指定允许参数值、固定评价条件和实验次数，点击启动。Hermes读取历史记录、提出一个单变量实验，QuantRadar校验并执行，再将结果交给Hermes形成下一轮。最多10次新增实验，网页默认总时长30分钟；模型选择停止/观察、重复方案、失败、超时或预算耗尽时结束。固定规则通过仅说明历史回测满足条件。停止按钮只停止该自动任务和它创建的在途回测，其他人工回测保留。
+
+重启时自动研究标记 INTERRUPTED，不自行重新调用模型或重复运行。研究与分析都保留已有证据；再次研究使用新任务。服务与工具仅供本机可信使用。
 
 ## 开发和依赖
 
@@ -81,3 +143,22 @@ BulletTrade 0.10.0 的 every_minute 回调为 09:30–11:29、13:00–14:59；QM
 原生 CLI 报告概览把首日收盘权益显示为“初始资金”；网页顶部显示 metrics 元数据中的引擎实际初始权益，并解释标签口径。原生 HTML 下载、CSV、指标均保留原内容，不由网页重新计算。缺 snapshot_selenium 时日历 PNG 不生成，日历 HTML 仍可用；首版无需安装该可选组件。
 
 验证中的 TestClient 弃用警告与 Vite 大包体提示已记录，不影响本次通过结果。前端使用生产构建访问 7242；源码变更后需重新执行 build:v2。
+
+## 数据与连接
+
+页面展示两条路径：qmt-parser 离线文件读取，以及 BulletTrade 大QMT连接路径已有实验附件。刷新调用 `/api/v2/data/overview`，扫描日线、分钟、7001—7008财务文件，解析固定四证券样本；日期来自实际记录，仅表示已解析样本范围。发现文件数不是股票数，也不保证中间日期完整。
+
+BulletTrade 栏读取最近成功实验的校验通过数据附件，显示原始日线、前复权、参考日复权、交易日历、证券信息查询日期和已有分红事件日期；保留原ETF适配。连接检查独立调用健康接口，不触发行情下载。附件日期不是实时全市场覆盖范围，未出现的数据类型不表示接口不支持。原健康检查、研究前检查及每日检查任务继续工作。
+
+
+
+## 平台维护
+
+- 运维入口在 `scripts/ops`，原有 `scripts/v2_api.py` 和 `scripts/v2_stop.py` 仍可调用。专题浏览器验收入口在 `scripts/research`。
+- 运行 `python scripts/ops/cleanup.py --dry-run` 预览七天以上的测试目录和失去引用的新版缓存对象。确认候选项后用 `--apply` 执行。
+- 备份运行元数据时一并备份 `metadata.sqlite3` 与同级 `run-inputs`。大型调度配置按 SHA-256 存放，恢复时会校验摘要。
+- 后端快速回归使用 `python -m pytest -m unit`，完整回归使用 `python -m pytest tests/v2`。前端使用 `npm run lint`、`npm test` 和 `npm run build`。
+- 运行 `python scripts/ops/compact_metadata.py 原库路径 同目录新库路径` 可创建瘦身副本并检验数据库完整性。副本对应备份快照时点，切换前须停写并重新备份。
+
+- Kronos 证据目录默认为运行目录同级的 `kronos`，可通过 `QUANTRADAR2_KRONOS_ROOT` 单独指定。
+- 新的预准备回测保存逐文件摘要。下载 `frozen_data.zip` 时按需构建并核对内容，响应完成后删除临时包。已有任务继续下载原归档。

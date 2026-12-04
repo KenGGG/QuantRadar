@@ -1,2 +1,21 @@
 # 前端构建产物（frontend/dist）：minified 第三方 bundle，跳过空白检查
 frontend/dist/** -whitespace
+
+# Keep the code bytes used in the HJ frozen-source manifest.
+scripts/v2_hj_ml01.py text eol=lf
+scripts/v2_hj_etf02.py text eol=lf
+examples/v2/hj_etf_ml01.py text eol=lf
+
+# Frozen replay validates the exact Windows adapter bytes.
+backend/quantradar2/runtime.py text eol=crlf
+backend/quantradar2/runner.py text eol=crlf
+backend/quantradar2/data_service.py text eol=crlf
+backend/quantradar2/provider.py text eol=crlf
+backend/quantradar2/frozen.py text eol=crlf
+backend/quantradar2/prepared.py text eol=crlf
+backend/quantradar2/compat_engine.py text eol=lf
+backend/quantradar2/dynamic_prepared.py text eol=lf
+backend/quantradar2/dynamic_plan.py text eol=lf
+backend/quantradar2/fundamental_query.py text eol=lf
+backend/quantradar2/qmt_history.py text eol=lf
+backend/quantradar2/qmt_files.py text eol=lf
