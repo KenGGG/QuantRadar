@@ -1,3 +1,15 @@
+# A 股 ETF 周度轮动策略复现
+
+## 已完成目标：A 股 ETF 周度轮动复现
+
+已按用户请求在 QuantRadar2 中复现 [Maisie1019 的 A 股 ETF 周度轮动策略](https://github.com/Maisie1019/Strategy_A-Share-ETF-Rotation-Strategy)，解释策略思想、信号与交易流程，并整理实盘研究步骤和限制。
+
+以锁定上游提交 `a8ea35603927d76f64c713d81928397f77a15305`、时序审计提交 `32bfb6acddd4e25b5203a952dee3d5a35b72fbd7` 和本地大 QMT 日线/公司行为事件完成复算。独立输出目录复跑后，指标、净值、订单、信号、排序、覆盖和审计共 10 个文件 SHA-256 全部一致。作者修正后 OOS 年化 12.17%、最大回撤 −32.56%；本地 QMT 同区间规则回放年化 9.57%、回撤 −36.60%。截至 2026-12-03 的 100 万元整手/成交量限制账户年化 7.67%、最大回撤 −31.69%。
+
+完整方法对照、逐笔账户结果与操作说明见 [复现报告](../var/quantradar2/research/logbias-weekly/REPORT.md)；研报工作台条目为 `maisie-etf-rotation`。指标、净值、信号、订单、覆盖和审计产物位于 `var/quantradar2/research/logbias-weekly/`。复算命令：`.venv-v2/Scripts/python.exe scripts/v2_logbias_rotation.py --out var/quantradar2/research/logbias-weekly --as-of 2026-12-03 --next-session 2026-12-04`。
+
+本目标通过，当前无排队目标。
+
 # ETF 动量与机器学习月度选基
 
 本次可复现性评估已完成，无排队目标。Huang（2024）披露了 2019—2023 年 200 只股票和跨境 ETF、月度调仓、三类动量指标和三个预测模型。原文缺少基金清单、标签、指标窗口、评分权重、持仓数、执行口径及可供逐期对照的持仓，因此无法严格复算作者的收益。
