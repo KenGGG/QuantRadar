@@ -980,6 +980,61 @@
     "source_api": "/api/v2/report-reproduction/reports/etf-sector-flow/source"
   },
   {
+    "id": "huang-etf-ml-2024",
+    "title": "基于机器学习评分的 ETF 选基策略优化",
+    "institution": "Yanhao Huang · IJGEM",
+    "published_date": "2024-07-28",
+    "scope": "沪深股票与跨境 ETF · 月度动量与机器学习 · 2019—2023 及发表后回溯",
+    "source_url": "https://ijgem.org/pdf/2024/10.62051-ijgem.v3n3.34.pdf",
+    "export_api": "/assets/huang-etf-2024-replay.zip",
+    "adapter": "paper",
+    "study": {
+      "status_label": "代理回测已完成 · 原组合规则未完整披露",
+      "metrics": [
+        {"label": "原文组合年化", "value": "19.3%"},
+        {"label": "本地限量成交年化", "value": "−1.59%"},
+        {"label": "本地限量成交最大回撤", "value": "50.74%"}
+      ]
+    },
+    "steps": [
+      {
+        "id": "universe", "title": "选哪些 ETF", "pages": [304], "status": "different",
+        "disclosure": "披露样本类别、数量和日期",
+        "original": ["200 只中国市场的股票及跨境 ETF，使用 Wind 与公开的日收盘价、成交量、基金净值。"],
+        "local": ["按回测开始前已公开的 2017 年成交额，沪深两市各选前十只股票及跨境 ETF。使用大 QMT 日线、分红和份额折算。"],
+        "difference": "作者未列出 200 个代码或逐日成分。本地 20 只固定基金偏向当时成交活跃的老产品，未使用逐日已公布的基金净值。", "verified": true
+      },
+      {
+        "id": "scores", "title": "月末如何打分", "pages": [304, 305, 306], "status": "assumption",
+        "disclosure": "披露指标和模型家族",
+        "original": ["计算简单动量、指数移动平均和相对强弱指标，用逻辑回归、支持向量机、随机森林预测表现。"],
+        "local": ["20 日收益、收盘价相对 20 日 EMA 的偏离及 14 日 RSI 各自排名后等权。模型另用 20 日波动率和 5 日与 20 日均量之比。", "每月用最近 36 个持有期已经结束的月份训练，预测下月首日开盘至再下月首日开盘的复权收益是否为正。三种模型的当月排名等权，动量与模型再各占一半。"],
+        "difference": "指标窗口、预测标签、验证切分及合成权重均为本地研究约定。", "verified": true
+      },
+      {
+        "id": "execution", "title": "调仓与可成交份额", "pages": [306], "status": "assumption",
+        "disclosure": "披露月度调仓及前 N 只",
+        "original": ["每月选择总分最高的前 N 只 ETF。"],
+        "local": ["选前五只，各目标 20%。按上一收盘价确定整手委托，次日先卖后买。100 万元开盘全额成交、单边万五的组合年化为 1.35%。", "2019-01-02 一笔上海国企 ETF 模拟买单达到该 ETF 当日记录成交量的 151.48%。限量模拟改用次日成交均价和单边千一，每只的成交同时受前 20 日均量及成交日总量各自的 1% 约束。"],
+        "difference": "作者没有披露持仓只数、仓位、成交价及交易摩擦。逐日成交量约束也不能验证盘中实际成交价。", "verified": true
+      },
+      {
+        "id": "outcomes", "title": "原样本的收益与回撤", "pages": [306, 307], "status": "result_differs",
+        "disclosure": "表 2 公布年化收益、最大回撤和夏普",
+        "original": ["组合年化 19.3%、回撤 8.2%、夏普 1.6。沪深300年化 12.5%、回撤 11.2%。"],
+        "local": ["2019—2023 限量成交组合年化 −1.59%、最大回撤 50.74%、夏普 0.02。纯动量年化 −2.91%，纯机器学习 +2.03%，同池等权 +5.58%。", "沪深300价格指数由 3010.65 点至 3431.11 点，年化 +2.65%，日收盘最大回撤 43.22%。"],
+        "difference": "公开论文的沪深300指标与同期价格指数不符。组合落后于同池等权，策略差异无法逐项归因。", "verified": true
+      },
+      {
+        "id": "forward", "title": "发表后的固定规则回溯", "pages": [306], "status": "different",
+        "disclosure": "原文统计至 2023 年底",
+        "original": ["原文未提供发表后的持仓与收益。"],
+        "local": ["从发表前最后一个交易日 2024-07-26 收盘至 2026-12-03，原账户继续持仓。限量成交组合累计 +1.51%，同池等权 +30.11%，沪深300价格指数 +19.08%。", "可以逐月检查得分、同一指数合计权重和成交偏差。附件包括研究报告、净值图、逐月目标和模拟成交流水。"],
+        "difference": "此段为历史回溯。固定规则在这段数据上仍落后于两个基准。", "verified": true
+      }
+    ]
+  },
+  {
     "id": "kronos-same-data-comparison",
     "title": "Kronos：同一行情、10万元的收益与回撤对照",
     "institution": "QuantRadar2本地模型实验",

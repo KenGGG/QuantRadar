@@ -40,7 +40,7 @@ def upstream(repo):
     return strategy
 
 
-def load_market(symbols, out, asof):
+def load_market(symbols, out, asof, *, start=START, extra_fields=()):
     data = qmt_roots()[0]
     physical = [ALIAS.get(s, s) for s in symbols]
     _events(physical, data.parent, out)
@@ -79,13 +79,13 @@ def load_market(symbols, out, asof):
                              rows=len(f), sha256=digest))
     calendar = frames["510300.SH"].index
     end = min(f.index[-1] for f in frames.values())
-    calendar = calendar[(calendar >= START) & (calendar <= end)]
+    calendar = calendar[(calendar >= start) & (calendar <= end)]
     for r in coverage:
         f = frames[r["symbol"]]
         r["missing_after_first_trade"] = len(calendar[calendar >= f.index[0]].difference(f.index))
     pd.DataFrame(coverage).to_csv(out / "coverage.csv", index=False)
     fields = {name: pd.DataFrame({s: f[name] for s, f in frames.items()}).reindex(calendar)
-              for name in ("open", "close", "signal", "volume")}
+              for name in ("open", "close", "signal", "volume", *extra_fields)}
     return fields, actions
 
 
