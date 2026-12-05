@@ -44,7 +44,11 @@ def daily_files():
         yield Path(exchange, "86400", code + ".DAT")
 
 
-def weekly_repo():
+def weekly_repo(runtime=None):
+    if runtime is not None:
+        restored = runtime.root / "project-sources" / WEEKLY
+        if restored.is_dir():
+            return restored
     return Path(os.environ.get("QUANTRADAR2_MAISIE_SOURCE", ROOT / "var/third-party/maisie-etf-rotation"))
 
 
@@ -72,7 +76,7 @@ def checks(runtime, project):
         return result
     if project != WEEKLY:
         return []
-    repo = weekly_repo()
+    repo = weekly_repo(runtime)
     revision = subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"],
                               capture_output=True, text=True).stdout.strip() if repo.is_dir() else ""
     snapshot = snapshot_dir(runtime)
@@ -97,7 +101,8 @@ def freeze(runtime):
     destination = snapshot_dir(runtime)
     files = [*daily_files(), Path("corporate-actions.json")]
     if not destination.exists():
-        from .dynamic_prepared import _events
+        from .source_drift import read_actions
+        from .dynamic_prepared import dump
         destination.parent.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(dir=destination.parent) as temp:
             stage = Path(temp) / "snapshot"
@@ -114,7 +119,7 @@ def freeze(runtime):
                 if not dates or [dates[0], dates[-1], len(dates)] != expected:
                     raise ValueError(f"{path.stem} 日线与基准覆盖不符，要求 {expected}")
                 hashes[path] = digest(target)
-            _events(PROTOCOL["symbols"], source.parent, stage)
+            dump(stage / "corporate-actions.json", read_actions(source, PROTOCOL["symbols"]))
             if any(digest(source / path) != value for path, value in hashes.items()):
                 raise ValueError("冻结期间行情发生变化，请重试")
             manifest = {p.as_posix(): digest(stage / p) for p in files}
@@ -242,7 +247,7 @@ def execute(identity):
         sys.path.insert(0, str(ROOT / "scripts"))
         import v2_logbias_rotation as weekly
         snapshot = freeze(runtime)
-        weekly.run(weekly_repo(), out, pd.Timestamp(PROTOCOL["as_of"]), pd.Timestamp(PROTOCOL["next_session"]), snapshot)
+        weekly.run(weekly_repo(runtime), out, pd.Timestamp(PROTOCOL["as_of"]), pd.Timestamp(PROTOCOL["next_session"]), snapshot)
         hashes = {name: digest(out / name) for name in PROTOCOL["reference_hashes"]}
         metrics = list(csv.DictReader((out / "metrics.csv").read_text("utf-8").splitlines()))
         comparison = {r["model"]: {k: float(r[k]) for k in ("total_return", "annual_return", "max_drawdown")}

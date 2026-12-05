@@ -87,8 +87,9 @@ def inspect(symbols, start=None, end=None, calendar=None, infos=None, roots=None
             if usable:
                 path,rows=max(usable,key=lambda pair:pair[1][-1]['date'])
                 days={r['date'] for r in rows}
+                delisting=str(info.get('end_date') or '')[:10]
                 needed=[d for d in (calendar or []) if (not start or d>=start) and (not end or d<=end)
-                        and (not item['listing_date'] or d>=item['listing_date'])]
+                        and (not item['listing_date'] or d>=item['listing_date']) and (not delisting or d<=delisting)]
                 gaps=sorted(set(needed)-days)
                 item.update(first_date=rows[0]['date'],last_date=rows[-1]['date'],records=len(rows),
                             file_updated_at=datetime.fromtimestamp(path.stat().st_mtime,CHINA).isoformat(),
@@ -119,6 +120,10 @@ from .data_service import connect
 def cached_calendar(runtime,start,end):
     """Reuse an already saved official calendar; never infer it from prices."""
     from .prepared import load_snapshot
+    from .calendar_archive import lookup
+    archived = lookup(runtime, start, end)
+    if archived is not None:
+        return archived
     import sqlite3
     database=runtime.root/'metadata.sqlite3'
     if not database.is_file():return None,{},None
@@ -151,6 +156,8 @@ def check(runtime, symbols=None, start=None, end=None, scope='explicit',use_offi
             provider=connect(runtime)
             calendar=provider.get_trade_days(start,end)
             calendar_source={'kind':'official_api'}
+            from .calendar_archive import archive
+            calendar_source['sha256'] = archive(runtime, start, end, calendar)
             for symbol in symbols:
                 try:
                     raw=provider.get_security_info(symbol)

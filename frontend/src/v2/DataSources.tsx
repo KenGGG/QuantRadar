@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Alert, Button, Card, Space, Table, Tag, Typography } from 'antd';
+import DataReliability from './DataReliability';
 
 type Detail = {
   security: string;
@@ -56,7 +57,12 @@ export default function DataSources() {
   async function health() {
     try {
       const response = await fetch('/api/v2/data/health');
-      setConnection(response.ok ? '连接正常' : '连接不可用');
+      const health = response.ok ? await response.json() : null;
+      setConnection(
+        health?.backend_type === 'big_qmt' && health.features?.join() === 'data'
+          ? '只读数据服务已连接'
+          : '连接不可用',
+      );
     } catch {
       setConnection('连接不可用');
     } finally {
@@ -108,6 +114,7 @@ export default function DataSources() {
   );
   return (
     <div className="data-sources">
+      <DataReliability />
       <Space wrap style={{ width: '100%', justifyContent: 'space-between' }}>
         <div>
           <Typography.Title level={3}>数据与连接</Typography.Title>
@@ -162,7 +169,9 @@ export default function DataSources() {
       <Card
         style={{ marginTop: 20 }}
         title="BulletTrade · 原生大 QMT 连接路径"
-        extra={<Tag color={connection === '连接正常' ? 'green' : 'orange'}>{connection}</Tag>}
+        extra={
+          <Tag color={connection === '只读数据服务已连接' ? 'green' : 'orange'}>{connection}</Tag>
+        }
       >
         <Typography.Paragraph type="secondary">
           连接检查：{connectedAt || '检查中'}。连接正常仅表示服务可达。

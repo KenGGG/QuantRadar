@@ -75,6 +75,26 @@ const statusName = (s: string) =>
 const fmt = (value: number) => (value * 100).toFixed(2) + '%';
 
 function RunRow({ run }: { run: Run }) {
+  const [exporting, setExporting] = useState(false);
+  const [exportNote, setExportNote] = useState('');
+  async function downloadBundle() {
+    setExporting(true);
+    try {
+      const r = await fetch('/api/v2/project-runs/' + run.id + '/bundle', { method: 'POST' });
+      if (!r.ok) throw Error((await r.json()).detail);
+      const url = URL.createObjectURL(await r.blob());
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'weekly-' + run.id + '.zip';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+      setExportNote('证据包 SHA-256 · ' + r.headers.get('X-Content-SHA256'));
+    } catch (e) {
+      setExportNote((e as Error).message);
+    } finally {
+      setExporting(false);
+    }
+  }
   const verification = run.verification;
   return (
     <article className="qr-run" id={'run-' + run.id}>
@@ -126,6 +146,9 @@ function RunRow({ run }: { run: Run }) {
               快照 SHA-256 <code>{verification.snapshot_sha256}</code>
             </p>
             <div className="qr-files">
+              <Button loading={exporting} onClick={downloadBundle}>
+                导出离线复现包
+              </Button>
               {[
                 'verification.json',
                 'coverage.csv',
@@ -143,6 +166,7 @@ function RunRow({ run }: { run: Run }) {
                 </a>
               ))}
             </div>
+            {exportNote && <p role="status">{exportNote}</p>}
           </details>
         </>
       )}

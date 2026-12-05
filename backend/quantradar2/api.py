@@ -102,6 +102,8 @@ def create_app(runtime=None,worker=True):
     app.include_router(project_routes(store, runtime, research))
     app.include_router(pattern_routes.build_router(pattern_automation))
     app.include_router(data_routes.build_router(store, runtime))
+    from .routes.reliability import router as reliability_router
+    app.include_router(reliability_router(runtime))
     build=ROOT/"frontend/dist-v2"
     if (build/"v2.html").exists():
         from fastapi.staticfiles import StaticFiles
