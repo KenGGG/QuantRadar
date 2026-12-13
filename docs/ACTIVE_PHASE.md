@@ -1,3 +1,9 @@
+# QuantRadar 买卖决策与组合回撤诊断
+
+本次诊断里程碑已完成，当前无排队目标。[本地历史清单](../var/quantradar2/research/decisions-20261214/QuantRadar-decisions.html)演示从选基到净额调仓、减仓和退出。[组合与执行检验](../var/quantradar2/research/decisions-20261214/REPORT.md)覆盖七组账户，分开比较正常执行、固定目标延迟和延迟后重算信号。
+
+20 条完整路径的 31,241 笔模拟成交通过逐日账本核验。去黄金轮动在延迟重算时因 2024 年 9 月 30 日两只存量国债 ETF 缺少配权所需波动率而中断，已保留故障快照，未计入完整路径。33 份数据与页面文件重跑哈希一致。未修改交易程序或接入实盘。
+
 # QuantRadar 投研平台诊断
 
 本里程碑已完成，当前无排队目标。核对了本地工作台、研究索引和同花顺 Financial-API 的公开文档，形成[本地交互诊断](../var/quantradar2/research/focus-20261213/QuantRadar-diagnosis.html)与[报告正文](../var/quantradar2/research/focus-20261213/REPORT.md)。报告中的建议未排入开发队列。
