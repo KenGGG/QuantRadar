@@ -235,7 +235,7 @@ export default function DataHub() {
             {['qmt_file', 'qmt_online', 'hithink'].map((id) => {
               const source = status?.sources.find((s) => s.id === id);
               const state =
-                id === 'qmt_online' ? (health?.state ?? 'unknown') : (source?.state ?? 'unknown');
+                id === 'qmt_online' && health ? health.state : (source?.state ?? 'unknown');
               const badge = ['ready', 'unavailable', 'needs_key', 'failed'].includes(state)
                 ? state === 'failed'
                   ? 'unavailable'
