@@ -15,12 +15,16 @@ import {
   formatShares,
   formatSignedShares,
   hasNoSignal,
+  holdingCount,
+  netOrderLegs,
   nextDate,
   percentToBudget,
   previousDate,
   recentRebalances,
   riskNotes,
   shareAction,
+  signalBudgetNote,
+  signalTargetNote,
   signalTargets,
   stateLabel,
   unallocatedCash,
@@ -282,5 +286,38 @@ describe('持仓与动作的份额展示', () => {
     expect(shareAction(100)).toBe('买入');
     expect(shareAction(-50)).toBe('卖出');
     expect(shareAction(0)).toBe('—');
+  });
+});
+
+describe('操作摘要口径', () => {
+  const position = (symbol: string, shares: number): DecisionDay['positions'][number] => ({
+    symbol,
+    shares,
+    weight: 0,
+    target: 0,
+    parts: {},
+  });
+
+  test('持仓数量只计正份额，且按方向合并净买卖后展示份额', () => {
+    // First build day: orders exist but every holding is still a pending buy.
+    expect(holdingCount([position('510300.SH', 0), position('510500.SH', 0)])).toBe(0);
+    expect(holdingCount([position('510300.SH', 100), position('510500.SH', 0)])).toBe(1);
+
+    const legs = netOrderLegs([
+      { symbol: '510300.SH', shares: 100, reason: '买入' },
+      { symbol: '510300.SH', shares: -40, reason: '卖出' },
+      { symbol: '510500.SH', shares: -50, reason: '卖出' },
+    ]);
+    expect(legs.buys).toEqual([{ symbol: '510300.SH', shares: 60 }]);
+    expect(legs.sells).toEqual([{ symbol: '510500.SH', shares: -50 }]);
+  });
+
+  test('子策略预算与目标写明仅观察、退到现金及本策略内占比', () => {
+    expect(signalBudgetNote(0)).toContain('仅观察');
+    expect(signalBudgetNote(0.7)).toContain('本策略预算 70%');
+    expect(signalTargetNote({})).toBe('退到现金');
+    expect(signalTargetNote({ '510300.SH': 0.6, '510500.SH': 0.4 })).toBe(
+      '510300.SH 占本策略 60%；510500.SH 占本策略 40%',
+    );
   });
 });

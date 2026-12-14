@@ -38,13 +38,16 @@ import {
   formatShares,
   formatSignedShares,
   hasNoSignal,
+  holdingCount,
+  netOrderLegs,
   nextDate,
   percentToBudget,
   previousDate,
   recentRebalances,
   riskNotes,
   shareAction,
-  signalTargets,
+  signalBudgetNote,
+  signalTargetNote,
   stateColor,
   stateLabel,
   strategyName,
@@ -323,6 +326,8 @@ export function DecisionCockpit() {
   const curve = equityCurve(daysUpTo(days, current.date)).map((d) => ({ date: d.date, value: d.equity }));
   const risks = riskNotes(current);
   const silent = hasNoSignal(current);
+  const held = holdingCount(current.positions);
+  const legs = netOrderLegs(current.orders);
 
   const navigate = (target: string) => {
     if (!target) return;
@@ -348,7 +353,7 @@ export function DecisionCockpit() {
       dataIndex: 'shares',
       key: 'shares',
       align: 'right' as const,
-      render: (v: number) => formatShares(v),
+      render: (v: number) => (v === 0 ? '待买' : formatShares(v)),
     },
     {
       title: '实际权重',
@@ -473,14 +478,62 @@ export function DecisionCockpit() {
   return (
     <div className="decision-page">
       <DecisionHeader title="投资驾驶舱" runId={data.run_id} onReload={reload} />
+      <Card size="small" className="dc-summary" title="操作摘要">
+        <div className="dc-summary-head">
+          <span className="dc-summary-date">所选信号日 {current.date}</span>
+          <Tag color={stateColor(current.state)}>{stateLabel(current.state)}</Tag>
+        </div>
+        <div className="dc-summary-conclusion">
+          {current.state === 'blocked'
+            ? '数据核验未通过，计划已冻结，不生成新调仓单。'
+            : current.state === 'hold'
+              ? '无需调整，维持现有持仓。'
+              : legs.buys.length || legs.sells.length
+                ? '按当日收盘计划，在下一交易日开盘执行调仓。'
+                : '当日有调仓计划，但净额为零，无需下单。'}
+        </div>
+        {current.state === 'plan' && (legs.buys.length > 0 || legs.sells.length > 0) && (
+          <div className="dc-summary-legs">
+            {legs.buys.length > 0 && (
+              <div className="dc-summary-leg">
+                <Tag color="red">净买入</Tag>
+                {legs.buys.map((leg) => (
+                  <span key={leg.symbol} className="dc-summary-item">
+                    {data.instruments[leg.symbol] ?? leg.symbol}（{leg.symbol}）{leg.shares} 份
+                  </span>
+                ))}
+              </div>
+            )}
+            {legs.sells.length > 0 && (
+              <div className="dc-summary-leg">
+                <Tag color="green">净卖出</Tag>
+                {legs.sells.map((leg) => (
+                  <span key={leg.symbol} className="dc-summary-item">
+                    {data.instruments[leg.symbol] ?? leg.symbol}（{leg.symbol}）{Math.abs(leg.shares)} 份
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+        <div className="dc-summary-timing">成交为下一交易日开盘模拟，计划仅依据当日收盘前已知数据生成。</div>
+      </Card>
       {error && <Alert type="warning" message="更新失败，仍显示上次结果" description={error} closable />}
       {data.source.warnings.length > 0 && (
         <Alert
           type="warning"
           showIcon
-          message="数据提示"
-          description={data.source.warnings.join('；')}
-          closable
+          message={`数据提示：${data.source.warnings.length} 条`}
+          description={
+            <details className="dc-warning-details">
+              <summary>查看详情</summary>
+              <ul>
+                {data.source.warnings.map((warning, i) => (
+                  <li key={i}>{warning}</li>
+                ))}
+              </ul>
+            </details>
+          }
         />
       )}
       <AsOfMetricsStrip metrics={asOf} />
@@ -554,7 +607,7 @@ export function DecisionCockpit() {
                 <Statistic title="当日回撤" value={formatDrawdown(current.drawdown)} />
               </Col>
               <Col xs={12} sm={6}>
-                <Statistic title="持仓数量" value={current.positions.length} suffix="只" />
+                <Statistic title="持仓数量" value={held} suffix="只" />
               </Col>
             </Row>
             <div className="dc-chart-wrap">
@@ -567,7 +620,7 @@ export function DecisionCockpit() {
         </Col>
       </Row>
 
-      <Card size="small" title={`持仓 · ${current.date} 收盘`} className="dc-card">
+      <Card size="small" title={`收盘持仓与目标 · ${current.date}`} className="dc-card">
         <Table
           rowKey="symbol"
           size="small"
@@ -587,7 +640,12 @@ export function DecisionCockpit() {
                 {current.signals.map((signal, i) => (
                   <div className="dc-signal" key={i}>
                     <Tag color="blue">{strategyName(signal.strategy)}</Tag>
-                    <div className="dc-signal-targets">{signalTargets(signal)}</div>
+                    <div className="dc-signal-budget">
+                      {signalBudgetNote(data.budgets[signal.strategy as BudgetKey] ?? 0)}
+                    </div>
+                    <div className="dc-signal-targets">
+                      目标（本策略内占比）：{signalTargetNote(signal.targets)}
+                    </div>
                     <div className="dc-signal-reason">{signal.reason || '未说明原因'}</div>
                   </div>
                 ))}
@@ -606,7 +664,10 @@ export function DecisionCockpit() {
               columns={orderColumns}
               pagination={false}
               scroll={{ x: 'max-content' }}
-              locale={{ emptyText: '无需调整' }}
+              locale={{
+                emptyText:
+                  current.state === 'blocked' ? '计划已冻结，不展示调仓单' : '无需调整',
+              }}
             />
           </Card>
         </Col>
@@ -639,25 +700,36 @@ export function DecisionCockpit() {
           </>
         ) : (
           <div className="dc-muted">
-            回执在下一交易日开盘产生并归集到该信号日；展开后方可查看，展开前不显示笔数或状态。
+            回执在下一交易日开盘产生，并按所属信号日归集到 {current.date}。
           </div>
         )}
       </Card>
 
       <Card size="small" title="关键风险与信号状态" className="dc-card">
-        <Space wrap>
-          {risks.length ? (
-            risks.map((note, i) => (
-              <Alert key={i} type="error" showIcon message={note} className="dc-risk" />
-            ))
-          ) : (
-            <Tag color="green">无数据质量问题</Tag>
-          )}
-          {silent && <Tag color="gold">无新信号 · 维持现有持仓</Tag>}
-          {current.state === 'blocked' && !risks.length && (
+        <Space wrap className="dc-risk-line">
+          {current.state === 'blocked' ? (
             <Tag color="red">暂停核验：计划已冻结，请检查数据</Tag>
+          ) : (
+            <>
+              {risks.length ? (
+                <Tag color="red">{risks.length} 项数据问题</Tag>
+              ) : (
+                <Tag color="green">无数据质量问题</Tag>
+              )}
+              {silent && <Tag color="gold">无新信号 · 维持现有持仓</Tag>}
+            </>
           )}
         </Space>
+        {risks.length > 0 && (
+          <details className="dc-warning-details">
+            <summary>查看风险详情</summary>
+            <ul>
+              {risks.map((note, i) => (
+                <li key={i}>{note}</li>
+              ))}
+            </ul>
+          </details>
+        )}
       </Card>
     </div>
   );
@@ -742,8 +814,13 @@ export function DecisionPortfolio() {
       <Alert
         type="info"
         showIcon
-        message={`研究筛选阈值 ${formatPercent(data.threshold, 0)}`}
-        description="历史回撤达到阈值仅用于筛查和提示，不构成收益保证，也不触发自动强平；下方并列对照均为相同账户口径的历史模拟结果，不代表未来业绩。"
+        message={`研究筛选阈值 ${formatPercent(data.threshold, 0)} · 筛选与对照结果不作收益保证`}
+        description={
+          <details className="dc-warning-details">
+            <summary>查看说明</summary>
+            历史回撤达到阈值仅用于筛查和提示，不触发自动强平；并列对照均为相同账户口径的历史模拟，不代表未来业绩。
+          </details>
+        }
         className="dc-threshold-note"
       />
 

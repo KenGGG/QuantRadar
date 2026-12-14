@@ -288,3 +288,43 @@ export function signalTargets(signal: Signal): string {
     .map(([symbol, weight]) => `${symbol} ${(weight * 100).toFixed(0)}%`)
     .join('、');
 }
+
+/** Only real holdings count; a pending-buy zero-share row is not a position. */
+export function holdingCount(positions: Position[]): number {
+  return (positions ?? []).filter((p) => Number.isFinite(p.shares) && p.shares > 0).length;
+}
+
+export interface NetOrderLeg {
+  symbol: string;
+  shares: number; // signed: positive = net buy, negative = net sell
+}
+/** Net the day's orders by symbol so the summary shows one leg per direction. */
+export function netOrderLegs(orders: Order[]): { buys: NetOrderLeg[]; sells: NetOrderLeg[] } {
+  const net = new Map<string, number>();
+  for (const order of orders ?? []) {
+    if (!Number.isFinite(order.shares)) continue;
+    net.set(order.symbol, (net.get(order.symbol) ?? 0) + order.shares);
+  }
+  const buys: NetOrderLeg[] = [];
+  const sells: NetOrderLeg[] = [];
+  for (const [symbol, shares] of net) {
+    if (shares > 0) buys.push({ symbol, shares });
+    else if (shares < 0) sells.push({ symbol, shares });
+  }
+  return { buys, sells };
+}
+
+/** Sub-strategy budget is an account-level cap, never the whole portfolio. */
+export function signalBudgetNote(budget: number): string {
+  const percent = Number.isFinite(budget) ? budget * 100 : 0;
+  return percent <= 0 ? '本策略预算 0% · 仅观察' : `本策略预算 ${percent.toFixed(0)}%（整户上限）`;
+}
+
+/** Targets are weights inside the sub-strategy, not whole-account weights. */
+export function signalTargetNote(targets: Record<string, number>): string {
+  const entries = Object.entries(targets ?? {});
+  if (!entries.length) return '退到现金';
+  return entries
+    .map(([symbol, weight]) => `${symbol} 占本策略 ${(Number.isFinite(weight) ? weight * 100 : 0).toFixed(0)}%`)
+    .join('；');
+}

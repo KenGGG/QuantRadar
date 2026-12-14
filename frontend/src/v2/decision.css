@@ -103,6 +103,74 @@
 .dc-threshold-note {
   margin-bottom: 12px;
 }
+.dc-warning-details {
+  font-size: 12px;
+  line-height: 1.7;
+}
+.dc-warning-details summary {
+  cursor: pointer;
+  color: #285fa8;
+}
+.dc-warning-details ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+.dc-risk-line {
+  font-size: 12px;
+}
+.dc-summary {
+  margin-bottom: 12px;
+  border-left: 4px solid #285fa8;
+  background: #fbfcfe;
+}
+.dc-summary .ant-card-head-title {
+  font-weight: 600;
+}
+.dc-summary-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.dc-summary-date {
+  font-size: 12px;
+  color: #475f79;
+  font-variant-numeric: tabular-nums;
+}
+.dc-summary-conclusion {
+  font-size: 15px;
+  font-weight: 600;
+  color: #24354b;
+  line-height: 1.5;
+  margin: 8px 0;
+}
+.dc-summary-legs {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+}
+.dc-summary-leg {
+  display: flex;
+  align-items: center;
+  gap: 6px 10px;
+  flex-wrap: wrap;
+}
+.dc-summary-item {
+  color: #24354b;
+  font-variant-numeric: tabular-nums;
+}
+.dc-summary-timing {
+  font-size: 11px;
+  color: #8493a6;
+  margin-top: 8px;
+  line-height: 1.6;
+}
+.dc-signal-budget {
+  font-size: 11px;
+  color: #6c7e95;
+  margin-bottom: 4px;
+}
 .dc-fund-name {
   color: #6c7e95;
   font-size: 12px;
