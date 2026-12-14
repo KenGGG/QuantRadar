@@ -10,7 +10,7 @@ import os
 from pathlib import Path
 import tempfile
 
-from .hub_sources import (Missing, NOTES, digest, fetch, iso, jq_symbol, period,
+from .hub_sources import (Missing, NOTES, digest, fetch, iso, jq_symbol, online_bars, period,
                           provider, symbol_of)
 from .hub_store import BarStore
 from .hub_history import History, universe_at
@@ -126,6 +126,14 @@ class ResearchData:
                 raise Missing('交易日历缺失或异常。')
             all_actions = {}
             for code in codes:
+                # QMT can return events=[] even for a nonexistent ticker. Require
+                # separate evidence that the service recognizes it in this window.
+                try:
+                    quotes = online_bars(p, code, start, end, 'daily')
+                except Exception:
+                    raise Missing(f'{code} 在服务端缺少可核验的日线，不能确认权益事件。') from None
+                if not quotes or not {q['date'] for q in quotes}.issubset(calendar):
+                    raise Missing(f'{code} 的日线与交易日历不符，未保存参考快照。')
                 # The compatibility wrapper collapses a missing field to an empty list.
                 response = p._connection.request('data.get_split_dividend', {
                     'security': jq_symbol(code), 'start': start, 'end': end})
@@ -139,8 +147,10 @@ class ResearchData:
                     if not isinstance(event, dict) or 'date' not in event:
                         raise Missing('权益事件缺少可核验的日期。')
                     record = json.loads(json.dumps(event, default=str, allow_nan=False))
+                    if symbol_of(record.get('security')) != code:
+                        raise Missing('权益事件与所查询的证券不一致。')
                     d = iso(str(record['date'])[:10])
-                    if not start <= d <= end:
+                    if not start <= d <= end or d not in calendar:
                         raise Missing('服务返回的权益事件越界。')
                     actions.append({**record,'date':d})
                 all_actions[code] = actions

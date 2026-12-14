@@ -203,7 +203,12 @@ def build_router(runtime):
         else:
             if table not in (7001,7002,7003,7004,7008):
                 raise ValueError('财务表编号不支持。')
-            rec=hub.get_fundamentals(code,d,table)
+            try:
+                rec=hub.get_fundamentals(code,d,table)
+            except ValueError as exc:
+                if str(exc).startswith('Unverified QMT 7008 announcement date'):
+                    raise Missing('7008 的公告日与报告期末相同，无法确认该日已公开。已停止读取。') from None
+                raise
             summary=f"{code} · 截至 {d} · 报告期 {rec['report_date']} · 公告日 {rec['announce_date']}"
             fields=rec['fields']
             notes=['仅纳入查询日前公布的报表。当前大 QMT 文件可能缺少历史修订版本。',

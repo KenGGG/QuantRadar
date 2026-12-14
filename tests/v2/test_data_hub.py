@@ -125,6 +125,28 @@ def test_empty_is_not_an_error_response(lab, reply):
     assert lab.calls == ["connect", "close"]
 
 
+def test_empty_actions_require_independent_ticker_evidence(lab):
+    query = dict(symbol=CODE, start=A, end=B)
+    lab.client.get_price = lambda *a, **kw: pd.DataFrame()
+    result = lab.http.post(URL+"reference", json=query)
+    assert result.status_code == 409
+    with pytest.raises(src.Missing):
+        lab.hub.get_split_dividend(CODE, A, B)
+
+
+def test_reference_checks_event_security_and_calendar(lab):
+    request = dict(symbol=CODE, start=A, end=B)
+    event = dict(security="600036.XSHG", date=B)
+    lab.client._connection.request = lambda *a, **kw: {"events": [event]}
+    assert lab.http.post(URL+"reference", json=request).status_code == 409
+    event["security"] = "600519.XSHG"
+    assert lab.http.post(URL+"reference", json=request).json()["actions"] == 1
+    assert lab.hub.get_split_dividend(CODE, A, B) == [event]
+    lab.client.get_trade_days = lambda **kw: [A]
+    assert lab.http.post(URL+"reference", json=request).status_code == 409
+    assert lab.hub.get_split_dividend(CODE, A, B) == [event]
+
+
 def test_validation_blocks_writes_and_no_network_fallback(lab):
     for bad in (dict(symbol="../600519.SH"), dict(start=B, end=A), dict(end="2999-01-01"),
                 dict(frequency="minute"), dict(source="hithink"), dict(host="127.0.0.1")):
