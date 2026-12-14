@@ -24,8 +24,11 @@ DB_NAME = "decision-archive.sqlite3"
 STAGES = ("待核", "研读中", "有证据", "证据不足", "已归档")
 DEFAULT_STAGE = STAGES[0]
 STAGE_NOTICE = "阶段仅用于研究流程，不产生实盘资格。"
+INDEX_NOTICE = "本档案是整理过的研究索引，非论文原文。"
 LINK_FIELDS = ("link", "video", "pair")
 _SCHEME = re.compile(r"^[A-Za-z][A-Za-z0-9+.\-]*:")
+# 只用可在 PATCH 路径中稳定定位的 ID；真实清单的 Q001 形式天然兼容。
+_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$")
 
 
 def archive_db_path(runtime) -> Path:
@@ -104,6 +107,8 @@ def _validate_entries(entries, sha) -> list[dict]:
         if not isinstance(identity, str) or not identity.strip():
             raise ValueError(f"第 {index + 1} 条记录缺少有效 ID")
         identity = identity.strip()
+        if not _ID_RE.fullmatch(identity):
+            raise ValueError(f"第 {index + 1} 条记录 ID 不合法：{identity}")
         if identity in seen:
             raise ValueError(f"重复 ID：{identity}")
         seen.add(identity)
@@ -203,9 +208,13 @@ class _Store:
         clauses = []
         params = []
         if q:
-            clauses.append("(lower(id) LIKE ? OR lower(title) LIKE ? OR lower(payload_json) LIKE ?)")
+            # payload_json 覆盖原始描述与证据限制；note 是独立的人工标注列，需显式纳入。
+            clauses.append(
+                "(lower(id) LIKE ? OR lower(title) LIKE ? OR lower(payload_json) LIKE ? "
+                "OR lower(note) LIKE ?)"
+            )
             needle = f"%{q.lower()}%"
-            params.extend([needle, needle, needle])
+            params.extend([needle, needle, needle, needle])
         if stage:
             clauses.append("stage = ?")
             params.append(stage)
@@ -303,6 +312,7 @@ def build_router(runtime, research_root: Path) -> APIRouter:
         result["source"] = source
         result["stages"] = list(STAGES)
         result["stage_notice"] = STAGE_NOTICE
+        result["index_notice"] = INDEX_NOTICE
         return result
 
     @router.post("/decision/archive/import")
@@ -320,6 +330,8 @@ def build_router(runtime, research_root: Path) -> APIRouter:
 
     @router.patch("/decision/archive/{identity}")
     def archive_patch(identity: str, body: _PatchBody):
+        if not identity or not _ID_RE.fullmatch(identity):
+            raise HTTPException(422, "非法的记录 ID")
         updated = store.patch(identity, body.note, body.stage)
         if updated is None:
             raise HTTPException(404, "研究档案记录不存在")

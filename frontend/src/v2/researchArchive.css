@@ -99,6 +99,23 @@
   min-width: 0;
 }
 
+.ra-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-top: 16px;
+  padding: 10px 12px;
+  background: rgba(0, 0, 0, 0.02);
+  border-radius: 6px;
+}
+
+.ra-pagination .ant-pagination {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+
 .ra-empty {
   margin-top: 12px;
 }
@@ -114,6 +131,10 @@
 
   .ra-grid {
     grid-template-columns: 1fr;
+  }
+
+  .ra-pagination {
+    justify-content: center;
   }
 
   .ra-muted {

@@ -58,6 +58,7 @@ def test_empty_state_and_missing_manifest(tmp_path):
         assert "不存在" in body["source"]["warning"]
         assert body["stages"] == list(STAGES)
         assert body["stage_notice"]
+        assert "索引" in body["index_notice"] and "非论文原文" in body["index_notice"]
         assert client.post("/api/v2/decision/archive/import").status_code == 409
     assert (runtime.root / DB_NAME).is_file()
     assert not (runtime.root / "metadata.sqlite3").exists()
@@ -172,3 +173,68 @@ def test_search_filter_paging_and_patch_input_rejection(tmp_path):
         assert client.patch("/api/v2/decision/archive/Q001", json={"note": 3}).status_code == 422
         rows = client.get("/api/v2/decision/archive").json()["items"]
         assert all(row["title"] != "篡改" for row in rows)
+
+
+def test_manual_note_is_searchable_and_paging_reaches_every_entry(tmp_path):
+    entries = [_entry(i, f"研究{i:03d}") for i in range(1, 26)]
+    client, _, _ = _setup(tmp_path, _manifest(*entries))
+    with client:
+        assert client.post("/api/v2/decision/archive/import").status_code == 200
+        saved = client.patch(
+            "/api/v2/decision/archive/Q001", json={"note": "独家备注关键词"}
+        )
+        assert saved.status_code == 200
+
+        found = client.get("/api/v2/decision/archive", params={"q": "独家备注关键词"}).json()
+        assert found["total"] == 1 and found["items"][0]["id"] == "Q001"
+        # 原始描述与证据限制仍按提示可搜。
+        assert client.get("/api/v2/decision/archive", params={"q": "原始描述"}).json()["total"] == 25
+        assert client.get("/api/v2/decision/archive", params={"q": "视频转录"}).json()["total"] == 25
+
+        seen = []
+        for page in range(1, 4):
+            body = client.get(
+                "/api/v2/decision/archive", params={"limit": 10, "offset": (page - 1) * 10}
+            ).json()
+            assert body["total"] == 25
+            assert len(body["items"]) == min(10, 25 - (page - 1) * 10)
+            seen.extend(item["id"] for item in body["items"])
+        assert seen == [f"Q{i:03d}" for i in range(1, 26)]
+        assert client.get(
+            "/api/v2/decision/archive", params={"limit": 10, "offset": 25}
+        ).json()["items"] == []
+
+
+def test_only_locatable_ids_and_valid_field_types(tmp_path):
+    client, target, _ = _setup(tmp_path, _manifest(_entry(1, "原始")))
+    with client:
+        assert client.post("/api/v2/decision/archive/import").status_code == 200
+
+        for bad_id in ["", "Q 002", "Q001/x", "../Q001", "Q001?", 3]:
+            bad = _manifest(_entry(1, "原始", id=bad_id))
+            target.write_text(json.dumps(bad, ensure_ascii=False), encoding="utf-8")
+            response = client.post("/api/v2/decision/archive/import")
+            assert response.status_code == 409, (bad_id, response.text)
+            rows = client.get("/api/v2/decision/archive").json()["items"]
+            assert len(rows) == 1 and rows[0]["title"] == "原始"
+
+        for bad_path in ["Q 002", "Q001|x", "bad/id"]:
+            assert client.patch(
+                "/api/v2/decision/archive/" + bad_path, json={"note": "x"}
+            ).status_code in (404, 422)
+        for bad_body in [
+            {"note": ["x"]},
+            {"note": {"a": 1}},
+            {"stage": 3},
+            {"note": "x", "title": "篡改"},
+        ]:
+            assert client.patch(
+                "/api/v2/decision/archive/Q001", json=bad_body
+            ).status_code == 422
+        assert client.patch("/api/v2/decision/archive/Q999", json={"note": "x"}).status_code == 404
+        final = client.patch(
+            "/api/v2/decision/archive/Q001", json={"note": "", "stage": STAGES[-1]}
+        )
+        assert final.status_code == 200
+        rows = client.get("/api/v2/decision/archive").json()["items"]
+        assert rows[0]["note"] == "" and rows[0]["stage"] == STAGES[-1]
