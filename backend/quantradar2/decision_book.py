@@ -383,28 +383,38 @@ def simulate(frames, budgets, initial_cash=100000):
         peak = max(peak, equity)
         drawdown = (peak - equity) / peak if peak > 0 else 0.0
 
-        # 4) 收盘生成新计划。issues 非空或目标缺当日行情则冻结本次信号（blocked）。
-        #    目标无对应 bar 时绝不可静默跳过，否则可能把旧持仓误卖腾挪给无行情标的。
-        missing_target_bar = any(
-            symbol not in bars
-            for signal in frame["signals"]
-            for symbol in signal["targets"]
-        )
+        # 4) 收盘生成新计划。先以候选状态合并权重，核对全部实际需交易标的：
+        #    任一正预算目标缺当日行情则 blocked（issues 写明代码、禁止新增单、
+        #    不更新有效目标）。零预算策略不贡献合并权重，不会阻断账户。
+        #    仅看当前 signals 不足：其他策略上次未成交买单留下的旧目标同样在候选合并中。
         today_orders = []
-        if blockers or missing_target_bar:
-            state = "blocked"  # 不应用本次任何信号，既有成交照常留痕
+        extra_issues = []
+        if blockers:
+            state = "blocked"
         else:
+            candidate_latest = dict(latest)
             positive_update = False
             for signal in frame["signals"]:
                 name = signal["strategy"]
-                latest[name] = dict(signal["targets"])
+                candidate_latest[name] = dict(signal["targets"])
                 if budgets.get(name, 0.0) > 0:
                     positive_update = True
             if positive_update:
-                combined = _combine(latest, budgets)
-                today_orders = _make_orders(combined, shares, equity, bars)
-                pending = [dict(o, plan_date=date) for o in today_orders]
-            state = "plan" if today_orders else "hold"
+                candidate_combined = _combine(candidate_latest, budgets)
+                missing = sorted(s for s in candidate_combined if s not in bars)
+                if missing:
+                    state = "blocked"
+                    extra_issues = ["目标标的缺当日行情：" + "、".join(missing)]
+                else:
+                    latest = candidate_latest
+                    combined = candidate_combined
+                    today_orders = _make_orders(combined, shares, equity, bars)
+                    pending = [dict(o, plan_date=date) for o in today_orders]
+                    state = "plan" if today_orders else "hold"
+            else:
+                # 无正预算更新：不重算，沿用上次合并权重（零预算信号仅记录目标）
+                latest = candidate_latest
+                state = "hold"
 
         days.append({
             "date": date,
@@ -412,7 +422,7 @@ def simulate(frames, budgets, initial_cash=100000):
             "cash": _f(cash),
             "drawdown": _f(drawdown),
             "state": state,
-            "issues": blockers,
+            "issues": list(blockers) + extra_issues,
             "signals": [dict(s, targets=dict(s["targets"])) for s in frame["signals"]],
             "positions": _positions(combined, shares, equity, bars, latest, budgets),
             "orders": [dict(o) for o in today_orders],

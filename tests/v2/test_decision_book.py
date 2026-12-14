@@ -417,9 +417,54 @@ def test_target_without_bar_blocks_without_selling_old_holdings():
     result = simulate(frames, {"rotation": 1.0})
     d22 = result["days"][22]
     assert d22["state"] == "blocked"
+    assert any("510500.SH" in i for i in d22["issues"])           # issues 写明代码
     assert d22["orders"] == []                                    # 不应用本次信号
     assert d22["positions"][0]["shares"] == 5000                  # 旧持仓未被卖掉
     assert d22["positions"][0]["target"] == 0.5                   # 合并权重保持上次
+
+
+def test_stale_unfilled_target_from_other_strategy_blocks_recompute():
+    """策略1旧买单未成交、标的今日缺行情；策略2发起重算仍须阻断且不应用任何信号。"""
+    other = "510500.SH"
+    budgets = {"rotation": 0.7, "trend": 0.0, "bond": 0.3}
+    frames = warmup(21)
+    frames[20]["signals"] = [sig("rotation", {S: 0.5})]           # 买单
+    frames.append(day("2026-01-22", {other: bar()}))              # 标的缺bar，买单被拒
+    frames.append(day("2026-01-23", {other: bar()},
+                      [sig("bond", {other: 0.5})]))               # 仅策略2重算
+    result = simulate(frames, budgets)
+    assert result["days"][21]["fills"][0]["status"] == "rejected"
+
+    d22 = result["days"][22]
+    assert d22["state"] == "blocked"
+    assert any(S in issue for issue in d22["issues"])             # 旧目标代码写明
+    assert d22["orders"] == []                                    # 禁止新增单（含策略2）
+    assert d22["fills"] == []
+    assert all(p["symbol"] != other for p in d22["positions"])    # 策略2目标未被应用
+    assert d22["positions"][0]["target"] == pytest.approx(0.35)   # 有效目标未更新
+    assert d22["positions"][0]["parts"] == {"rotation": 0.35}
+
+    # 对照：标的补回行情后，策略2本应产生订单，证明阻断确由缺行情引起。
+    control = copy.deepcopy(frames)
+    control[21]["bars"][S] = bar()
+    control[22]["bars"][S] = bar()
+    c22 = simulate(control, budgets)["days"][22]
+    assert c22["state"] == "plan"
+    assert any(o["symbol"] == other for o in c22["orders"])
+
+
+def test_zero_budget_target_does_not_block_account():
+    frames = warmup(21)
+    frames[20]["signals"] = [
+        sig("trend", {"999999.SH": 1.0}),                         # 零预算且目标无行情
+        sig("rotation", {S: 0.5}),                                # 正预算更新
+    ]
+    result = simulate(frames, {"rotation": 0.7, "trend": 0.0, "bond": 0.3})
+    d20 = result["days"][20]
+    assert d20["state"] == "plan"
+    assert d20["issues"] == []
+    assert len(d20["orders"]) == 1 and d20["orders"][0]["symbol"] == S
+    assert all(p["symbol"] != "999999.SH" for p in d20["positions"])
 
 
 def test_nonfinite_computed_output_not_swallowed():
