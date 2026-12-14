@@ -55,7 +55,6 @@ class ResearchData:
     def __init__(self, runtime=None, *, qmt_root=None):
         self.runtime = runtime or Runtime.from_env()
         self.root = Path(self.runtime.root) / 'data-hub'
-        self.root.mkdir(parents=True, exist_ok=True)
         self.store = BarStore(self.root/'bars.sqlite3')
         self.qmt = Path(qmt_root or os.environ.get('QUANTRADAR2_QMT_ROOT', DEFAULT_QMT_ROOT))
         self.history = History(self.qmt)

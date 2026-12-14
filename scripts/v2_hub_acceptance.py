@@ -76,7 +76,8 @@ def daily(hub, code, kind, start, refs):
     left, right = results
     require(left['days'] == right['days'] and left['metrics'] == right['metrics'],
             f'{code}: source-dependent ledger')
-    fills = [f for d in left['days'] for f in d['fills'] if f['shares']]
+    fills = [dict(execution_date=d['date'], **f)
+             for d in left['days'] for f in d['fills'] if f['shares']]
     buys = sum(f['shares'] > 0 for f in fills)
     sells = sum(f['shares'] < 0 for f in fills)
     return dict(symbol=code, kind=kind, start=start, end=END, sessions=len(days),

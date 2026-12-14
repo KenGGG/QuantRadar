@@ -58,6 +58,8 @@ def test_status_local_only_and_history_version(lab):
     assert sum(x["files"] for x in s["inventory"]) == 2
     assert http.get(URL+"bars", params=QUERY).json()["count"] == 2
     assert http.get(URL+"bars", params=dict(QUERY, stored=True)).status_code == 409
+    assert http.get(URL+"versions", params=QUERY).json() == []
+    assert not lab.hub.root.exists()
     assert http.post(URL+"sync", json=QUERY).json()["inserted"] == 2
     lab.rows[-1]["close"] = 11
     assert http.post(URL+"sync", json=QUERY).json()["corrected"] == 1
@@ -145,6 +147,26 @@ def test_no_reference_beyond_local_benchmark(lab):
     lab.path.with_name("000300.DAT").unlink()
     with pytest.raises(src.Missing):
         lab.hub.sync_reference(A, B)
+
+
+def test_legacy_snapshots_cannot_signal_complete_coverage(lab):
+    from quantradar2.hub_client import _save_reference
+    old = dict(start=A, end=B, source="qmt_online")
+    _save_reference(lab.hub.root/"calendar", dict(old, days=[B]))
+    _save_reference(lab.hub.root/"events"/CODE, dict(old, symbol=CODE, events=[]))
+    check = lab.http.get(URL+"check", params=dict(symbol=CODE, start=A, end=B,
+                                                   needs="calendar,daily,events"))
+    assert all(i["state"] != "ready" for i in check.json()["items"])
+
+
+def test_replay_reads_through_requested_end_with_truncated_calendar(lab):
+    import runpy
+    from pathlib import Path
+    script = Path(__file__).resolve().parents[2]/"scripts"/"v2_hub_acceptance.py"
+    check = runpy.run_path(str(script))["round_trip"]
+    with pytest.raises(ValueError, match="truncated calendar"):
+        check(lab.hub, CODE, "qmt_file", [A], A, B)
+    assert not lab.hub.store.catalog()
 
 
 def test_empty_actions_require_independent_ticker_evidence(lab):
