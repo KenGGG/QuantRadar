@@ -1,8 +1,8 @@
 # QDATA1 · 量化研究数据基础设施
 
-当前唯一目标 G4。对本地集成版进行真实双源、历史回归、独立复算与界面验收。
+本地里程碑已验收，当前没有排队目标。分支 qrd1/integration，集成 0b29fa5、086e050、5a5363c，未发布 main。原生 Run run_58fe58b552f4 的 15 项任务完成，两个准入门通过。[数据中心](http://127.0.0.1:7268/?section=hub) · [使用手册](DATA_HUB.md) · [实施记录](../var/quantradar2/ops/data1/PLAN.md) · [交付验收](../var/quantradar2/ops/data1/DELIVERY.md)。
 
-G1 至 G3 已通过，集成 0b29fa5 和 086e050。[独立复验](../var/quantradar2/ops/data1/review-2.md) · [实施记录](../var/quantradar2/ops/data1/PLAN.md) · [数据中心说明](DATA_HUB.md)。沿用 qrd1/integration，原生 Run run_58fe58b552f4。只读行情与研究材料，禁止交易、额外付费、覆盖历史和发布 main。三只 ETF 仅作为既有历史案例。
+大 QMT 文件和服务日线共核对 301 组，股票与 ETF 模拟成交 23 笔。458 项 Python 与 47 项前端测试通过。仅用于研究。分钟口径不同，完整退市清盘、行业和历史财务修订仍需证据。同花顺已通过官方 MarketDB 本地合成库测试，远端未获授权实测。未投放实盘或连续模拟。
 
 # QRD1 · 投资决策模拟平台
 
