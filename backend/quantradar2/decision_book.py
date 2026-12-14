@@ -5,8 +5,9 @@
 
 时间顺序（每一天）：
     1) 校验；2) 权益分红到账；3) 上个计划的开盘撮合；4) 收盘估值；5) 收盘生成新计划。
-收盘计划只用当日及以前已知的数据；开盘撮合只用开盘价、今日分红、前收和前 20 个完整
-交易日成交量，绝不使用当日收盘价或当日总量。所有金额为元、份额为整数、收益/回撤为小数。
+收盘计划只用当日及以前已知的数据；开盘撮合只用开盘价、今日分红、开盘已知的 suspended
+标记、前收和前 20 个完整交易日成交量，绝不使用当日收盘价或当日总量。所有金额为元、
+份额为整数（ETF 用“份”）、收益/回撤为小数。
 计算全程为普通 float，输出统一保留 6 位小数（价格阈值用 Decimal 按 0.001 元四舍五入）。
 """
 from __future__ import annotations
@@ -33,13 +34,17 @@ def _finite(value):
 
 def _r3(value):
     """按 0.001 元四舍五入（ROUND_HALF_UP，而非银行家舍入）。"""
+    if not _finite(value):
+        _bad("价格阈值计算出现非有限值")
     return float(Decimal(str(value)).quantize(Decimal("0.001"), rounding=ROUND_HALF_UP))
 
 
 def _f(value):
-    """输出用：有限数保留 6 位小数，非有限数归一为 0.0。"""
+    """输出用：有限数保留 6 位小数；非有限计算结果一律拒绝，不得吞为 0。"""
     value = float(value)
-    return round(value, SCALE) if math.isfinite(value) else 0.0
+    if not math.isfinite(value):
+        _bad("计算结果非有限，不得静默归零")
+    return round(value, SCALE)
 
 
 def _bad(reason):
@@ -82,11 +87,16 @@ def _check_bar(symbol, raw):
     dividend = raw.get("dividend", 0)
     if not _finite(dividend) or dividend < 0:
         _bad("分红必须为非负有限数：%s" % symbol)
+    # 停牌是开盘即已知的状态，严格布尔；不得用当天整日成交量事后推断。
+    suspended = raw.get("suspended", False)
+    if not isinstance(suspended, bool):
+        _bad("suspended 必须为严格布尔值：%s" % symbol)
     return {
         "open": float(opening) if opening is not None else None,
         "close": float(close),
         "volume": float(volume),
         "dividend": float(dividend),
+        "suspended": suspended,
     }
 
 
@@ -104,7 +114,9 @@ def _check_signals(raw):
         if name in seen:
             _bad("同一交易日出现重复信号：%s" % name)
         seen.add(name)
-        raw_targets = item.get("targets", {})
+        if "targets" not in item:
+            _bad("信号缺少 targets 字段：%s（显式空字典 {} 才表示退到现金）" % name)
+        raw_targets = item["targets"]
         if not isinstance(raw_targets, dict):
             _bad("targets 必须为字典：%s" % name)
         targets = {}
@@ -114,6 +126,8 @@ def _check_signals(raw):
             if not _finite(weight) or weight < 0:
                 _bad("目标权重必须为非负有限数：%s/%s" % (name, symbol))
             targets[symbol] = float(weight)
+        if sum(targets.values()) > 1.0 + 1e-9:
+            _bad("单策略目标权重和不得超过 1：%s" % name)
         reason = item.get("reason", "")
         if not isinstance(reason, str):
             reason = str(reason)
@@ -210,8 +224,8 @@ def _fill(order, frames, index, cash, shares):
     opening = bar["open"]
     if opening is None or not _finite(opening) or opening <= 0:
         return _rejected(order, opening, "缺开盘价，不得成交"), cash, shares, 0.0
-    if bar["volume"] <= 0:
-        return _rejected(order, opening, "停牌，不得成交"), cash, shares, 0.0
+    if bar["suspended"]:
+        return _rejected(order, opening, "开盘已知停牌，不得成交"), cash, shares, 0.0
 
     # 前收除息参考价：前一日收盘价减去今日每股分红。
     if index == 0:
@@ -289,7 +303,7 @@ def _make_orders(combined, shares, equity, bars):
     for symbol in sorted(set(combined) | set(shares)):
         day_bar = bars.get(symbol)
         if day_bar is None:
-            continue  # 缺目标行情无法估值，不臆造订单
+            _bad("目标标的缺当日行情，不得静默跳过：%s" % symbol)
         close = day_bar["close"]
         target_weight = combined.get(symbol, 0.0)
         desired = int(math.floor(target_weight * equity / close / LOT)) * LOT
@@ -299,7 +313,8 @@ def _make_orders(combined, shares, equity, bars):
             continue
         current_weight = current * close / equity if equity > 0 else 0.0
         verb = "买入" if delta > 0 else "卖出"
-        reason = "目标%.4f，当前%.4f，%s至%d股" % (target_weight, current_weight, verb, desired)
+        reason = "目标%.2f%%，当前%.2f%%，%s至%d份" % (
+            target_weight * 100.0, current_weight * 100.0, verb, desired)
         orders.append({"symbol": symbol, "shares": delta, "reason": reason})
     orders.sort(key=lambda o: (o["shares"] > 0, o["symbol"]))
     return orders
@@ -368,10 +383,16 @@ def simulate(frames, budgets, initial_cash=100000):
         peak = max(peak, equity)
         drawdown = (peak - equity) / peak if peak > 0 else 0.0
 
-        # 4) 收盘生成新计划。issues 非空则冻结新增计划（blocked），但已有成交照常留痕。
+        # 4) 收盘生成新计划。issues 非空或目标缺当日行情则冻结本次信号（blocked）。
+        #    目标无对应 bar 时绝不可静默跳过，否则可能把旧持仓误卖腾挪给无行情标的。
+        missing_target_bar = any(
+            symbol not in bars
+            for signal in frame["signals"]
+            for symbol in signal["targets"]
+        )
         today_orders = []
-        if blockers:
-            state = "blocked"
+        if blockers or missing_target_bar:
+            state = "blocked"  # 不应用本次任何信号，既有成交照常留痕
         else:
             positive_update = False
             for signal in frame["signals"]:

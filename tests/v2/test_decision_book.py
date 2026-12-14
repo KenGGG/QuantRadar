@@ -142,9 +142,30 @@ def test_reject_missing_open_and_suspension():
 
     frames = warmup(22)
     frames[20]["signals"] = [sig("rotation", {S: 0.5})]
-    frames[21]["bars"][S]["volume"] = 0                           # 停牌
+    frames[21]["bars"][S]["suspended"] = True                      # 开盘已知停牌
     fill = simulate(frames, {"rotation": 1.0})["days"][21]["fills"][0]
     assert fill["status"] == "rejected" and "停牌" in fill["reason"]
+
+
+def test_suspension_known_at_open_not_inferred_from_today_volume():
+    """当天整日成交量属事后信息：同开盘价下，零量与非零量回执必须一致。"""
+    def receipt(today_volume):
+        frames = warmup(22)
+        frames[20]["signals"] = [sig("rotation", {S: 0.5})]
+        frames[21]["bars"][S]["open"] = 10.0
+        frames[21]["bars"][S]["volume"] = today_volume
+        return simulate(frames, {"rotation": 1.0})["days"][21]["fills"][0]
+
+    assert receipt(0) == receipt(100000)
+    assert receipt(0)["status"] == "filled"                       # 零量本身不再拒单
+
+
+def test_suspended_requires_strict_bool():
+    for bad in (0, 1, "true", None):
+        frames = warmup(2)
+        frames[0]["bars"][S]["suspended"] = bad
+        with pytest.raises(ValueError):
+            simulate(frames, {"rotation": 1.0})
 
 
 def test_partial_fill_not_chased():
@@ -332,6 +353,26 @@ def test_duplicate_signal_raise():
         simulate(frames, {"rotation": 1.0})
 
 
+def test_missing_targets_field_raise():
+    frames = warmup(2)
+    frames[1]["signals"] = [{"strategy": "rotation", "reason": "no targets"}]
+    with pytest.raises(ValueError, match="targets"):
+        simulate(frames, {"rotation": 1.0})
+
+
+def test_explicit_empty_targets_is_allowed_liquidation():
+    frames = warmup(2)
+    frames[1]["signals"] = [{"strategy": "rotation", "targets": {}, "reason": "cash"}]
+    simulate(frames, {"rotation": 1.0})  # 不得抛错：{} 是显式清仓
+
+
+def test_single_strategy_weight_sum_over_one_raise():
+    frames = warmup(2)
+    frames[1]["signals"] = [sig("rotation", {S: 0.6, "510500.SH": 0.5})]
+    with pytest.raises(ValueError, match="权重和"):
+        simulate(frames, {"rotation": 1.0})
+
+
 def test_negative_weight_raise():
     frames = warmup(2)
     frames[1]["signals"] = [sig("rotation", {S: -0.1})]
@@ -365,3 +406,32 @@ def test_missing_holding_quote_raise_not_liquidate():
     frames.append({"date": "2026-01-23", "bars": {}, "signals": [], "issues": []})
     with pytest.raises(ValueError, match="缺持仓行情"):
         simulate(frames, {"rotation": 1.0})
+
+
+def test_target_without_bar_blocks_without_selling_old_holdings():
+    frames = warmup(21)
+    frames[20]["signals"] = [sig("rotation", {S: 0.5})]           # 买入5000
+    frames.append(day("2026-01-22", {S: bar()}))                  # 成交后持仓5000
+    frames.append(day("2026-01-23", {S: bar()},
+                      [sig("rotation", {"510500.SH": 1.0})]))    # 目标无对应bar
+    result = simulate(frames, {"rotation": 1.0})
+    d22 = result["days"][22]
+    assert d22["state"] == "blocked"
+    assert d22["orders"] == []                                    # 不应用本次信号
+    assert d22["positions"][0]["shares"] == 5000                  # 旧持仓未被卖掉
+    assert d22["positions"][0]["target"] == 0.5                   # 合并权重保持上次
+
+
+def test_nonfinite_computed_output_not_swallowed():
+    from quantradar2.decision_book import _f
+    for bad in (float("nan"), float("inf"), float("-inf")):
+        with pytest.raises(ValueError, match="非有限"):
+            _f(bad)
+
+
+def test_order_reason_uses_percent_and_etf_unit():
+    frames = warmup(21)
+    frames[20]["signals"] = [sig("rotation", {S: 0.5})]
+    reason = simulate(frames, {"rotation": 1.0})["days"][20]["orders"][0]["reason"]
+    assert "50.00%" in reason and "0.00%" in reason
+    assert "份" in reason and "股" not in reason
