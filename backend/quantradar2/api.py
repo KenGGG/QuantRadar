@@ -12,7 +12,7 @@ from .manager import Manager
 from .api_models import AttachRunInput, DataCheckInput, ExperimentInput, NoteInput, PatternSessionInput, ResearchJobInput, RunInput, StrategyInput, StudyInput, StudyTextInput
 from .routes import research as research_routes, strategies as strategies_routes, runs as runs_routes, reproduction as reproduction_routes, pattern as pattern_routes, data as data_routes
 
-def create_app(runtime=None,worker=True):
+def create_app(runtime=None,worker=True,*,decision_data=None,ui_build=None):
     runtime=runtime or Runtime.from_env()
     store=Store(runtime.root/"metadata.sqlite3")
     manager=Manager(store,runtime)
@@ -100,7 +100,12 @@ def create_app(runtime=None,worker=True):
     app.include_router(reproduction_routes.build_router(runtime, ROOT))
     app.include_router(pattern_routes.build_router(pattern_automation))
     app.include_router(data_routes.build_router(store, runtime))
-    build=ROOT/"frontend/dist-v2"
+    from .routes import decision as decision_routes
+    from . import decision_archive
+    data_root = ROOT/"var" if decision_data is None else decision_data
+    app.include_router(decision_routes.build_router(runtime, data_root))
+    app.include_router(decision_archive.build_router(runtime, data_root/"quantradar2"/"research"))
+    build=ROOT/"frontend/dist-v2" if ui_build is None else ui_build
     if (build/"v2.html").exists():
         from fastapi.staticfiles import StaticFiles
         app.mount("/assets",StaticFiles(directory=build/"assets"),name="v2-assets")
