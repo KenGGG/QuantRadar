@@ -1,3 +1,9 @@
+# QRD1 · 投资决策模拟平台
+
+当前唯一目标 G1。完成免费 Worker 小规模验证和决策接口冻结。后续 G2 实现三入口、统一账户和研究档案，G3 独立审查及隔离验收。禁止实盘、正式部署与 main 合并。
+
+G0 已核对本地代码、历史诊断、原生引擎与测试边界。基准 dfdc702，150 份冻结输入与研究结果见 [本地清单](../var/quantradar2/ops/qrd1/baseline.json)。保留原 50 万普通回测默认与 100 万诊断账户。新增独立 10 万模拟账户，20% 仅作候选回撤筛选。Orca Run 为 run_d5b6a7482cf3。
+
 # QuantRadar 买卖决策与组合回撤诊断
 
 本次诊断里程碑已完成，当前无排队目标。[本地历史清单](../var/quantradar2/research/decisions-20261214/QuantRadar-decisions.html)演示从选基到净额调仓、减仓和退出。[组合与执行检验](../var/quantradar2/research/decisions-20261214/REPORT.md)覆盖七组账户，分开比较正常执行、固定目标延迟和延迟后重算信号。
