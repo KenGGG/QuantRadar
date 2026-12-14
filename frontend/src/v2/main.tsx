@@ -29,6 +29,7 @@ const ResearchArchive = React.lazy(() => import('./ResearchArchive'));
 const DecisionCockpit = React.lazy(() => import('./Decision').then((m) => ({ default: m.DecisionCockpit })));
 const DecisionPortfolio = React.lazy(() => import('./Decision').then((m) => ({ default: m.DecisionPortfolio })));
 const DataSources = React.lazy(() => import('./DataSources'));
+const DataHub = React.lazy(() => import('./DataHub'));
 const StrategyEvaluation = React.lazy(() => import('./StrategyEvaluation'));
 const BacktestDetail = React.lazy(() => import('./BacktestDetail'));
 const Workbench = React.lazy(() => import('./Workbench'));
@@ -105,6 +106,7 @@ def handle_data(context, data):
 `;
 // The nine original entries live under 量化研究院; their ?section URLs stay valid.
 const librarySections = [
+  { key: 'hub', label: '数据中心' },
   { key: 'archive', label: '研究档案' },
   { key: 'reproduction', label: '研报复现' },
   { key: 'etf-volume', label: 'ETF 成交量研究' },
@@ -129,8 +131,7 @@ function currentSection() {
   if (sections.has(section)) return section;
   if (params.has('report')) return 'reproduction';
   if (params.has('run')) return 'strategies';
-  // Investment cockpit is the default landing page.
-  return 'cockpit';
+  return 'hub';
 }
 function topKey(page: string) {
   return page === 'cockpit' || page === 'portfolio' ? page : 'library';
@@ -490,7 +491,7 @@ function App() {
             href="#"
             onClick={(e) => {
               e.preventDefault();
-              navigateSection('cockpit');
+              navigateSection('hub');
             }}
           >
             <span className="logo-bars">
@@ -504,7 +505,7 @@ function App() {
             theme="dark"
             mode="horizontal"
             selectedKeys={[topKey(page)]}
-            onClick={(e) => navigateSection(e.key === 'library' ? 'archive' : e.key)}
+            onClick={(e) => navigateSection(e.key === 'library' ? 'hub' : e.key)}
             items={[
               { key: 'cockpit', label: '投资驾驶舱' },
               { key: 'portfolio', label: '策略组合' },
@@ -518,7 +519,7 @@ function App() {
             {librarySections.map((item) => (
               <button
                 key={item.key}
-                className={page === item.key || (item.key === 'archive' && page === 'library') ? 'active' : ''}
+                  className={page === item.key || (item.key === 'hub' && page === 'library') ? 'active' : ''}
                 onClick={() => navigateSection(item.key)}
               >
                 {item.label}
@@ -580,7 +581,8 @@ function App() {
           {error && <Alert type="error" message={error} closable onClose={() => setError(null)} />}
           {page === 'cockpit' && <DecisionCockpit />}
           {page === 'portfolio' && <DecisionPortfolio />}
-          {(page === 'archive' || page === 'library') && <ResearchArchive />}
+          {(page === 'hub' || page === 'library') && <DataHub />}
+          {page === 'archive' && <ResearchArchive />}
           {page === 'strategy-evaluation' && <StrategyEvaluation />}
           {page === 'reproduction' && <ReportReproduction />}
           {page === 'pattern' && (
