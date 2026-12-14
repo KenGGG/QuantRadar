@@ -138,7 +138,8 @@ export default function ResearchArchive() {
       if (seq === seqRef.current) setError((e as Error).message);
       throw e;
     } finally {
-      if (seq === seqRef.current && withLoading) setLoading(false);
+      // 最新一次 fetch 无论是否由查询触发，都要恢复 loading，避免导入换号后永久转圈。
+      if (seq === seqRef.current) setLoading(false);
     }
   }, []);
 
@@ -182,6 +183,7 @@ export default function ResearchArchive() {
   }
 
   function runImport() {
+    if (loading) return;
     if (editing) {
       Modal.confirm({
         title: '有未保存的笔记草稿',
@@ -248,7 +250,7 @@ export default function ResearchArchive() {
           <Button onClick={() => setApplied({ ...applied })} loading={loading}>
             刷新
           </Button>
-          <Button type="primary" loading={importing} onClick={runImport}>
+          <Button type="primary" loading={importing} disabled={loading} onClick={runImport}>
             导入研究清单
           </Button>
           <span className="ra-muted">可重复导入，保留笔记</span>
@@ -374,6 +376,17 @@ export default function ResearchArchive() {
                 <b>原始描述：</b>
                 {item.result || '无'}
               </p>
+              <details className="ra-details">
+                <summary>原始题名与数据需求</summary>
+                <div className="ra-field">
+                  <b>原始题名：</b>
+                  {item.paper?.trim() ? item.paper : '未确认原始题名'}
+                </div>
+                <div className="ra-field">
+                  <b>数据需求：</b>
+                  {item.data?.trim() ? item.data : '未注明数据需求'}
+                </div>
+              </details>
               {item.limit && (
                 <Alert type="warning" showIcon message="证据限制" description={item.limit} className="ra-limit" />
               )}
