@@ -27,6 +27,7 @@ import {
   asOfMetrics,
   budgetToPercent,
   daysUpTo,
+  drawdownEpisode,
   defaultDate,
   fillsForSignal,
   fillStatusColor,
@@ -42,6 +43,7 @@ import {
   netOrderLegs,
   nextDate,
   percentToBudget,
+  plainPercent,
   previousDate,
   recentRebalances,
   riskNotes,
@@ -53,6 +55,7 @@ import {
   strategyName,
   unallocatedCash,
   validateBudgets,
+  withinScreeningLine,
   equityCurve,
 } from './DecisionLogic';
 import type {
@@ -62,6 +65,7 @@ import type {
   Comparison,
   DecisionDay,
   DecisionResponse,
+  DecisionSource,
   Fill,
 } from './DecisionLogic';
 import './decision.css';
@@ -180,24 +184,28 @@ function DecisionBlocked({ error, onRetry }: { error: string; onRetry: () => voi
 function DecisionHeader({
   title,
   runId,
+  source,
   onReload,
 }: {
   title: string;
   runId: string;
+  source: DecisionSource;
   onReload: () => void;
 }) {
+  const shortRunId = runId.length > 12 ? `${runId.slice(0, 8)}…` : runId;
   return (
     <div className="dc-head">
       <div>
-        <div className="dc-eyebrow">投资决策 · 历史模拟</div>
         <h2>{title}</h2>
-        <div className="dc-sub">
-          所有持仓、计划与成交均为历史模拟复盘，非当日投资建议或未来成交承诺。
+        <div className="dc-head-meta">
+          已核对 {source.start} 至 {source.end} · {source.label}
         </div>
       </div>
       <Space wrap>
         <Tag color="geekblue">历史模拟</Tag>
-        <Tag>运行 {runId}</Tag>
+        <Tooltip title={`完整运行号：${runId}`}>
+          <Tag className="dc-run-id">运行 {shortRunId}</Tag>
+        </Tooltip>
         <Button icon={<ReloadOutlined />} onClick={onReload}>
           刷新
         </Button>
@@ -328,6 +336,13 @@ export function DecisionCockpit() {
   const silent = hasNoSignal(current);
   const held = holdingCount(current.positions);
   const legs = netOrderLegs(current.orders);
+  const holdDetail =
+    held > 0
+      ? `无需调整，维持现有持仓：${current.positions
+          .filter((p) => p.shares > 0)
+          .map((p) => `${data.instruments[p.symbol] ?? p.symbol}（${p.symbol}）${p.shares} 份`)
+          .join('、')}。`
+      : '无需调整，当前空仓。';
 
   const navigate = (target: string) => {
     if (!target) return;
@@ -477,7 +492,7 @@ export function DecisionCockpit() {
 
   return (
     <div className="decision-page">
-      <DecisionHeader title="投资驾驶舱" runId={data.run_id} onReload={reload} />
+      <DecisionHeader title="投资驾驶舱" runId={data.run_id} source={data.source} onReload={reload} />
       <Card size="small" className="dc-summary" title="操作摘要">
         <div className="dc-summary-head">
           <span className="dc-summary-date">所选信号日 {current.date}</span>
@@ -487,11 +502,12 @@ export function DecisionCockpit() {
           {current.state === 'blocked'
             ? '数据核验未通过，计划已冻结，不生成新调仓单。'
             : current.state === 'hold'
-              ? '无需调整，维持现有持仓。'
+              ? holdDetail
               : legs.buys.length || legs.sells.length
                 ? '按当日收盘计划，在下一交易日开盘执行调仓。'
                 : '当日有调仓计划，但净额为零，无需下单。'}
         </div>
+        <div className="dc-summary-history">仅历史复盘 · 非当日信号，也不代表未来成交</div>
         {current.state === 'plan' && (legs.buys.length > 0 || legs.sells.length > 0) && (
           <div className="dc-summary-legs">
             {legs.buys.length > 0 && (
@@ -580,7 +596,7 @@ export function DecisionCockpit() {
                     type={d.date === current.date ? 'primary' : 'default'}
                     onClick={() => navigate(d.date)}
                   >
-                    {d.date.slice(5)}
+                    {d.date}
                   </Button>
                 ))
               ) : (
@@ -806,25 +822,42 @@ export function DecisionPortfolio() {
     },
     ...data.comparisons,
   ];
+  const episode = drawdownEpisode(data.days);
+  const withinLine = withinScreeningLine(data.metrics.max_drawdown, data.threshold);
+  const lastDay = data.days[data.days.length - 1] ?? null;
+  const actualTargets = lastDay ? lastDay.positions.filter((p) => p.target > 0) : [];
 
   return (
     <div className="decision-page">
-      <DecisionHeader title="策略组合" runId={data.run_id} onReload={reload} />
+      <DecisionHeader title="策略组合" runId={data.run_id} source={data.source} onReload={reload} />
       {error && <Alert type="warning" message="更新失败，仍显示上次结果" description={error} closable />}
-      <Alert
-        type="info"
-        showIcon
-        message={`研究筛选阈值 ${formatPercent(data.threshold, 0)} · 筛选与对照结果不作收益保证`}
-        description={
-          <details className="dc-warning-details">
-            <summary>查看说明</summary>
-            历史回撤达到阈值仅用于筛查和提示，不触发自动强平；并列对照均为相同账户口径的历史模拟，不代表未来业绩。
-          </details>
-        }
-        className="dc-threshold-note"
-      />
+      <Card size="small" className="dc-screen-card" title="历史回撤筛选（仅收盘复盘）">
+        <div className="dc-screen-line">
+          <span>最大回撤筛选线 {plainPercent(data.threshold)}</span>
+          <span>
+            当前组合累计收益 <strong>{formatPercent(data.metrics.total_return)}</strong>
+          </span>
+          <span>
+            当前组合最大回撤 <strong>{formatDrawdown(data.metrics.max_drawdown)}</strong>
+          </span>
+          <Tag color={withinLine ? 'green' : 'red'}>
+            {withinLine ? '在筛选线内' : '超出筛选线'}
+          </Tag>
+        </div>
+        <div className="dc-screen-detail">
+          峰值 {episode.peakDate || '—'} → 谷底 {episode.troughDate || '—'}，回撤损失 {formatMoney(episode.loss)}
+          （收盘净值 {formatMoney(episode.peakEquity)} → {formatMoney(episode.troughEquity)}）。
+        </div>
+        <div className="dc-screen-note">
+          仅按收盘价做历史筛选，不构成收益保证，也不触发自动强平；全样本结果仅在本页展示。
+        </div>
+        <details className="dc-warning-details">
+          <summary>查看筛选限制</summary>
+          最大回撤筛选线只筛查历史收盘回撤，不自动强平、不预测未来成交；并列对照均为相同账户口径的历史模拟，不作收益保证。
+        </details>
+      </Card>
 
-      <Card size="small" title="预算配置（历史模拟）" className="dc-card">
+      <Card size="small" title="预算输入（策略权重 · 非实际持仓）" className="dc-card">
         <div className="dc-budget-grid">
           {BUDGET_KEYS.map((key) => (
             <div className="dc-budget-field" key={key}>
@@ -843,7 +876,7 @@ export function DecisionPortfolio() {
           ))}
           <div className="dc-budget-cash">
             <span>未分配现金</span>
-            <strong className={cash > 0 ? 'dc-cash-ok' : 'dc-cash-warn'}>
+            <strong className={cash > 0 ? 'dc-cash-ok' : cash < 0 ? 'dc-cash-warn' : 'dc-cash-neutral'}>
               {(cash * 100).toFixed(0)}%
             </strong>
             <small>{formatMoney(data.initial_cash * cash)}</small>
@@ -864,6 +897,49 @@ export function DecisionPortfolio() {
           <Typography.Text type="secondary">
             保存后按 10 万元从头重算并写入设置，刷新页面仍然有效；预算不代表实际仓位。
           </Typography.Text>
+        </div>
+      </Card>
+
+      <Card size="small" title="实际目标持仓（由信号合并得出 · 非预算）" className="dc-card">
+        <Table
+          rowKey="symbol"
+          size="small"
+          dataSource={actualTargets}
+          pagination={false}
+          scroll={{ x: 'max-content' }}
+          locale={{ emptyText: lastDay ? '期末无目标持仓' : '暂无交易日' }}
+          columns={[
+            {
+              title: '基金',
+              dataIndex: 'symbol',
+              key: 'symbol',
+              render: (symbol: string) => (
+                <span>
+                  <span className="dc-code">{symbol}</span>
+                  <span className="dc-fund-name"> {data.instruments[symbol] ?? ''}</span>
+                </span>
+              ),
+            },
+            {
+              title: '实际目标权重',
+              dataIndex: 'target',
+              key: 'target',
+              align: 'right' as const,
+              render: (v: number) => formatPercent(v, 1),
+            },
+            {
+              title: '策略贡献',
+              dataIndex: 'parts',
+              key: 'parts',
+              render: (parts: Record<string, number>) =>
+                Object.entries(parts ?? {})
+                  .map(([k, v]) => `${strategyName(k)} ${(v * 100).toFixed(0)}%`)
+                  .join('、') || '—',
+            },
+          ]}
+        />
+        <div className="dc-chart-caption">
+          此处为历史模拟期末实际目标，来自当日信号的合并结果；预算只是策略权重上限，两者不可混淆。
         </div>
       </Card>
 

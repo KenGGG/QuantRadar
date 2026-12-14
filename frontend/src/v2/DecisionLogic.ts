@@ -150,6 +150,12 @@ export function formatDrawdown(value: number, digits = 2): string {
   if (typeof value !== 'number' || !Number.isFinite(value)) return '—';
   return `-${(Math.abs(value) * 100).toFixed(digits)}%`;
 }
+/** Percent without a leading '+', for thresholds and screening lines. */
+export function plainPercent(value: number, digits = 0): string {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return '—';
+  return `${(value * 100).toFixed(digits)}%`;
+}
+
 export function formatMoney(value: number): string {
   if (typeof value !== 'number' || !Number.isFinite(value)) return '—';
   const [whole, frac] = Math.abs(value).toFixed(2).split('.');
@@ -327,4 +333,56 @@ export function signalTargetNote(targets: Record<string, number>): string {
   return entries
     .map(([symbol, weight]) => `${symbol} 占本策略 ${(Number.isFinite(weight) ? weight * 100 : 0).toFixed(0)}%`)
     .join('；');
+}
+
+/** Both drawdown and threshold are non-negative loss magnitudes. */
+export function withinScreeningLine(maxDrawdown: number, threshold: number): boolean {
+  const drawdown = Number.isFinite(maxDrawdown) ? maxDrawdown : 0;
+  const line = Number.isFinite(threshold) ? threshold : 0;
+  return drawdown <= line + 1e-12;
+}
+
+export interface DrawdownEpisode {
+  peakDate: string;
+  troughDate: string;
+  peakEquity: number;
+  troughEquity: number;
+  loss: number;
+}
+
+/**
+ * Largest close-to-close decline with its dates and yuan loss. Flat or
+ * monotonically rising equity yields a zero-loss episode on the first day.
+ */
+export function drawdownEpisode(days: DecisionDay[]): DrawdownEpisode {
+  if (!days.length) {
+    return { peakDate: '', troughDate: '', peakEquity: 0, troughEquity: 0, loss: 0 };
+  }
+  let peak = Number.isFinite(days[0].equity) ? days[0].equity : 0;
+  let peakDate = days[0].date;
+  let worst: DrawdownEpisode = {
+    peakDate,
+    troughDate: days[0].date,
+    peakEquity: peak,
+    troughEquity: peak,
+    loss: 0,
+  };
+  for (const day of days.slice(1)) {
+    const equity = Number.isFinite(day.equity) ? day.equity : peak;
+    if (equity > peak) {
+      peak = equity;
+      peakDate = day.date;
+    }
+    const loss = Math.max(0, peak - equity);
+    if (loss > worst.loss) {
+      worst = {
+        peakDate,
+        troughDate: day.date,
+        peakEquity: peak,
+        troughEquity: equity,
+        loss,
+      };
+    }
+  }
+  return worst;
 }

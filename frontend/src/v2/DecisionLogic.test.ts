@@ -5,6 +5,7 @@ import {
   budgetToPercent,
   daysUpTo,
   defaultDate,
+  drawdownEpisode,
   equityCurve,
   fillStatusLabel,
   fillsForSignal,
@@ -19,6 +20,7 @@ import {
   netOrderLegs,
   nextDate,
   percentToBudget,
+  plainPercent,
   previousDate,
   recentRebalances,
   riskNotes,
@@ -29,6 +31,7 @@ import {
   stateLabel,
   unallocatedCash,
   validateBudgets,
+  withinScreeningLine,
 } from './DecisionLogic';
 import type { Budgets, DecisionDay, Fill } from './DecisionLogic';
 
@@ -319,5 +322,51 @@ describe('操作摘要口径', () => {
     expect(signalTargetNote({ '510300.SH': 0.6, '510500.SH': 0.4 })).toBe(
       '510300.SH 占本策略 60%；510500.SH 占本策略 40%',
     );
+  });
+});
+
+describe('组合页历史回撤筛选', () => {
+  test('用收盘净值计算峰值到谷底的日期与损失金额', () => {
+    const days = [
+      day({ date: '2024-01-02', equity: 100000 }),
+      day({ date: '2024-01-03', equity: 110000 }),
+      day({ date: '2024-01-04', equity: 90000 }),
+      day({ date: '2024-01-05', equity: 95000 }),
+    ];
+    expect(drawdownEpisode(days)).toEqual({
+      peakDate: '2024-01-03',
+      troughDate: '2024-01-04',
+      peakEquity: 110000,
+      troughEquity: 90000,
+      loss: 20000,
+    });
+  });
+
+  test('初始、相等或单调上升的净值不产生虚假回撤', () => {
+    const flat = [
+      day({ date: '2024-01-02', equity: 100000 }),
+      day({ date: '2024-01-03', equity: 100000 }),
+    ];
+    expect(drawdownEpisode(flat)).toEqual({
+      peakDate: '2024-01-02',
+      troughDate: '2024-01-02',
+      peakEquity: 100000,
+      troughEquity: 100000,
+      loss: 0,
+    });
+    const rising = [
+      day({ date: '2024-01-02', equity: 100000 }),
+      day({ date: '2024-01-03', equity: 101000 }),
+    ];
+    expect(drawdownEpisode(rising).loss).toBe(0);
+    expect(drawdownEpisode([]).loss).toBe(0);
+  });
+
+  test('筛选线比较与无加号的百分比展示', () => {
+    expect(withinScreeningLine(0.19, 0.2)).toBe(true);
+    expect(withinScreeningLine(0.2, 0.2)).toBe(true);
+    expect(withinScreeningLine(0.21, 0.2)).toBe(false);
+    expect(plainPercent(0.2)).toBe('20%');
+    expect(formatPercent(0.2, 0)).toBe('+20%');
   });
 });
