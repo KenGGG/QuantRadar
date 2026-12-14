@@ -22,8 +22,12 @@ import { CodeOutlined, BarChartOutlined, HistoryOutlined } from '@ant-design/ico
 
 import 'antd/dist/reset.css';
 import './style.css';
+import './decision.css';
 
 import HistoricalDatePicker from './HistoricalDatePicker';
+const ResearchArchive = React.lazy(() => import('./ResearchArchive'));
+const DecisionCockpit = React.lazy(() => import('./Decision').then((m) => ({ default: m.DecisionCockpit })));
+const DecisionPortfolio = React.lazy(() => import('./Decision').then((m) => ({ default: m.DecisionPortfolio })));
 const DataSources = React.lazy(() => import('./DataSources'));
 const StrategyEvaluation = React.lazy(() => import('./StrategyEvaluation'));
 const BacktestDetail = React.lazy(() => import('./BacktestDetail'));
@@ -99,21 +103,37 @@ def handle_data(context, data):
     if not context.portfolio.positions:
         order_target(context.security, 100)
 `;
+// The nine original entries live under 量化研究院; their ?section URLs stay valid.
+const librarySections = [
+  { key: 'archive', label: '研究档案' },
+  { key: 'reproduction', label: '研报复现' },
+  { key: 'etf-volume', label: 'ETF 成交量研究' },
+  { key: 'strategies', label: '策略列表' },
+  { key: 'workbench', label: '策略工作台' },
+  { key: 'records', label: '记录与报告' },
+  { key: 'data', label: '数据与连接' },
+  { key: 'research', label: '研究工作区' },
+  { key: 'strategy-evaluation', label: '策略评估' },
+  { key: 'pattern', label: '自动研究' },
+];
 const sections = new Set([
-  'strategies',
-  'workbench',
-  'records',
-  'data',
-  'research',
-  'pattern',
-  'reproduction',
-  'etf-volume',
-  'strategy-evaluation',
+  'cockpit',
+  'portfolio',
+  'library',
+  'archive',
+  ...librarySections.map((s) => s.key),
 ]);
 function currentSection() {
   const params = new URLSearchParams(location.search);
   const section = params.get('section') ?? '';
-  return sections.has(section) ? section : params.has('report') ? 'reproduction' : 'strategies';
+  if (sections.has(section)) return section;
+  if (params.has('report')) return 'reproduction';
+  if (params.has('run')) return 'strategies';
+  // Investment cockpit is the default landing page.
+  return 'cockpit';
+}
+function topKey(page: string) {
+  return page === 'cockpit' || page === 'portfolio' ? page : 'library';
 }
 function App() {
   const [archived, setArchived] = useState<Strategy[]>([]),
@@ -483,27 +503,38 @@ function App() {
           <Menu
             theme="dark"
             mode="horizontal"
-            selectedKeys={[page]}
-            onClick={(e) => navigateSection(e.key)}
+            selectedKeys={[topKey(page)]}
+            onClick={(e) => navigateSection(e.key === 'library' ? 'archive' : e.key)}
             items={[
-              { key: 'reproduction', label: '研报复现' },
-              { key: 'etf-volume', label: 'ETF 成交量研究' },
-              { key: 'strategies', label: '策略列表' },
-              { key: 'workbench', label: '策略工作台' },
-              { key: 'records', label: '记录与报告' },
-              { key: 'data', label: '数据与连接' },
-              { key: 'research', label: '研究工作区' },
-              { key: 'strategy-evaluation', label: '策略评估' },
-              { key: 'pattern', label: '自动研究' },
+              { key: 'cockpit', label: '投资驾驶舱' },
+              { key: 'portfolio', label: '策略组合' },
+              { key: 'library', label: '量化研究院' },
             ]}
           />
           <span className="connection">本地研究 · 模拟回测</span>
         </header>
+        {topKey(page) === 'library' && (
+          <nav className="library-nav" aria-label="量化研究院">
+            {librarySections.map((item) => (
+              <button
+                key={item.key}
+                className={page === item.key || (item.key === 'archive' && page === 'library') ? 'active' : ''}
+                onClick={() => navigateSection(item.key)}
+              >
+                {item.label}
+              </button>
+            ))}
+          </nav>
+        )}
         {page !== 'strategy-evaluation' &&
           page !== 'reproduction' &&
           page !== 'strategies' &&
           page !== 'research' &&
-          page !== 'data' && (
+          page !== 'data' &&
+          page !== 'cockpit' &&
+          page !== 'portfolio' &&
+          page !== 'archive' &&
+          page !== 'library' && (
             <div className="workspace-header">
               <div className="workspace-title">
                 <CodeOutlined />
@@ -543,16 +574,21 @@ function App() {
           )}
         <main
           className={
-            page === 'strategies'
-              ? 'strategy-list-main'
-              : page === 'workbench'
-                ? 'workspace-main'
-                : page === 'detail'
-                  ? 'detail-main'
-                  : 'page-content'
+            page === 'cockpit' || page === 'portfolio'
+              ? 'decision-main'
+              : page === 'strategies'
+                ? 'strategy-list-main'
+                : page === 'workbench'
+                  ? 'workspace-main'
+                  : page === 'detail'
+                    ? 'detail-main'
+                    : 'page-content'
           }
         >
           {error && <Alert type="error" message={error} closable onClose={() => setError(null)} />}
+          {page === 'cockpit' && <DecisionCockpit />}
+          {page === 'portfolio' && <DecisionPortfolio />}
+          {(page === 'archive' || page === 'library') && <ResearchArchive />}
           {page === 'strategy-evaluation' && <StrategyEvaluation />}
           {page === 'reproduction' && <ReportReproduction />}
           {page === 'pattern' && (
