@@ -1,5 +1,6 @@
 ﻿import { afterEach, describe, expect, test, vi } from 'vitest';
 import {
+  beijingTime,
   catalogQuery,
   defaultDates,
   inclusiveDays,
@@ -25,6 +26,12 @@ const version: Version = {
 };
 afterEach(() => vi.unstubAllGlobals());
 describe('数据中心查询', () => {
+  test('更新时间按北京时间显示，不猜测缺失的时区', () => {
+    expect(beijingTime('2026-12-14T11:59:48.378504+00:00')).toBe('2026-12-14 19:59（北京时间）');
+    expect(beijingTime('2026-12-14T20:00:00Z')).toBe('2026-12-15 04:00（北京时间）');
+    expect(beijingTime('2026-12-14T11:59:48')).toBe('时间未标注时区');
+    expect(beijingTime('无效Z')).toBe('时间无效');
+  });
   test('默认上一个完整月，包括跨年和闰年', () => {
     expect(defaultDates(new Date(2025, 0, 5))).toEqual(['2024-12-01', '2024-12-31']);
     expect(defaultDates(new Date(2024, 2, 1))).toEqual(['2024-02-01', '2024-02-29']);
@@ -72,13 +79,11 @@ describe('数据中心查询', () => {
   test('参考数据同步失败显示接口错误', async () => {
     vi.stubGlobal(
       'fetch',
-      vi
-        .fn()
-        .mockResolvedValue({
-          ok: false,
-          status: 503,
-          json: async () => ({ detail: '服务不可用' }),
-        }),
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 503,
+        json: async () => ({ detail: '服务不可用' }),
+      }),
     );
     await expect(
       syncReference({ symbol: '600519.SH', start: '2025-01-01', end: '2025-01-31' }),

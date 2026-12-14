@@ -1,6 +1,7 @@
-﻿import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Alert, Button, Card, Checkbox } from 'antd';
 import {
+  beijingTime,
   catalogQuery,
   defaultDates,
   fieldLabels,
@@ -108,7 +109,7 @@ export default function DataHub() {
   });
   const [status, setStatus] = useState<Status>();
   const [error, setError] = useState('');
-  const [health, setHealth] = useState('');
+  const [health, setHealth] = useState<{ state: string; detail: string }>();
   const [bars, setBars] = useState<Result>();
   const [comparison, setComparison] = useState<Result>();
   const [history, setHistory] = useState<Result>();
@@ -228,102 +229,96 @@ export default function DataHub() {
           onClose={() => setError('')}
         />
       )}
-      <Card className="hub-section" title="来源与本地覆盖" size="small">
-        <div className="hub-sources">
-          {status ? (
-            status.sources.map((s) => (
-              <div className="hub-source" key={s.id}>
-                <strong>{label(sourceLabels, s.id, '其他来源')}</strong>
-                <span className="hub-badge">{label(stateLabels, s.state)}</span>
-                <p>{s.detail}</p>
-              </div>
-            ))
-          ) : (
-            <p>{busy ? '正在读取本地状态…' : '状态未取得'}</p>
+      <Card className="hub-section hub-overview" size="small">
+        <div className="hub-overview-bar">
+          <div className="hub-sources">
+            {['qmt_file', 'qmt_online', 'hithink'].map((id) => {
+              const source = status?.sources.find((s) => s.id === id);
+              const state =
+                id === 'qmt_online' ? (health?.state ?? 'unknown') : (source?.state ?? 'unknown');
+              const badge = ['ready', 'unavailable', 'needs_key', 'failed'].includes(state)
+                ? state === 'failed'
+                  ? 'unavailable'
+                  : state
+                : 'unknown';
+              return (
+                <div className="hub-source" key={id}>
+                  <strong>
+                    {label(sourceLabels, id, '其他来源')}
+                    {id === 'qmt_online' && health ? '（上次检测）' : ''}
+                  </strong>
+                  <span className={`hub-badge hub-badge-${badge}`}>
+                    {label(stateLabels, state)}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+          <Button
+            disabled={busy}
+            onClick={() =>
+              run(
+                () => setHealth(undefined),
+                async () => {
+                  try {
+                    setHealth(await request<{ state: string; detail: string }>('/health'));
+                  } catch (e) {
+                    setHealth({ state: 'failed', detail: '检测失败，请查看错误信息。' });
+                    throw e;
+                  }
+                },
+              )
+            }
+          >
+            手动检测连接
+          </Button>
+        </div>
+        <details className="hub-details">
+          <summary>来源详情与本地文件数</summary>
+          {status?.sources.map((s) => (
+            <p key={s.id}>
+              {label(sourceLabels, s.id, '其他来源')}：
+              {s.id === 'qmt_online' && health ? health.detail : s.detail}
+            </p>
+          ))}
+          {health && !status?.sources.some((s) => s.id === 'qmt_online') && (
+            <p>QMT 在线：{health.detail}</p>
           )}
-        </div>
-        <div className="hub-inventory">
-          <strong>本地文件数</strong>
-          <div className="hub-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>市场</th>
-                  <th>日线</th>
-                  <th>分钟</th>
-                  <th>财务</th>
-                </tr>
-              </thead>
-              <tbody>
-                {[
-                  ['SH', '沪市'],
-                  ['SZ', '深市'],
-                  ['BJ', '北市'],
-                ].map(([market, name]) => (
-                  <tr key={market}>
-                    <th>{name}</th>
-                    {['daily', 'minute', 'finance'].map((f) => (
-                      <td key={f}>
-                        {status?.inventory.find(
-                          (x) => x.market.toUpperCase() === market && x.frequency === f,
-                        )?.files ?? '—'}
-                      </td>
-                    ))}
+          <div className="hub-inventory">
+            <strong>本地文件数</strong>
+            <div className="hub-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>市场</th>
+                    <th>日线</th>
+                    <th>分钟</th>
+                    <th>财务</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {[
+                    ['SH', '沪市'],
+                    ['SZ', '深市'],
+                    ['BJ', '北市'],
+                  ].map(([market, name]) => (
+                    <tr key={market}>
+                      <th>{name}</th>
+                      {['daily', 'minute', 'finance'].map((f) => (
+                        <td key={f}>
+                          {status?.inventory.find(
+                            (x) => x.market.toUpperCase() === market && x.frequency === f,
+                          )?.files ?? '—'}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
-        </div>
-        <Notes items={status?.notices} />
-        <Button
-          disabled={busy}
-          onClick={() =>
-            run(
-              () => setHealth(''),
-              async () => {
-                const h = await request<{ state: string; detail: string }>('/health');
-                setHealth(`${label(stateLabels, h.state)}：${h.detail}`);
-              },
-            )
-          }
-        >
-          手动检测连接
-        </Button>
-        {health && <p>{health}</p>}
-      </Card>
-      <Card className="hub-section" title="已入库数据" size="small">
-        <p className="hub-muted">
-          选择一项填入查询条件，再查询版本或回看；未入库的标的也可直接输入。
-        </p>
-        {status?.catalog?.length ? (
-          <div className={`hub-catalog${status.catalog.length > 5 ? ' hub-catalog-scroll' : ''}`}>
-            {status.catalog.map((v, i) => (
-              <button
-                type="button"
-                disabled={busy}
-                className="hub-catalog-item"
-                key={`${v.symbol}-${v.source}-${v.frequency}-${v.version}-${i}`}
-                onClick={() => selectCatalog(v)}
-              >
-                <strong>{v.symbol}</strong>
-                <span>
-                  {label(sourceLabels, v.source, '未知来源')} ·{' '}
-                  {label(frequencyLabels, v.frequency, '未知频率')}
-                </span>
-                <span>
-                  {v.start} 至 {v.end} · {v.count} 条
-                </span>
-                <span>
-                  版本 {v.version} · 指纹 {v.fingerprint}
-                </span>
-                <span>更新于 {v.updated_at}</span>
-              </button>
-            ))}
-          </div>
-        ) : (
-          <p className="hub-muted">{status ? '暂无已入库数据' : '目录未取得'}</p>
-        )}
+          <Notes items={status?.notices} />
+        </details>
       </Card>
       <Card className="hub-section" title="查询条件" size="small">
         <fieldset className="hub-fieldset" disabled={busy}>
@@ -378,7 +373,7 @@ export default function DataHub() {
       </Card>
       <Card className="hub-section" title="行情与版本" size="small">
         <div className="hub-actions">
-          <Button disabled={busy} onClick={() => preview(q.source === 'hithink')}>
+          <Button type="primary" disabled={busy} onClick={() => preview(q.source === 'hithink')}>
             预览行情
           </Button>
           <Button
@@ -460,7 +455,7 @@ export default function DataHub() {
             <p>
               入库覆盖 {batch.start} 至 {batch.end} · 版本 {batch.version} · 指纹{' '}
               <span className="hub-fingerprint">{batch.fingerprint}</span> · 更新时间{' '}
-              {batch.updated_at}
+              {beijingTime(batch.updated_at)}
             </p>
           </div>
         )}
@@ -471,7 +466,8 @@ export default function DataHub() {
             {versions.map((v) => (
               <p key={v.version}>
                 版本 {v.version} · {v.start} 至 {v.end} · {v.count} 条 · 指纹{' '}
-                <span className="hub-fingerprint">{v.fingerprint}</span> · {v.updated_at}
+                <span className="hub-fingerprint">{v.fingerprint}</span> ·{' '}
+                {beijingTime(v.updated_at)}
               </p>
             ))}
           </div>
@@ -533,6 +529,39 @@ export default function DataHub() {
             <Notes items={[...(comparison.issues ?? []), ...(comparison.notes ?? [])]} />
             <Rows rows={comparison.differences ?? []} />
           </div>
+        )}
+      </Card>
+      <Card className="hub-section" title="已入库数据" size="small">
+        <p className="hub-muted">
+          选择一项填入查询条件，再查询版本或回看；未入库的标的也可直接输入。
+        </p>
+        {status?.catalog?.length ? (
+          <div className={`hub-catalog${status.catalog.length > 5 ? ' hub-catalog-scroll' : ''}`}>
+            {status.catalog.map((v, i) => (
+              <button
+                type="button"
+                disabled={busy}
+                className="hub-catalog-item"
+                key={`${v.symbol}-${v.source}-${v.frequency}-${v.version}-${i}`}
+                onClick={() => selectCatalog(v)}
+              >
+                <strong>{v.symbol}</strong>
+                <span>
+                  {label(sourceLabels, v.source, '未知来源')} ·{' '}
+                  {label(frequencyLabels, v.frequency, '未知频率')}
+                </span>
+                <span>
+                  {v.start} 至 {v.end} · {v.count} 条
+                </span>
+                <span title={`完整指纹：${v.fingerprint}`}>
+                  版本 {v.version} · 指纹 {v.fingerprint.slice(0, 8)}…
+                </span>
+                <span>更新于 {beijingTime(v.updated_at)}</span>
+              </button>
+            ))}
+          </div>
+        ) : (
+          <p className="hub-muted">{status ? '暂无已入库数据' : '目录未取得'}</p>
         )}
       </Card>
       <Card className="hub-section" title="历史资料" size="small">

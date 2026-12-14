@@ -35,7 +35,8 @@ export const frequencyLabels: Record<string, string> = {
 };
 export const stateLabels: Record<string, string> = {
   ready: '可用',
-  unknown: '未知',
+  unknown: '待检测',
+  failed: '检测失败',
   unavailable: '不可用',
   needs_key: '需要授权',
   partial: '部分具备',
@@ -58,6 +59,22 @@ export const fieldLabels: Record<string, string> = {
 };
 export function label(map: Record<string, string>, key: string, fallback = '未知'): string {
   return map[key] ?? fallback;
+}
+export function beijingTime(value: string): string {
+  if (!/(?:Z|[+-]\d{2}:?\d{2})$/i.test(value)) return '时间未标注时区';
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return '时间无效';
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Shanghai',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(date);
+  const part = (name: string) => parts.find((p) => p.type === name)?.value ?? '';
+  return `${part('year')}-${part('month')}-${part('day')} ${part('hour')}:${part('minute')}（北京时间）`;
 }
 export function defaultDates(now = new Date()): [string, string] {
   const first = new Date(now.getFullYear(), now.getMonth() - 1, 1);
