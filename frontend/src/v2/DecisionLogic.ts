@@ -335,11 +335,11 @@ export function signalTargetNote(targets: Record<string, number>): string {
     .join('；');
 }
 
-/** Both drawdown and threshold are non-negative loss magnitudes. */
+/** A missing, non-finite or negative value can never pass the screening line. */
 export function withinScreeningLine(maxDrawdown: number, threshold: number): boolean {
-  const drawdown = Number.isFinite(maxDrawdown) ? maxDrawdown : 0;
-  const line = Number.isFinite(threshold) ? threshold : 0;
-  return drawdown <= line + 1e-12;
+  if (typeof maxDrawdown !== 'number' || !Number.isFinite(maxDrawdown) || maxDrawdown < 0) return false;
+  if (typeof threshold !== 'number' || !Number.isFinite(threshold) || threshold < 0) return false;
+  return maxDrawdown <= threshold + 1e-12;
 }
 
 export interface DrawdownEpisode {
@@ -348,15 +348,17 @@ export interface DrawdownEpisode {
   peakEquity: number;
   troughEquity: number;
   loss: number;
+  relative: number;
 }
 
 /**
- * Largest close-to-close decline with its dates and yuan loss. Flat or
- * monotonically rising equity yields a zero-loss episode on the first day.
+ * Largest close-to-close decline by relative drop (peak-equity)/peak, matching
+ * the backend max-drawdown convention; the yuan loss is reported for that
+ * episode. Equal peaks or equal ratios keep the earlier occurrence.
  */
 export function drawdownEpisode(days: DecisionDay[]): DrawdownEpisode {
   if (!days.length) {
-    return { peakDate: '', troughDate: '', peakEquity: 0, troughEquity: 0, loss: 0 };
+    return { peakDate: '', troughDate: '', peakEquity: 0, troughEquity: 0, loss: 0, relative: 0 };
   }
   let peak = Number.isFinite(days[0].equity) ? days[0].equity : 0;
   let peakDate = days[0].date;
@@ -366,6 +368,7 @@ export function drawdownEpisode(days: DecisionDay[]): DrawdownEpisode {
     peakEquity: peak,
     troughEquity: peak,
     loss: 0,
+    relative: 0,
   };
   for (const day of days.slice(1)) {
     const equity = Number.isFinite(day.equity) ? day.equity : peak;
@@ -374,13 +377,15 @@ export function drawdownEpisode(days: DecisionDay[]): DrawdownEpisode {
       peakDate = day.date;
     }
     const loss = Math.max(0, peak - equity);
-    if (loss > worst.loss) {
+    const relative = peak > 0 ? loss / peak : 0;
+    if (relative > worst.relative + 1e-12) {
       worst = {
         peakDate,
         troughDate: day.date,
         peakEquity: peak,
         troughEquity: equity,
         loss,
+        relative,
       };
     }
   }

@@ -339,7 +339,35 @@ describe('组合页历史回撤筛选', () => {
       peakEquity: 110000,
       troughEquity: 90000,
       loss: 20000,
+      relative: 20000 / 110000,
     });
+  });
+
+  test('按相对跌幅选区间：100→80→200→170 取第一段 20%/20 而非 15%/30', () => {
+    const days = [
+      day({ date: '2024-01-02', equity: 100 }),
+      day({ date: '2024-01-03', equity: 80 }),
+      day({ date: '2024-01-04', equity: 200 }),
+      day({ date: '2024-01-05', equity: 170 }),
+    ];
+    const episode = drawdownEpisode(days);
+    expect(episode.relative).toBeCloseTo(0.2);
+    expect(episode.loss).toBe(20);
+    expect(episode.peakDate).toBe('2024-01-02');
+    expect(episode.troughDate).toBe('2024-01-03');
+  });
+
+  test('峰值相同或比率并列时取首次出现的区间', () => {
+    const days = [
+      day({ date: '2024-01-02', equity: 100 }),
+      day({ date: '2024-01-03', equity: 80 }),
+      day({ date: '2024-01-04', equity: 100 }),
+      day({ date: '2024-01-05', equity: 80 }),
+    ];
+    const episode = drawdownEpisode(days);
+    expect(episode.peakDate).toBe('2024-01-02');
+    expect(episode.troughDate).toBe('2024-01-03');
+    expect(episode.relative).toBeCloseTo(0.2);
   });
 
   test('初始、相等或单调上升的净值不产生虚假回撤', () => {
@@ -353,6 +381,7 @@ describe('组合页历史回撤筛选', () => {
       peakEquity: 100000,
       troughEquity: 100000,
       loss: 0,
+      relative: 0,
     });
     const rising = [
       day({ date: '2024-01-02', equity: 100000 }),
@@ -368,5 +397,17 @@ describe('组合页历史回撤筛选', () => {
     expect(withinScreeningLine(0.21, 0.2)).toBe(false);
     expect(plainPercent(0.2)).toBe('20%');
     expect(formatPercent(0.2, 0)).toBe('+20%');
+  });
+
+  test('缺失、非有限或负值一律不在筛选线内', () => {
+    expect(withinScreeningLine(undefined as unknown as number, 0.2)).toBe(false);
+    expect(withinScreeningLine(null as unknown as number, 0.2)).toBe(false);
+    expect(withinScreeningLine(NaN, 0.2)).toBe(false);
+    expect(withinScreeningLine(Infinity, 0.2)).toBe(false);
+    expect(withinScreeningLine(-0.1, 0.2)).toBe(false);
+    expect(withinScreeningLine(0.1, undefined as unknown as number)).toBe(false);
+    expect(withinScreeningLine(0.1, null as unknown as number)).toBe(false);
+    expect(withinScreeningLine(0.1, NaN)).toBe(false);
+    expect(withinScreeningLine(0.1, -0.2)).toBe(false);
   });
 });
