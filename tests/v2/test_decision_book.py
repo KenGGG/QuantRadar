@@ -132,6 +132,43 @@ def test_reject_sell_on_ten_percent_down():
     assert fill["requested"] == -5000 and fill["shares"] == 0
 
 
+@pytest.mark.parametrize(("opening", "status"), [(11.032, "filled"), (11.033, "rejected")])
+def test_explicit_etf_price_tick_preserves_default_receipts(opening, status):
+    frames = warmup(21)
+    frames[-1]["bars"][S]["close"] = 10.03
+    frames[-1]["signals"] = [sig("rotation", {S: 0.5})]
+    frames.append(day("2026-01-22", {S: bar(open=opening)}))
+    budgets = {"rotation": 1.0}
+    default = simulate(frames, budgets)
+    assert default["days"][-1]["fills"][0]["status"] == status
+    assert simulate(frames, budgets, price_ticks={S: 0.001}) == default
+    assert simulate(frames, budgets, price_ticks={"600000.SH": 0.01}) == default
+
+
+@pytest.mark.parametrize(("opening", "status"), [(11.02, "filled"), (11.03, "rejected")])
+def test_stock_tick_applies_to_exdividend_reference_and_limit(opening, status):
+    symbol = "600000.SH"
+    frames = [
+        day(frame["date"], {symbol: frame["bars"][S]}) for frame in warmup(20)
+    ]
+    frames[-1]["bars"][symbol]["close"] = 10.095
+    frames[-1]["signals"] = [sig("rotation", {symbol: 0.5})]
+    frames.append(day("2026-01-21", {symbol: bar(open=opening, dividend=0.07)}))
+    budgets = {"rotation": 1.0}
+    # Exact reference 10.095 - 0.07 = 10.025 rounds to 10.03 before applying 10%.
+    result = simulate(frames, budgets, price_ticks={symbol: "0.010"})
+    fill = result["days"][-1]["fills"][0]
+    assert fill["status"] == status
+
+
+@pytest.mark.parametrize("ticks", [
+    [], {S: 0}, {S: 0.005}, {S: True}, {S: None}, {S: float("inf")}, {S: "sNaN"}, {"": 0.01},
+])
+def test_reject_invalid_price_ticks_without_orders(ticks):
+    with pytest.raises(ValueError, match="price_ticks"):
+        simulate([], {"rotation": 1.0}, price_ticks=ticks)
+
+
 def test_reject_missing_open_and_suspension():
     frames = warmup(22)
     frames[20]["signals"] = [sig("rotation", {S: 0.5})]

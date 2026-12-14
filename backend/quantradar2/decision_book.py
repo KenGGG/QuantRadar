@@ -13,13 +13,16 @@
 from __future__ import annotations
 
 import math
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
 __all__ = ["simulate"]
 
 LOT = 100                 # 一手 100 份，买入整手
 FEE_RATE = 0.001          # 单边千一
 PRICE_LIMIT = 0.10        # 开盘相对前收除息参考价涨跌 10% 拒买/拒卖
+STOCK_PRICE_TICK = Decimal("0.01")
+ETF_PRICE_TICK = Decimal("0.001")
+_PRICE_TICKS = (STOCK_PRICE_TICK, ETF_PRICE_TICK)
 HISTORY = 20              # 前 20 个完整交易日
 VOLUME_FRACTION = 0.01    # 均量 1% 向下取整手
 SCALE = 6                 # 输出精度
@@ -37,6 +40,24 @@ def _r3(value):
     if not _finite(value):
         _bad("价格阈值计算出现非有限值")
     return float(Decimal(str(value)).quantize(Decimal("0.001"), rounding=ROUND_HALF_UP))
+
+
+def round_to_price_tick(value, tick):
+    """按已校验的价格档四舍五入，保留 Decimal 供边界比较。"""
+    try:
+        return Decimal(str(value)).quantize(tick, rounding=ROUND_HALF_UP)
+    except InvalidOperation as exc:
+        raise ValueError("decision_book: 价格无法按指定档位取整") from exc
+
+
+def price_limit_bounds(previous_close, dividend, tick):
+    """按价格档计算除息参考价与上下限，返回 (跌停价, 涨停价)。"""
+    reference = round_to_price_tick(Decimal(str(previous_close)) - Decimal(str(dividend)), tick)
+    limit = Decimal(str(PRICE_LIMIT))
+    return (
+        round_to_price_tick(reference * (1 - limit), tick),
+        round_to_price_tick(reference * (1 + limit), tick),
+    )
 
 
 def _f(value):
@@ -67,6 +88,25 @@ def _check_budgets(budgets):
         total += float(weight)
     if total > 1.0 + 1e-9:
         _bad("预算之和不得超过 1")
+    return result
+
+
+def _check_price_ticks(price_ticks):
+    if price_ticks is None:
+        return {}
+    if not isinstance(price_ticks, dict):
+        _bad("price_ticks 必须为按标的代码索引的字典")
+    result = {}
+    for symbol, value in price_ticks.items():
+        if not isinstance(symbol, str) or not symbol:
+            _bad("price_ticks 标的代码必须为非空字符串")
+        try:
+            tick = Decimal(str(value))
+        except InvalidOperation:
+            _bad("price_ticks 档位必须为 0.01 或 0.001")
+        if not tick.is_finite() or tick not in _PRICE_TICKS:
+            _bad("price_ticks 档位必须为 0.01 或 0.001")
+        result[symbol] = _PRICE_TICKS[_PRICE_TICKS.index(tick)]
     return result
 
 
@@ -210,7 +250,7 @@ def _rejected(order, price, reason):
     }
 
 
-def _fill(order, frames, index, cash, shares):
+def _fill(order, frames, index, cash, shares, price_ticks):
     """撮合一条昨日收盘订单。输入为当前现金/持仓，返回 (fill, cash, shares, fee)。"""
     symbol = order["symbol"]
     requested = order["shares"]          # 有符号整数，正买负卖
@@ -233,10 +273,19 @@ def _fill(order, frames, index, cash, shares):
     previous = frames[index - 1]["bars"].get(symbol)
     if previous is None:
         return _rejected(order, opening, "缺前收参考价"), cash, shares, 0.0
-    reference = _r3(previous["close"] - bar["dividend"])
-    if buying and opening >= _r3(reference * (1.0 + PRICE_LIMIT)):
+    tick = price_ticks.get(symbol)
+    if tick is None:
+        # 保留旧调用方的千分价格档及原有浮点运算顺序。
+        reference = _r3(previous["close"] - bar["dividend"])
+        boundary = _r3(reference * (1.0 + PRICE_LIMIT if buying else 1.0 - PRICE_LIMIT))
+        comparison_price = opening
+    else:
+        lower, upper = price_limit_bounds(previous["close"], bar["dividend"], tick)
+        boundary = upper if buying else lower
+        comparison_price = round_to_price_tick(opening, tick)
+    if buying and comparison_price >= boundary:
         return _rejected(order, opening, "开盘涨幅达 10%，拒买"), cash, shares, 0.0
-    if (not buying) and opening <= _r3(reference * (1.0 - PRICE_LIMIT)):
+    if (not buying) and comparison_price <= boundary:
         return _rejected(order, opening, "开盘跌幅达 10%，拒卖"), cash, shares, 0.0
 
     # 量能上限：前 20 个完整交易日均量的 1%，向下取整手（含卖出）。缺历史则拒绝。
@@ -339,8 +388,13 @@ def _positions(combined, shares, equity, bars, latest, budgets):
 
 # ---------- 主入口 ----------
 
-def simulate(frames, budgets, initial_cash=100000):
-    """逐日模拟撮合，返回 {days, metrics}。纯函数：不改动入参，不访问文件/网络。"""
+def simulate(frames, budgets, initial_cash=100000, *, price_ticks=None):
+    """逐日模拟撮合，返回 {days, metrics}。
+
+    price_ticks 可按代码指定股票 0.01 或 ETF 0.001 的价格档。
+    未指定档位的代码沿用原千分价格比较。
+    """
+    price_ticks = _check_price_ticks(price_ticks)
     frames, budgets, initial_cash = _normalize(frames, budgets, initial_cash)
 
     cash = initial_cash
@@ -371,7 +425,7 @@ def simulate(frames, budgets, initial_cash=100000):
         # 2) 上个信号的开盘执行（先卖后买）。
         fills = []
         for order in pending:
-            fill, cash, shares, fee = _fill(order, frames, index, cash, shares)
+            fill, cash, shares, fee = _fill(order, frames, index, cash, shares, price_ticks)
             fills.append(fill)
             total_fees = round(total_fees + fee, SCALE)
             if fill["status"] in ("filled", "partial") and fill["shares"] != 0:

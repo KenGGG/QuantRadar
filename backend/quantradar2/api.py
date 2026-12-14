@@ -12,7 +12,7 @@ from .manager import Manager
 from .api_models import AttachRunInput, DataCheckInput, ExperimentInput, NoteInput, PatternSessionInput, ResearchJobInput, RunInput, StrategyInput, StudyInput, StudyTextInput
 from .routes import research as research_routes, strategies as strategies_routes, runs as runs_routes, reproduction as reproduction_routes, pattern as pattern_routes, data as data_routes
 
-def create_app(runtime=None,worker=True,*,decision_data=None,ui_build=None):
+def create_app(runtime=None,worker=True,*,decision_data=None,ui_build=None,hub_runtime=None):
     runtime=runtime or Runtime.from_env()
     store=Store(runtime.root/"metadata.sqlite3")
     manager=Manager(store,runtime)
@@ -100,6 +100,8 @@ def create_app(runtime=None,worker=True,*,decision_data=None,ui_build=None):
     app.include_router(reproduction_routes.build_router(runtime, ROOT))
     app.include_router(pattern_routes.build_router(pattern_automation))
     app.include_router(data_routes.build_router(store, runtime))
+    from .routes import hub as data_hub
+    app.include_router(data_hub.build_router(hub_runtime or runtime))
     from .routes import decision as decision_routes
     from . import decision_archive
     data_root = ROOT/"var" if decision_data is None else decision_data
