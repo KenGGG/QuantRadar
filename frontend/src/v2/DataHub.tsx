@@ -10,9 +10,11 @@ import {
   request,
   sourceLabels,
   stateLabels,
+  syncReference,
   validate,
   validateRange,
   type Query,
+  type ReferenceResult,
   type Version,
 } from './dataHubLogic';
 import './dataHub.css';
@@ -44,6 +46,7 @@ const needLabels: Record<string, string> = {
   universe: '股票池',
   industry: '行业',
   events: '事件',
+  calendar: '交易日历',
 };
 function Rows({ rows }: { rows: Row[] }) {
   if (!rows.length) return <p className="hub-muted">没有记录</p>;
@@ -110,6 +113,7 @@ export default function DataHub() {
   const [comparison, setComparison] = useState<Result>();
   const [history, setHistory] = useState<Result>();
   const [check, setCheck] = useState<Result>();
+  const [reference, setReference] = useState<ReferenceResult>();
   const [versions, setVersions] = useState<Version[]>([]);
   const [versionsLoaded, setVersionsLoaded] = useState(false);
   const [version, setVersion] = useState('');
@@ -146,6 +150,7 @@ export default function DataHub() {
     setComparison(undefined);
     setHistory(undefined);
     setCheck(undefined);
+    setReference(undefined);
     setVersions([]);
     setVersionsLoaded(false);
     setVersion('');
@@ -292,7 +297,7 @@ export default function DataHub() {
           选择一项填入查询条件，再查询版本或回看；未入库的标的也可直接输入。
         </p>
         {status?.catalog?.length ? (
-          <div className="hub-catalog">
+          <div className={`hub-catalog${status.catalog.length > 5 ? ' hub-catalog-scroll' : ''}`}>
             {status.catalog.map((v, i) => (
               <button
                 type="button"
@@ -610,6 +615,41 @@ export default function DataHub() {
         )}
       </Card>
       <Card className="hub-section" title="题目所需数据检查" size="small">
+        <p className="hub-muted">
+          沪深日线可手动同步当前标的和区间的交易日历与权益事件；点击后会访问大 QMT
+          只读服务并保存本地快照。
+        </p>
+        <div className="hub-actions">
+          <Button
+            disabled={busy}
+            onClick={() =>
+              run(
+                () => {
+                  setReference(undefined);
+                  setCheck(undefined);
+                },
+                async () => setReference(await syncReference(period(Infinity))),
+              )
+            }
+          >
+            同步日历与权益
+          </Button>
+        </div>
+        {reference && (
+          <div className="hub-result">
+            <p className="hub-scope">
+              {reference.symbol} · 观察区间 {reference.start} 至 {reference.end}
+            </p>
+            <p>
+              交易日 {reference.sessions} 天 · 权益事件 {reference.actions} 条
+            </p>
+            <details>
+              <summary>查看快照指纹</summary>
+              <p className="hub-fingerprint">交易日历：{reference.calendar}</p>
+              <p className="hub-fingerprint">权益事件：{reference.events}</p>
+            </details>
+          </div>
+        )}
         <Checkbox.Group
           disabled={busy}
           options={Object.entries(needLabels).map(([value, label]) => ({ label, value }))}

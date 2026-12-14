@@ -1,9 +1,10 @@
-﻿import { describe, expect, test } from 'vitest';
+﻿import { afterEach, describe, expect, test, vi } from 'vitest';
 import {
   catalogQuery,
   defaultDates,
   inclusiveDays,
   params,
+  syncReference,
   validate,
   validateRange,
   type Version,
@@ -22,6 +23,7 @@ const version: Version = {
   fingerprint: 'abc',
   updated_at: '2025-02-01',
 };
+afterEach(() => vi.unstubAllGlobals());
 describe('数据中心查询', () => {
   test('默认上一个完整月，包括跨年和闰年', () => {
     expect(defaultDates(new Date(2025, 0, 5))).toEqual(['2024-12-01', '2024-12-31']);
@@ -54,4 +56,32 @@ describe('数据中心查询', () => {
     expect(params({ symbol: '600519.SH', needs: 'daily,finance' })).toBe(
       'symbol=600519.SH&needs=daily%2Cfinance',
     ));
+  test('参考数据同步使用相对路径并只发送标的和区间', async () => {
+    const input = { symbol: '600519.SH', start: '2025-01-01', end: '2025-01-31' };
+    const result = { ...input, sessions: 20, actions: 1, calendar: 'cal', events: 'evt' };
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => result });
+    vi.stubGlobal('fetch', fetchMock);
+    expect(await syncReference(input)).toEqual(result);
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(fetchMock).toHaveBeenCalledWith('/api/v2/hub/reference', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+    });
+  });
+  test('参考数据同步失败显示接口错误', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValue({
+          ok: false,
+          status: 503,
+          json: async () => ({ detail: '服务不可用' }),
+        }),
+    );
+    await expect(
+      syncReference({ symbol: '600519.SH', start: '2025-01-01', end: '2025-01-31' }),
+    ).rejects.toThrow('服务不可用');
+  });
 });

@@ -16,6 +16,13 @@ export type Version = {
   fingerprint: string;
   updated_at: string;
 };
+export type ReferencePeriod = { symbol: string; start: string; end: string };
+export type ReferenceResult = ReferencePeriod & {
+  sessions: number;
+  actions: number;
+  calendar: string;
+  events: string;
+};
 export const sourceLabels: Record<string, string> = {
   qmt_file: 'QMT 本地文件',
   qmt_online: 'QMT 在线',
@@ -115,4 +122,11 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
     );
   }
   return data as T;
+}
+export function syncReference(period: ReferencePeriod): Promise<ReferenceResult> {
+  return request<ReferenceResult>('/reference', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(period),
+  });
 }

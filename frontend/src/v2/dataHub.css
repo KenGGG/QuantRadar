@@ -48,6 +48,11 @@
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr));
   gap: 8px;
 }
+.data-hub .hub-catalog-scroll {
+  max-height: 320px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
 .data-hub .hub-catalog-item {
   display: grid;
   gap: 3px;
