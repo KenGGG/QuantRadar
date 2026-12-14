@@ -157,6 +157,15 @@
   border-collapse: collapse;
   white-space: nowrap;
 }
+.data-hub .hub-dated tr > :first-child {
+  position: sticky;
+  left: 0;
+  background: #f7faff;
+  box-shadow: 1px 0 #e0e7f1;
+}
+.data-hub .hub-dated {
+  font-variant-numeric: tabular-nums;
+}
 .data-hub th,
 .data-hub td {
   padding: 6px 10px;

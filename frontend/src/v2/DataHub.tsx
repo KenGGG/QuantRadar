@@ -12,6 +12,7 @@ import {
   sourceLabels,
   stateLabels,
   syncReference,
+  tableFields,
   validate,
   validateRange,
   type Query,
@@ -51,10 +52,11 @@ const needLabels: Record<string, string> = {
 };
 function Rows({ rows }: { rows: Row[] }) {
   if (!rows.length) return <p className="hub-muted">没有记录</p>;
-  const keys = Array.from(new Set(rows.flatMap((r) => Object.keys(r))));
+  const keys = tableFields(rows);
+  const dated = keys[0] === 'date' || keys[0] === 'time';
   return (
     <div className="hub-scroll">
-      <table>
+      <table className={dated ? 'hub-dated' : undefined}>
         <thead>
           <tr>
             {keys.map((k) => (
@@ -66,10 +68,12 @@ function Rows({ rows }: { rows: Row[] }) {
           {rows.map((r, i) => (
             <tr key={i}>
               {keys.map((k) => (
-                <td key={k}>
-                  {k === 'field' && typeof r[k] === 'string'
-                    ? label(fieldLabels, r[k] as string, '其他字段')
-                    : String(r[k] ?? '—')}
+                <td key={k} title={k === 'time' ? String(r[k]) : undefined}>
+                  {k === 'time' && dated
+                    ? String(r[k]).replace(/^\d{4}-\d{2}-\d{2} /, '')
+                    : k === 'field' && typeof r[k] === 'string'
+                      ? label(fieldLabels, r[k] as string, '其他字段')
+                      : String(r[k] ?? '—')}
                 </td>
               ))}
             </tr>

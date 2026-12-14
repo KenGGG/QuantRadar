@@ -6,6 +6,7 @@ import {
   inclusiveDays,
   params,
   syncReference,
+  tableFields,
   validate,
   validateRange,
   type Version,
@@ -26,6 +27,15 @@ const version: Version = {
 };
 afterEach(() => vi.unstubAllGlobals());
 describe('数据中心查询', () => {
+  test('原始与入库行情日期在前，分钟时间包含日期时去掉重复列', () => {
+    const date = '2026-12-03';
+    const expected = ['date', 'open', 'close', 'amount'];
+    expect(tableFields([{ amount: 1, close: 2, date, open: 2 }])).toEqual(expected);
+    expect(tableFields([{ open: 2, close: 2, amount: 1, date }])).toEqual(expected);
+    expect(tableFields([{ close: 2, date, time: date + ' 09:31:00' }])).toEqual(['time', 'close']);
+    expect(tableFields([{ close: 2, date, time: '09:31' }])).toEqual(['time', 'date', 'close']);
+    expect(tableFields([{ label: '项目', value: 4 }])).toEqual(['label', 'value']);
+  });
   test('更新时间按北京时间显示，不猜测缺失的时区', () => {
     expect(beijingTime('2026-12-14T11:59:48.378504+00:00')).toBe('2026-12-14 19:59（北京时间）');
     expect(beijingTime('2026-12-14T20:00:00Z')).toBe('2026-12-15 04:00（北京时间）');

@@ -52,11 +52,24 @@ export const fieldLabels: Record<string, string> = {
   volume: '成交量',
   amount: '成交额',
   field: '字段',
+  缺少交易日: '缺少交易日',
   offline: '本地',
   online: '在线',
   label: '项目',
   value: '数值',
 };
+// Stored bars are serialized with sorted keys. Keep the same order as a fresh preview.
+export function tableFields(rows: Record<string, unknown>[]): string[] {
+  const fields = new Set(rows.flatMap((row) => Object.keys(row)));
+  const preferred = ['time', 'date', 'open', 'high', 'low', 'close', 'volume', 'amount'];
+  if (fields.has('time') && rows.every((r) => String(r.time).startsWith(String(r.date) + ' '))) {
+    fields.delete('date');
+  }
+  return [
+    ...preferred.filter((key) => fields.has(key)),
+    ...[...fields].filter((key) => !preferred.includes(key)),
+  ];
+}
 export function label(map: Record<string, string>, key: string, fallback = '未知'): string {
   return map[key] ?? fallback;
 }
