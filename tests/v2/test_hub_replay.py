@@ -88,6 +88,49 @@ def test_float_price_at_rounded_stock_limit_is_in_scope(sample):
     assert [day["date"] for day in result["days"]] == [first, second]
 
 
+def test_stock_limit_up_blocks_pending_buy_and_one_tick_below_fills(sample):
+    store, sessions, _ = sample
+    sessions = sessions[:21]
+    previous, today = sessions[-2:]
+    prices = [bar(day, volume=10_000) for day in sessions[:-2]]
+    prices += [bar(previous, price=10.03, volume=10_000), bar(today, price=11.03)]
+    store.ingest(STOCK, "daily", FILE, prices, fingerprint="b" * 64)
+    locked = replay(store, STOCK, FILE, 2, sessions, kind="stock", actions=[])
+    blocked = locked["days"][-1]["fills"][0]
+    assert blocked["signal_date"] == previous
+    assert blocked["requested"] == locked["days"][-2]["orders"][0]["shares"] == 4_900
+    assert blocked["status"] == "rejected" and "拒买" in blocked["reason"]
+    assert blocked["price"] == 11.03 and blocked["shares"] == 0
+
+    unlocked = dict(prices[-1], open=11.02, low=11.02)
+    store.ingest(STOCK, "daily", FILE, [unlocked], fingerprint="c" * 64)
+    fill = replay(store, STOCK, FILE, 3, sessions, kind="stock", actions=[])["days"][-1]["fills"][0]
+    assert fill["status"] == "filled" and fill["price"] == 11.02 and fill["shares"] == 4_900
+
+
+@pytest.mark.parametrize(("opening", "status", "shares"), [
+    (8.96, "rejected", 0),
+    (8.97, "filled", -4_900),
+])
+def test_stock_limit_down_blocks_pending_sell_at_rounded_price(sample, opening, status, shares):
+    store, sessions, _ = sample
+    sessions = sessions[:22]
+    signal, buy_day, sell_day = sessions[-3:]
+    prices = [bar(day, volume=10_000) for day in sessions[:-3]]
+    prices += [
+        bar(signal, price=10.03, volume=10_000),
+        dict(bar(buy_day, price=10.03, volume=10_000), close=9.95, low=9.95),
+        dict(bar(sell_day, price=8.96), open=opening, high=opening),
+    ]
+    store.ingest(STOCK, "daily", FILE, prices, fingerprint="b" * 64)
+    days = replay(store, STOCK, FILE, 2, sessions, kind="stock", actions=[])["days"]
+    assert days[-2]["fills"][0]["shares"] == 4_900
+    assert days[-2]["orders"][0]["shares"] == -4_900
+    sell = days[-1]["fills"][0]
+    assert sell["signal_date"] == buy_day and sell["requested"] == -4_900
+    assert (sell["price"], sell["status"], sell["shares"]) == (opening, status, shares)
+
+
 @pytest.mark.parametrize("actions", [None, [{"date": "2026-01-05", "dividend": 0.2}], {}])
 def test_rejects_unverified_or_nonempty_actions(sample, actions):
     store, sessions, _ = sample

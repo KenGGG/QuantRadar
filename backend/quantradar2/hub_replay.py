@@ -6,9 +6,17 @@ import math
 import re
 from collections import deque
 from datetime import date
-from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+from decimal import Decimal
 
-from .decision_book import HISTORY, LOT, PRICE_LIMIT, simulate
+from .decision_book import (
+    ETF_PRICE_TICK,
+    HISTORY,
+    LOT,
+    STOCK_PRICE_TICK,
+    price_limit_bounds,
+    round_to_price_tick,
+    simulate,
+)
 from .hub_store import BarStore
 
 _SYMBOL = re.compile(r"[0-9]{6}\.(SH|SZ)")
@@ -59,15 +67,9 @@ def _positive(value: int | float, field: str, day: str) -> float:
 
 
 def _check_price_band(row: dict, previous_close: Decimal, tick: Decimal) -> None:
-    limit = Decimal(str(PRICE_LIMIT))
-    try:
-        previous_close = previous_close.quantize(tick, rounding=ROUND_HALF_UP)
-        lower = (previous_close * (1 - limit)).quantize(tick, rounding=ROUND_HALF_UP)
-        upper = (previous_close * (1 + limit)).quantize(tick, rounding=ROUND_HALF_UP)
-        low = Decimal(str(row["low"])).quantize(tick, rounding=ROUND_HALF_UP)
-        high = Decimal(str(row["high"])).quantize(tick, rounding=ROUND_HALF_UP)
-    except InvalidOperation as exc:
-        raise ValueError(f"{row['date']}: invalid price band for replay") from exc
+    lower, upper = price_limit_bounds(previous_close, 0, tick)
+    low = round_to_price_tick(row["low"], tick)
+    high = round_to_price_tick(row["high"], tick)
     if low < lower or high > upper:
         raise ValueError(f"{row['date']}: bar is outside the regular 10% price band")
 
@@ -100,7 +102,7 @@ def replay(
     if [row["date"] for row in rows] != sessions:
         raise ValueError("daily bars must match the verified sessions exactly")
 
-    tick = Decimal("0.01" if kind == "stock" else "0.001")
+    tick = STOCK_PRICE_TICK if kind == "stock" else ETF_PRICE_TICK
     closes = deque(maxlen=HISTORY)
     previous_close = None
     frames = []
@@ -130,7 +132,7 @@ def replay(
             "signals": [{"strategy": _STRATEGY, "targets": {symbol: 0.5} if above_average else {}}],
         })
 
-    result = simulate(frames, {_STRATEGY: 1.0}, initial_cash=100_000)
+    result = simulate(frames, {_STRATEGY: 1.0}, initial_cash=100_000, price_ticks={symbol: tick})
     volume_note = "QMT 在线成交量由股或份按每手 100 折算。" if source == "qmt_online" else "QMT 文件成交量沿用原始手数。"
     return {
         "symbol": symbol,
