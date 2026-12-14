@@ -1,0 +1,141 @@
+.research-archive {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 4px 0 24px;
+}
+
+.research-archive *,
+.research-archive *::before,
+.research-archive *::after {
+  box-sizing: border-box;
+}
+
+.ra-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.ra-heading > div:first-child {
+  min-width: 0;
+  flex: 1 1 320px;
+}
+
+.ra-source,
+.ra-filters {
+  margin-bottom: 12px;
+}
+
+.ra-source .ant-row,
+.ra-filters .ant-row {
+  row-gap: 8px;
+}
+
+.ra-muted {
+  color: rgba(0, 0, 0, 0.45);
+  font-size: 12px;
+  margin-left: 8px;
+  word-break: break-word;
+}
+
+.ra-count {
+  display: block;
+  margin-top: 8px;
+}
+
+.ra-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+
+.ra-card {
+  min-width: 0;
+}
+
+.ra-card .ant-card-head-title {
+  white-space: normal;
+  word-break: break-word;
+}
+
+.ra-card .ant-card-body {
+  min-width: 0;
+}
+
+.ra-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.ra-field {
+  margin: 0 0 6px;
+  min-width: 0;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.ra-links a {
+  margin-right: 10px;
+  white-space: nowrap;
+}
+
+.ra-annotation {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed rgba(0, 0, 0, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ra-empty {
+  margin-top: 12px;
+}
+
+@media (max-width: 768px) {
+  .ra-heading {
+    flex-direction: column;
+  }
+
+  .ra-heading .ant-space {
+    width: 100%;
+  }
+
+  .ra-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ra-muted {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .research-archive {
+    padding: 0 0 16px;
+  }
+
+  .ra-heading .ant-btn,
+  .ra-annotation .ant-btn {
+    width: 100%;
+  }
+
+  .ra-heading .ant-space-item {
+    flex: 1 1 100%;
+  }
+
+  .ra-field {
+    font-size: 12px;
+  }
+}
