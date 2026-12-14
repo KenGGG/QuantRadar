@@ -28,6 +28,7 @@ def lab(tmp_path, monkeypatch):
     path = root / "datadir/SH/86400/600519.DAT"
     path.parent.mkdir(parents=True)
     path.write_bytes(b"fixture")
+    path.with_name("000300.DAT").write_bytes(b"independent-calendar")
     monkeypatch.setenv("QUANTRADAR2_QMT_ROOT", str(root))
     monkeypatch.delenv("HITHINK_FINANCE_API_KEY", raising=False)
     calls = []
@@ -54,7 +55,7 @@ def test_status_local_only_and_history_version(lab):
     http = lab.http
     s = http.get(URL+"status").json()
     assert not s["trading"] and s["sources"][-1]["state"] == "needs_key"
-    assert sum(x["files"] for x in s["inventory"]) == 1
+    assert sum(x["files"] for x in s["inventory"]) == 2
     assert http.get(URL+"bars", params=QUERY).json()["count"] == 2
     assert http.get(URL+"bars", params=dict(QUERY, stored=True)).status_code == 409
     assert http.post(URL+"sync", json=QUERY).json()["inserted"] == 2
@@ -123,6 +124,27 @@ def test_empty_is_not_an_error_response(lab, reply):
     with pytest.raises(src.Missing):
         lab.hub.get_split_dividend(CODE, A, B)
     assert lab.calls == ["connect", "close"]
+
+
+@pytest.mark.parametrize("reported", [[A], [B]])
+def test_truncated_reference_and_bars_cannot_validate_each_other(lab, reported):
+    lab.client.get_trade_days = lambda **kw: reported
+    lab.client.get_price = lambda *a, **kw: pd.DataFrame(
+        [dict(row(d), money=100000) for d in reported], index=pd.to_datetime(reported))
+    query = dict(symbol=CODE, start=A, end=B)
+    assert lab.http.post(URL+"reference", json=query).status_code == 409
+    check = lab.http.get(URL+"check", params=dict(query, needs="calendar,daily,events"))
+    assert all(i["state"] != "ready" for i in check.json()["items"])
+    assert not (lab.hub.root/"calendar").exists()
+
+
+def test_no_reference_beyond_local_benchmark(lab):
+    lab.client.get_trade_days = lambda **kw: [A, B]
+    query = dict(symbol=CODE, start=A, end="2024-01-04")
+    assert lab.http.post(URL+"reference", json=query).status_code == 409
+    lab.path.with_name("000300.DAT").unlink()
+    with pytest.raises(src.Missing):
+        lab.hub.sync_reference(A, B)
 
 
 def test_empty_actions_require_independent_ticker_evidence(lab):

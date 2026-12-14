@@ -107,6 +107,26 @@ def validated(rows, start, end, frequency):
     return clean
 
 
+def verify_calendar(calendar, start, end, roots):
+    """Cross-check service dates against the local CSI 300 history, including edges."""
+    paths = [root/'SH'/'86400'/'000300.DAT' for root in roots]
+    checked = False
+    for path in paths:
+        if not path.is_file():
+            continue
+        rows = qmt_files.read_file(path, 'daily')
+        dates = [r['date'] for r in rows]
+        if not dates or dates[0] > start or dates[-1] < end:
+            raise Missing('本地沪深 300 日线未覆盖请求起止日，无法验证日历是否截断。')
+        expected = [d for d in dates if start <= d <= end]
+        if expected != calendar or not expected:
+            raise Missing('只读服务日历与本地沪深 300 交易日期不一致，未保存快照。')
+        checked = True
+    if not checked:
+        raise Missing('请补齐本地沪深 300 指数日线以独立核对交易日历。')
+    return dict(benchmark='000300.SH', calendar_sha256=digest(calendar))
+
+
 def local_bars(symbol, start, end, frequency, roots):
     code, market = symbol_of(symbol).split('.')
     file = Path(market) / ('60' if frequency == 'minute' else '86400') / (code+'.DAT')

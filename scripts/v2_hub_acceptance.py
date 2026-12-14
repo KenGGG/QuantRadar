@@ -35,9 +35,11 @@ def require(condition, message):
         raise ValueError(message)
 
 
-def round_trip(hub, code, source, days):
+def round_trip(hub, code, source, days, first, last):
     args = (code, 'daily', source)
-    first, last = days[0], days[-1]
+    # Test the full requested window, never just the dates returned by a feed.
+    raw = hub.bars(*args, first, last)['rows']
+    require([r['date'] for r in raw] == days, f'{args}: truncated calendar or missing bars')
     mid = len(days) // 2
     prior = hub.sync(*args, first, days[mid])
     old = hub.store.history(*args, first, last, version=prior['version'])
@@ -58,7 +60,7 @@ def daily(hub, code, kind, start, refs):
     require(len(days) > 20 and not actions, f'{code}: insufficient history or corporate actions')
     if kind == 'stock':
         require(not any(hub.history.st_status(code, d) for d in days), f'{code}: risk warning')
-    data = [round_trip(hub, code, src, days) for src in SOURCES]
+    data = [round_trip(hub, code, src, days, start, END) for src in SOURCES]
     rows = [t[0] for t in data]
     check = compare(*rows)
     require(len(days) == check['matched'] and not check['differences'], f'{code}: daily mismatch')

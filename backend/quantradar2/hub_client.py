@@ -11,7 +11,7 @@ from pathlib import Path
 import tempfile
 
 from .hub_sources import (Missing, NOTES, digest, fetch, iso, jq_symbol, online_bars, period,
-                          provider, symbol_of)
+                          provider, symbol_of, verify_calendar)
 from .hub_store import BarStore
 from .hub_history import History, universe_at
 from .runtime import Runtime, DEFAULT_QMT_ROOT
@@ -124,6 +124,7 @@ class ResearchData:
             calendar = [iso(str(x)[:10]) for x in p.get_trade_days(start_date=start, end_date=end)]
             if not calendar or calendar != sorted(set(calendar)) or calendar[0]<start or calendar[-1]>end:
                 raise Missing('交易日历缺失或异常。')
+            evidence = verify_calendar(calendar, start, end, self.roots)
             all_actions = {}
             for code in codes:
                 # QMT can return events=[] even for a nonexistent ticker. Require
@@ -154,7 +155,7 @@ class ResearchData:
                         raise Missing('服务返回的权益事件越界。')
                     actions.append({**record,'date':d})
                 all_actions[code] = actions
-        obs = dict(start=start, end=end, source='qmt_online')
+        obs = dict(start=start, end=end, source='qmt_online', **evidence)
         keys = {'calendar':_save_reference(self.root/'calendar', dict(**obs, days=calendar))}
         for code, events in all_actions.items():
             keys[code] = _save_reference(self.root/'events'/code, dict(**obs, symbol=code, events=events))
@@ -163,12 +164,19 @@ class ResearchData:
     def get_trade_days(self, start_date, end_date, *, snapshot=None):
         a,b = period(start_date,end_date)
         data = _reference(self.root/'calendar',a,b,snapshot)
-        return [x for x in data['days'] if a <= x <= b]
+        if data.get('benchmark') != '000300.SH' or data.get('calendar_sha256') != digest(data['days']):
+            raise Missing('旧日历未经本机独立行情核对，请重新同步。')
+        days = [x for x in data['days'] if a <= x <= b]
+        if not days:
+            raise Missing('该区间没有核实到交易日。')
+        return days
 
     def get_split_dividend(self, security, start_date, end_date, *, snapshot=None):
         a,b = period(start_date,end_date)
         symbol = symbol_of(security)
         data = _reference(self.root/'events'/symbol,a,b,snapshot)
+        if data.get('benchmark') != '000300.SH' or not data.get('calendar_sha256'):
+            raise Missing('旧回执未经交易日历核对，请重新同步。')
         if data['symbol'] != symbol:
             raise Missing('权益快照标的不一致。')
         return [x for x in data['events'] if a <= x['date'] <= b]
