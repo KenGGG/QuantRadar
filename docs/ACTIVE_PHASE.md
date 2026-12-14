@@ -1,6 +1,8 @@
 # QRD1 · 投资决策模拟平台
 
-当前唯一目标 G2。按 [实施计划](../var/quantradar2/ops/qrd1/PLAN.md) 与 [接口规范](../var/quantradar2/ops/qrd1/contract.md) 分工开发三入口、统一模拟账户与研究档案。后续 G3 由独立工位审查，准入后隔离集成验收。禁止实盘、正式部署与 main 合并。
+当前唯一目标 G3。独立审查、修正阻断项，经决策门后在 qrd1/integration 集成并隔离验收。禁止发布 main、修改原有研究结果、付费切换和真实交易。
+
+G2 分工开发及工位测试结束。A2 caf91e6、B2 140b7a9、C2 6e59931 与 D f340ed4 已交接，详见[实施计划](../var/quantradar2/ops/qrd1/PLAN.md)和[接口规范](../var/quantradar2/ops/qrd1/contract.md)。正式整合待独立复核。
 
 G1 已通过。原生三个 CodeBuddy 工作树各自完成红绿测试，原生回执和独立测试提交已核对，试验脚本不进入交付。
 
