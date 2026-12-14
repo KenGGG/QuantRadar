@@ -30,6 +30,53 @@ def store(tmp_path):
     return BarStore(tmp_path / "bars.sqlite")
 
 
+@pytest.mark.parametrize("parent_exists", [False, True])
+def test_uninitialized_store_reads_leave_no_files(tmp_path, parent_exists):
+    parent = tmp_path / "hub" / "bars"
+    if parent_exists:
+        parent.mkdir(parents=True)
+    store = BarStore(parent / "market.sqlite")
+
+    assert store.catalog() == []
+    assert store.versions(*SERIES) == []
+    assert store.history(*SERIES, FIRST, FOURTH) == []
+    with pytest.raises(ValueError, match="unknown version"):
+        store.history(*SERIES, FIRST, FOURTH, version=1)
+    with pytest.raises(ValueError, match="nonempty list"):
+        store.ingest(*SERIES, [], fingerprint=FP1)
+    if parent_exists:
+        assert list(parent.iterdir()) == []
+    else:
+        assert list(tmp_path.iterdir()) == []
+
+    store.ingest(*SERIES, [bar(FIRST)], fingerprint=FP1)
+    assert store.path.is_file()
+    assert store.history(*SERIES, FIRST, FOURTH) == [bar(FIRST)]
+
+
+def test_existing_store_reads_open_read_only_without_ddl(tmp_path, monkeypatch):
+    path = tmp_path / "QMT prices #1" / "market.sqlite"
+    BarStore(path).ingest(*SERIES, [bar(FIRST)], fingerprint=FP1)
+    connect = sqlite3.connect
+    statements = []
+
+    def read_only_connect(database, **kwargs):
+        assert database == f"{path.resolve().as_uri()}?mode=ro"
+        assert kwargs["uri"] is True
+        db = connect(database, **kwargs)
+        db.set_trace_callback(statements.append)
+        return db
+
+    monkeypatch.setattr(sqlite3, "connect", read_only_connect)
+    store = BarStore(path)
+    assert statements == []
+    assert store.catalog() == store.versions(*SERIES)
+    assert store.history(*SERIES, FIRST, FOURTH, version=1) == [bar(FIRST)]
+    assert statements
+    assert all(statement.lstrip().startswith(("BEGIN", "SELECT", "COMMIT")) for statement in statements)
+    assert list(path.parent.iterdir()) == [path]
+
+
 def test_overlap_extends_and_corrects_without_replacing_window(store):
     original = [
         bar(FIRST, provider={"unit": "手", "flags": [True, None, "raw"]}),
@@ -175,7 +222,7 @@ def test_history_detects_changed_or_missing_revision(store, remove):
 
 
 def test_concurrent_writers_keep_both_windows(tmp_path):
-    path = tmp_path / "concurrent.sqlite"
+    path = tmp_path / "new" / "hub" / "concurrent.sqlite"
     gate = Barrier(2)
 
     def write(rows, fingerprint):

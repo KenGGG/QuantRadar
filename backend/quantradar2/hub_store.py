@@ -18,8 +18,8 @@ _SHA256 = re.compile(r"[0-9a-fA-F]{64}")
 _PRICES = ("open", "high", "low", "close")
 _QUANTITIES = ("volume", "amount")
 
-_SCHEMA = """
-CREATE TABLE IF NOT EXISTS bar_versions (
+_SCHEMA = (
+    """CREATE TABLE IF NOT EXISTS bar_versions (
     symbol TEXT NOT NULL,
     frequency TEXT NOT NULL,
     source TEXT NOT NULL,
@@ -31,9 +31,8 @@ CREATE TABLE IF NOT EXISTS bar_versions (
     updated_at TEXT NOT NULL,
     snapshot_sha256 TEXT NOT NULL,
     PRIMARY KEY (symbol, frequency, source, version)
-) WITHOUT ROWID;
-
-CREATE TABLE IF NOT EXISTS bar_revisions (
+) WITHOUT ROWID""",
+    """CREATE TABLE IF NOT EXISTS bar_revisions (
     symbol TEXT NOT NULL,
     frequency TEXT NOT NULL,
     source TEXT NOT NULL,
@@ -47,12 +46,11 @@ CREATE TABLE IF NOT EXISTS bar_revisions (
     FOREIGN KEY (symbol, frequency, source, until_version)
         REFERENCES bar_versions (symbol, frequency, source, version),
     CHECK (until_version IS NULL OR until_version > first_version)
-) WITHOUT ROWID;
-
-CREATE UNIQUE INDEX IF NOT EXISTS bar_current
+) WITHOUT ROWID""",
+    """CREATE UNIQUE INDEX IF NOT EXISTS bar_current
 ON bar_revisions (symbol, frequency, source, bar_key)
-WHERE until_version IS NULL;
-"""
+WHERE until_version IS NULL""",
+)
 
 _METADATA = "symbol, frequency, source, version, start, end, count, fingerprint, updated_at"
 _SERIES = "symbol = ? AND frequency = ? AND source = ?"
@@ -175,15 +173,31 @@ class BarStore:
 
     def __init__(self, path: Path):
         self.path = path.resolve()
-        with closing(sqlite3.connect(self.path, timeout=30)) as db:
-            db.executescript(_SCHEMA)
 
     @contextmanager
     def _transaction(self, *, write=False):
-        with closing(sqlite3.connect(self.path, timeout=30)) as db, db:
+        if write:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            connection = sqlite3.connect(self.path, timeout=30)
+        else:
+            if not self.path.exists():
+                yield None
+                return
+            connection = sqlite3.connect(f"{self.path.as_uri()}?mode=ro", uri=True, timeout=30)
+
+        with closing(connection) as db, db:
             db.row_factory = sqlite3.Row
-            db.execute("PRAGMA foreign_keys = ON")
-            db.execute("BEGIN IMMEDIATE" if write else "BEGIN")
+            if write:
+                db.execute("PRAGMA foreign_keys = ON")
+                db.execute("BEGIN IMMEDIATE")
+                for statement in _SCHEMA:
+                    db.execute(statement)
+            else:
+                db.execute("BEGIN")
+                # SQLite can expose the empty file before the first writer commits.
+                if db.execute("SELECT 1 FROM sqlite_master LIMIT 1").fetchone() is None:
+                    yield None
+                    return
             yield db
 
     def ingest(self, symbol: str, frequency: str, source: str, rows: list[dict], *, fingerprint: str) -> dict:
@@ -258,6 +272,10 @@ class BarStore:
         if version is not None and (type(version) is not int or not 1 <= version <= 2**63 - 1):
             raise ValueError("version must be a positive SQLite integer")
         with self._transaction() as db:
+            if db is None:
+                if version is not None:
+                    raise ValueError(f"unknown version {version}")
+                return []
             if version is None:
                 metadata = db.execute(
                     f"SELECT * FROM bar_versions WHERE {_SERIES} ORDER BY version DESC LIMIT 1",
@@ -281,6 +299,8 @@ class BarStore:
     def catalog(self) -> list[dict]:
         """List the latest version of each series in series order."""
         with self._transaction() as db:
+            if db is None:
+                return []
             return [dict(row) for row in db.execute(f"""
                 SELECT {_METADATA} FROM bar_versions AS v
                 WHERE version = (
@@ -294,6 +314,8 @@ class BarStore:
         """List the series' versions in ascending order."""
         series = _series(symbol, frequency, source)
         with self._transaction() as db:
+            if db is None:
+                return []
             return [dict(row) for row in db.execute(
                 f"SELECT {_METADATA} FROM bar_versions WHERE {_SERIES} ORDER BY version", series,
             )]
