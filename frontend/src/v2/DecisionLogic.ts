@@ -150,6 +150,12 @@ export function formatDrawdown(value: number, digits = 2): string {
   if (typeof value !== 'number' || !Number.isFinite(value)) return '—';
   return `-${(Math.abs(value) * 100).toFixed(digits)}%`;
 }
+/** Percent without a leading '+', for thresholds and screening lines. */
+export function plainPercent(value: number, digits = 0): string {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return '—';
+  return `${(value * 100).toFixed(digits)}%`;
+}
+
 export function formatMoney(value: number): string {
   if (typeof value !== 'number' || !Number.isFinite(value)) return '—';
   const [whole, frac] = Math.abs(value).toFixed(2).split('.');
@@ -294,6 +300,11 @@ export function holdingCount(positions: Position[]): number {
   return (positions ?? []).filter((p) => Number.isFinite(p.shares) && p.shares > 0).length;
 }
 
+/** An unfilled or partial exit leaves shares in the account even at zero target. */
+export function closingPositions(day: DecisionDay | null): Position[] {
+  return day?.positions.filter((p) => p.shares > 0 || p.target > 0) ?? [];
+}
+
 export interface NetOrderLeg {
   symbol: string;
   shares: number; // signed: positive = net buy, negative = net sell
@@ -327,4 +338,61 @@ export function signalTargetNote(targets: Record<string, number>): string {
   return entries
     .map(([symbol, weight]) => `${symbol} 占本策略 ${(Number.isFinite(weight) ? weight * 100 : 0).toFixed(0)}%`)
     .join('；');
+}
+
+/** A missing, non-finite or negative value can never pass the screening line. */
+export function withinScreeningLine(maxDrawdown: number, threshold: number): boolean {
+  if (typeof maxDrawdown !== 'number' || !Number.isFinite(maxDrawdown) || maxDrawdown < 0) return false;
+  if (typeof threshold !== 'number' || !Number.isFinite(threshold) || threshold < 0) return false;
+  return maxDrawdown <= threshold + 1e-12;
+}
+
+export interface DrawdownEpisode {
+  peakDate: string;
+  troughDate: string;
+  peakEquity: number;
+  troughEquity: number;
+  loss: number;
+  relative: number;
+}
+
+/**
+ * Largest close-to-close decline by relative drop (peak-equity)/peak, matching
+ * the backend max-drawdown convention; the yuan loss is reported for that
+ * episode. Equal peaks or equal ratios keep the earlier occurrence.
+ */
+export function drawdownEpisode(days: DecisionDay[]): DrawdownEpisode {
+  if (!days.length) {
+    return { peakDate: '', troughDate: '', peakEquity: 0, troughEquity: 0, loss: 0, relative: 0 };
+  }
+  let peak = Number.isFinite(days[0].equity) ? days[0].equity : 0;
+  let peakDate = days[0].date;
+  let worst: DrawdownEpisode = {
+    peakDate,
+    troughDate: days[0].date,
+    peakEquity: peak,
+    troughEquity: peak,
+    loss: 0,
+    relative: 0,
+  };
+  for (const day of days.slice(1)) {
+    const equity = Number.isFinite(day.equity) ? day.equity : peak;
+    if (equity > peak) {
+      peak = equity;
+      peakDate = day.date;
+    }
+    const loss = Math.max(0, peak - equity);
+    const relative = peak > 0 ? loss / peak : 0;
+    if (relative > worst.relative + 1e-12) {
+      worst = {
+        peakDate,
+        troughDate: day.date,
+        peakEquity: peak,
+        troughEquity: equity,
+        loss,
+        relative,
+      };
+    }
+  }
+  return worst;
 }

@@ -490,7 +490,7 @@ function App() {
             href="#"
             onClick={(e) => {
               e.preventDefault();
-              navigateSection('strategies');
+              navigateSection('cockpit');
             }}
           >
             <span className="logo-bars">
@@ -526,15 +526,7 @@ function App() {
             ))}
           </nav>
         )}
-        {page !== 'strategy-evaluation' &&
-          page !== 'reproduction' &&
-          page !== 'strategies' &&
-          page !== 'research' &&
-          page !== 'data' &&
-          page !== 'cockpit' &&
-          page !== 'portfolio' &&
-          page !== 'archive' &&
-          page !== 'library' && (
+        {(page === 'workbench' || page === 'detail' || page === 'records') && (
             <div className="workspace-header">
               <div className="workspace-title">
                 <CodeOutlined />

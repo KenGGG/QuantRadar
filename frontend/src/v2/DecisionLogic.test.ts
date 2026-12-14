@@ -3,8 +3,10 @@ import {
   DEFAULT_BUDGETS,
   asOfMetrics,
   budgetToPercent,
+  closingPositions,
   daysUpTo,
   defaultDate,
+  drawdownEpisode,
   equityCurve,
   fillStatusLabel,
   fillsForSignal,
@@ -19,6 +21,7 @@ import {
   netOrderLegs,
   nextDate,
   percentToBudget,
+  plainPercent,
   previousDate,
   recentRebalances,
   riskNotes,
@@ -29,6 +32,7 @@ import {
   stateLabel,
   unallocatedCash,
   validateBudgets,
+  withinScreeningLine,
 } from './DecisionLogic';
 import type { Budgets, DecisionDay, Fill } from './DecisionLogic';
 
@@ -298,6 +302,14 @@ describe('操作摘要口径', () => {
     parts: {},
   });
 
+  test('期末保留退到现金但未卖完的持仓，也展示尚未买入的正目标', () => {
+    const held = { ...position('510300.SH', 100), weight: 0.004 };
+    const pending = { ...position('510500.SH', 0), target: 0.56 };
+    const last = day({ date: '2026-11-19', positions: [held, pending, position('511010.SH', 0)] });
+    expect(closingPositions(last)).toEqual([held, pending]);
+    expect(closingPositions(null)).toEqual([]);
+  });
+
   test('持仓数量只计正份额，且按方向合并净买卖后展示份额', () => {
     // First build day: orders exist but every holding is still a pending buy.
     expect(holdingCount([position('510300.SH', 0), position('510500.SH', 0)])).toBe(0);
@@ -319,5 +331,92 @@ describe('操作摘要口径', () => {
     expect(signalTargetNote({ '510300.SH': 0.6, '510500.SH': 0.4 })).toBe(
       '510300.SH 占本策略 60%；510500.SH 占本策略 40%',
     );
+  });
+});
+
+describe('组合页历史回撤筛选', () => {
+  test('用收盘净值计算峰值到谷底的日期与损失金额', () => {
+    const days = [
+      day({ date: '2024-01-02', equity: 100000 }),
+      day({ date: '2024-01-03', equity: 110000 }),
+      day({ date: '2024-01-04', equity: 90000 }),
+      day({ date: '2024-01-05', equity: 95000 }),
+    ];
+    expect(drawdownEpisode(days)).toEqual({
+      peakDate: '2024-01-03',
+      troughDate: '2024-01-04',
+      peakEquity: 110000,
+      troughEquity: 90000,
+      loss: 20000,
+      relative: 20000 / 110000,
+    });
+  });
+
+  test('按相对跌幅选区间：100→80→200→170 取第一段 20%/20 而非 15%/30', () => {
+    const days = [
+      day({ date: '2024-01-02', equity: 100 }),
+      day({ date: '2024-01-03', equity: 80 }),
+      day({ date: '2024-01-04', equity: 200 }),
+      day({ date: '2024-01-05', equity: 170 }),
+    ];
+    const episode = drawdownEpisode(days);
+    expect(episode.relative).toBeCloseTo(0.2);
+    expect(episode.loss).toBe(20);
+    expect(episode.peakDate).toBe('2024-01-02');
+    expect(episode.troughDate).toBe('2024-01-03');
+  });
+
+  test('峰值相同或比率并列时取首次出现的区间', () => {
+    const days = [
+      day({ date: '2024-01-02', equity: 100 }),
+      day({ date: '2024-01-03', equity: 80 }),
+      day({ date: '2024-01-04', equity: 100 }),
+      day({ date: '2024-01-05', equity: 80 }),
+    ];
+    const episode = drawdownEpisode(days);
+    expect(episode.peakDate).toBe('2024-01-02');
+    expect(episode.troughDate).toBe('2024-01-03');
+    expect(episode.relative).toBeCloseTo(0.2);
+  });
+
+  test('初始、相等或单调上升的净值不产生虚假回撤', () => {
+    const flat = [
+      day({ date: '2024-01-02', equity: 100000 }),
+      day({ date: '2024-01-03', equity: 100000 }),
+    ];
+    expect(drawdownEpisode(flat)).toEqual({
+      peakDate: '2024-01-02',
+      troughDate: '2024-01-02',
+      peakEquity: 100000,
+      troughEquity: 100000,
+      loss: 0,
+      relative: 0,
+    });
+    const rising = [
+      day({ date: '2024-01-02', equity: 100000 }),
+      day({ date: '2024-01-03', equity: 101000 }),
+    ];
+    expect(drawdownEpisode(rising).loss).toBe(0);
+    expect(drawdownEpisode([]).loss).toBe(0);
+  });
+
+  test('筛选线比较与无加号的百分比展示', () => {
+    expect(withinScreeningLine(0.19, 0.2)).toBe(true);
+    expect(withinScreeningLine(0.2, 0.2)).toBe(true);
+    expect(withinScreeningLine(0.21, 0.2)).toBe(false);
+    expect(plainPercent(0.2)).toBe('20%');
+    expect(formatPercent(0.2, 0)).toBe('+20%');
+  });
+
+  test('缺失、非有限或负值一律不在筛选线内', () => {
+    expect(withinScreeningLine(undefined as unknown as number, 0.2)).toBe(false);
+    expect(withinScreeningLine(null as unknown as number, 0.2)).toBe(false);
+    expect(withinScreeningLine(NaN, 0.2)).toBe(false);
+    expect(withinScreeningLine(Infinity, 0.2)).toBe(false);
+    expect(withinScreeningLine(-0.1, 0.2)).toBe(false);
+    expect(withinScreeningLine(0.1, undefined as unknown as number)).toBe(false);
+    expect(withinScreeningLine(0.1, null as unknown as number)).toBe(false);
+    expect(withinScreeningLine(0.1, NaN)).toBe(false);
+    expect(withinScreeningLine(0.1, -0.2)).toBe(false);
   });
 });

@@ -103,6 +103,60 @@
 .dc-threshold-note {
   margin-bottom: 12px;
 }
+.dc-head-meta {
+  font-size: 11px;
+  color: #7b8a9c;
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.dc-run-id {
+  font-family: Consolas, 'SFMono-Regular', monospace;
+  cursor: help;
+}
+.dc-summary-history {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 600;
+  color: #9a5b17;
+  background: #fff7e6;
+  border: 1px solid #ffd591;
+  border-radius: 3px;
+  padding: 3px 8px;
+  margin-bottom: 8px;
+}
+.dc-cash-neutral {
+  color: #24354b;
+}
+.dc-screen-card {
+  margin-bottom: 12px;
+  border-left: 4px solid #285fa8;
+}
+.dc-screen-line {
+  display: flex;
+  align-items: center;
+  gap: 8px 18px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: #475f79;
+  font-variant-numeric: tabular-nums;
+}
+.dc-screen-line strong {
+  color: #24354b;
+  margin-left: 4px;
+}
+.dc-screen-detail {
+  font-size: 12px;
+  color: #5c6e84;
+  margin-top: 8px;
+  line-height: 1.7;
+  font-variant-numeric: tabular-nums;
+}
+.dc-screen-note {
+  font-size: 11px;
+  color: #9a5b17;
+  margin-top: 6px;
+  line-height: 1.6;
+}
 .dc-warning-details {
   font-size: 12px;
   line-height: 1.7;
@@ -362,5 +416,34 @@
   }
   .dc-card .ant-card-body {
     padding: 12px;
+  }
+  /* Keep all three top entries visible on a 390px screen: wrap logo and nav. */
+  .global-header {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 52px;
+    padding: 8px 12px 6px;
+    row-gap: 2px;
+  }
+  .global-header .app-logo {
+    font-size: 16px;
+    gap: 6px;
+  }
+  .global-header .app-logo small {
+    font-size: 11px;
+    margin-top: 3px;
+  }
+  .global-header .logo-bars {
+    display: none;
+  }
+  .global-header .ant-menu {
+    flex: 1 1 100%;
+    order: 2;
+    justify-content: space-between;
+    line-height: 38px;
+  }
+  .global-header .ant-menu-item {
+    padding-inline: 6px;
+    font-size: 12px;
   }
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Alert,
   Button,
@@ -64,6 +64,11 @@ const EMPTY_FILTERS: Filters = { q: '', stage: '', topic: '', medium: '' };
 const DEFAULT_PAGE_SIZE = 12;
 const VALID_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/;
 
+function shortFingerprint(value?: string | null) {
+  if (!value) return '无';
+  return value.length <= 10 ? value : `${value.slice(0, 8)}…`;
+}
+
 async function requestJson(path: string, init?: RequestInit): Promise<unknown> {
   const response = await fetch('/api/v2/decision/archive' + path, init);
   if (!response.ok) {
@@ -89,6 +94,7 @@ export default function ResearchArchive() {
   const [loading, setLoading] = useState(false);
   const [importing, setImporting] = useState(false);
   const [error, setError] = useState('');
+  const seqRef = useRef(0);
 
   const editing = Object.keys(drafts).length > 0;
   const totalPages = Math.max(1, Math.ceil((data?.total ?? 0) / pageSize));
@@ -108,7 +114,12 @@ export default function ResearchArchive() {
     }));
   }
 
-  const load = useCallback(async (current: Filters, currentPage: number, size: number) => {
+  // 每次请求带序号；旧查询/旧页的异步返回不会覆盖新结果，也不会动草稿。
+  const fetchArchive = useCallback(async (
+    current: Filters, currentPage: number, size: number, withLoading = false,
+  ) => {
+    const seq = ++seqRef.current;
+    if (withLoading) setLoading(true);
     const params = new URLSearchParams();
     if (current.q) params.set('q', current.q);
     if (current.stage) params.set('stage', current.stage);
@@ -116,7 +127,20 @@ export default function ResearchArchive() {
     if (current.medium) params.set('medium', current.medium);
     params.set('limit', String(size));
     params.set('offset', String((currentPage - 1) * size));
-    return (await requestJson('?' + params.toString())) as Archive;
+    try {
+      const result = (await requestJson('?' + params.toString())) as Archive;
+      if (seq === seqRef.current) {
+        setData(result);
+        setError('');
+      }
+      return result;
+    } catch (e) {
+      if (seq === seqRef.current) setError((e as Error).message);
+      throw e;
+    } finally {
+      // 最新一次 fetch 无论是否由查询触发，都要恢复 loading，避免导入换号后永久转圈。
+      if (seq === seqRef.current) setLoading(false);
+    }
   }, []);
 
   // 任何查询条件变化都同步 filters 与 applied，并回到第一页。
@@ -127,25 +151,8 @@ export default function ResearchArchive() {
   }
 
   useEffect(() => {
-    let active = true;
-    setLoading(true);
-    load(applied, page, pageSize)
-      .then((result) => {
-        if (active) {
-          setData(result);
-          setError('');
-        }
-      })
-      .catch((e: Error) => {
-        if (active) setError(e.message);
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [applied, page, pageSize, load]);
+    void fetchArchive(applied, page, pageSize, true).catch(() => {});
+  }, [applied, page, pageSize, fetchArchive]);
 
   // 导入或筛选后结果变少时，把越界的页码收回有效范围。
   useEffect(() => {
@@ -155,15 +162,18 @@ export default function ResearchArchive() {
   }, [data, page, pageSize]);
 
   async function sendImport() {
+    const seq = seqRef.current;
     setImporting(true);
     setError('');
     try {
       const result = (await requestJson('/import', { method: 'POST' })) as Record<string, unknown>;
+      if (seqRef.current !== seq) return;
       message.success(
         `已导入研究清单：新增 ${result.inserted ?? 0} 条，更新 ${result.updated ?? 0} 条，未变 ${result.unchanged ?? 0} 条。可重复导入，笔记不会被覆盖。`,
       );
-      setData(await load(applied, page, pageSize));
+      await fetchArchive(applied, page, pageSize, false);
     } catch (e) {
+      if (seqRef.current !== seq) return;
       const text = (e as Error).message;
       setError(text);
       message.error(text);
@@ -173,6 +183,7 @@ export default function ResearchArchive() {
   }
 
   function runImport() {
+    if (loading) return;
     if (editing) {
       Modal.confirm({
         title: '有未保存的笔记草稿',
@@ -193,6 +204,7 @@ export default function ResearchArchive() {
       message.error('记录 ID 不合法，无法保存');
       return;
     }
+    const seq = seqRef.current;
     setError('');
     try {
       await requestJson('/' + encodeURIComponent(id), {
@@ -200,14 +212,19 @@ export default function ResearchArchive() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ note: draft.note, stage: draft.stage }),
       });
-      message.success('已保存本地标注');
-      setData(await load(applied, page, pageSize));
+      // 只清自己这条，且内容若已被再次编辑则保留新草稿。
       setDrafts((old) => {
+        const current = old[id];
+        if (!current || current.note !== draft.note || current.stage !== draft.stage) return old;
         const next = { ...old };
         delete next[id];
         return next;
       });
+      if (seqRef.current !== seq) return;
+      message.success('已保存本地标注');
+      await fetchArchive(applied, page, pageSize, false);
     } catch (e) {
+      if (seqRef.current !== seq) return;
       const text = (e as Error).message;
       setError(text);
       message.error(text);
@@ -226,77 +243,61 @@ export default function ResearchArchive() {
             量化研究院 · 研究档案
           </Typography.Title>
           <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>
-            整理过的研究索引，非论文原文。来源只读；笔记和阶段保存在本地，与来源分开。
+            研究来源只读，笔记和阶段保存在本地，与来源分开。
           </Typography.Paragraph>
         </div>
         <Space wrap>
           <Button onClick={() => setApplied({ ...applied })} loading={loading}>
             刷新
           </Button>
-          <Button type="primary" loading={importing} onClick={runImport}>
+          <Button type="primary" loading={importing} disabled={loading} onClick={runImport}>
             导入研究清单
           </Button>
           <span className="ra-muted">可重复导入，保留笔记</span>
         </Space>
       </div>
 
-      {error && <Alert type="error" showIcon message={error} style={{ marginBottom: 12 }} />}
+      {error && <Alert type="error" showIcon message={error} className="ra-error" />}
+
+      {data && (
+        <div className="ra-notice" role="note">
+          <b>整理过的研究索引，非论文原文；阶段仅用于研究流程，不产生实盘资格。</b>
+        </div>
+      )}
 
       <Card size="small" className="ra-source" title="研究来源">
         {source ? (
-          <Row gutter={[12, 8]} align="middle">
-            <Col xs={24} sm={12} md={8}>
-              <b>清单：</b>
-              <Typography.Text code>{source.label}</Typography.Text>
-            </Col>
-            <Col xs={24} sm={12} md={8}>
-              <b>状态：</b>
-              {source.available ? <Tag color="green">已找到</Tag> : <Tag color="orange">缺资料</Tag>}
-              <span className="ra-muted">条目 {source.entries}</span>
-            </Col>
-            <Col xs={24} sm={12} md={8}>
-              <b>工作簿指纹 SHA：</b>
-              <Typography.Text code ellipsis={{ tooltip: source.sha ?? '' }}>
-                {source.sha ?? '无'}
-              </Typography.Text>
-            </Col>
-            {source.file_sha256 && (
-              <Col xs={24}>
-                <span className="ra-muted">清单文件 SHA256：</span>
-                <Typography.Text code ellipsis={{ tooltip: source.file_sha256 }}>
-                  {source.file_sha256}
-                </Typography.Text>
-              </Col>
-            )}
+          <>
+            <div className="ra-source-line">
+              <span>
+                <b>清单：</b>
+                <Typography.Text code>{source.label}</Typography.Text>
+              </span>
+              <span>
+                <b>状态：</b>
+                {source.available ? <Tag color="green">已找到</Tag> : <Tag color="orange">缺资料</Tag>}
+                <span className="ra-muted">条目 {source.entries}</span>
+              </span>
+              <details className="ra-details">
+                <summary>查看指纹与详情</summary>
+                <div>
+                  工作簿指纹 SHA：<Typography.Text code>{source.sha ?? '无'}</Typography.Text>
+                </div>
+                {source.file_sha256 && (
+                  <div>
+                    清单文件 SHA256：<Typography.Text code>{source.file_sha256}</Typography.Text>
+                  </div>
+                )}
+              </details>
+            </div>
             {source.warning && (
-              <Col xs={24}>
-                <Alert type="warning" showIcon message={source.warning} />
-              </Col>
+              <Alert type="warning" showIcon message={source.warning} className="ra-inline-warning" />
             )}
-          </Row>
+          </>
         ) : (
           <Spin />
         )}
       </Card>
-
-      {data && (
-        <>
-          <Alert
-            type="info"
-            showIcon
-            message={data.index_notice}
-            description="清单可重复导入，已有笔记和阶段不会被覆盖。"
-            style={{ margin: '12px 0' }}
-          />
-          <Alert
-            type="warning"
-            showIcon
-            message={data.stage_notice}
-            description="研究来源为只读原文，阶段仅供研究流程使用，不产生实盘资格。"
-            style={{ marginBottom: 12 }}
-          />
-        </>
-      )}
 
       <Card size="small" className="ra-filters" title="检索与筛选">
         <Row gutter={[12, 8]} align="middle">
@@ -327,7 +328,7 @@ export default function ResearchArchive() {
           <Col xs={24} sm={12} md={5}>
             <Input
               allowClear
-              placeholder="主题 topic"
+              placeholder="主题"
               value={filters.topic}
               onChange={(e) => setFilters({ ...filters, topic: e.target.value })}
               onPressEnter={() => apply({ ...filters })}
@@ -336,7 +337,7 @@ export default function ResearchArchive() {
           <Col xs={24} sm={12} md={4}>
             <Input
               allowClear
-              placeholder="载体 medium"
+              placeholder="载体"
               value={filters.medium}
               onChange={(e) => setFilters({ ...filters, medium: e.target.value })}
               onPressEnter={() => apply({ ...filters })}
@@ -351,13 +352,13 @@ export default function ResearchArchive() {
         </Row>
         {data && (
           <div className="ra-muted ra-count">
-            共 {data.total} 条记录 · 第 {page} / {totalPages} 页 · 本页 {items.length} 条
-            {editing && ' · 有未保存的草稿（导入或翻页都不会丢失）'}
+            共 {data.total} 条 · 第 {page}/{totalPages} 页 · 本页 {items.length} 条
+            {editing && ' · 草稿按 ID 保留'}
           </div>
         )}
       </Card>
 
-      <div className="ra-grid">
+      <div className="ra-grid" aria-busy={loading}>
         {items.map((item) => {
           const draft = drafts[item.id];
           const links = [item.link, item.video, item.pair].filter(
@@ -372,21 +373,26 @@ export default function ResearchArchive() {
                 <span className="ra-muted">来源行 {item.line ?? '—'}</span>
               </div>
               <p className="ra-field">
-                <b>原始题名：</b>
-                {item.paper || '未确认'}
-              </p>
-              <p className="ra-field">
                 <b>原始描述：</b>
                 {item.result || '无'}
               </p>
-              <p className="ra-field">
-                <b>数据需求：</b>
-                {item.data || '无'}
-              </p>
-              {item.limit && <Alert type="warning" showIcon message="证据限制" description={item.limit} />}
+              <details className="ra-details">
+                <summary>原始题名与数据需求</summary>
+                <div className="ra-field">
+                  <b>原始题名：</b>
+                  {item.paper?.trim() ? item.paper : '未确认原始题名'}
+                </div>
+                <div className="ra-field">
+                  <b>数据需求：</b>
+                  {item.data?.trim() ? item.data : '未注明数据需求'}
+                </div>
+              </details>
+              {item.limit && (
+                <Alert type="warning" showIcon message="证据限制" description={item.limit} className="ra-limit" />
+              )}
               {links.length > 0 && (
                 <div className="ra-field ra-links">
-                  <b>证据链接：</b>
+                  <b>证据：</b>
                   {links.map((link, index) => (
                     <a key={index} href={link} target="_blank" rel="noreferrer">
                       链接 {index + 1}
@@ -396,31 +402,47 @@ export default function ResearchArchive() {
               )}
               <div className="ra-field ra-muted">
                 <b>来源：</b>
-                {item.source || item.source_label || '—'} · 指纹 {item.source_sha || '—'}
+                {item.source || item.source_label || '—'}
+                {' · '}
+                <details className="ra-inline-details" title={item.source_sha}>
+                  <summary>指纹 {shortFingerprint(item.source_sha)}</summary>
+                  <Typography.Text code>{item.source_sha || '—'}</Typography.Text>
+                </details>
               </div>
 
               <div className="ra-annotation">
                 {draft ? (
                   <>
+                    <div className="ra-editing-id">
+                      正在编辑：<b>{item.id}</b>
+                    </div>
                     <Input.TextArea
                       rows={2}
                       maxLength={20000}
                       placeholder="我的笔记（保存在本地）"
                       value={draft.note}
+                      disabled={loading}
                       onChange={(e) => updateDraft(item.id, { note: e.target.value })}
                     />
                     <Select
                       style={{ width: '100%' }}
                       value={draft.stage}
+                      disabled={loading}
                       onChange={(value) => updateDraft(item.id, { stage: value })}
                       options={stages.map((stage) => ({ label: stage, value: stage }))}
                     />
                     <Space wrap>
-                      <Button type="primary" size="small" onClick={() => void saveAnnotation(item.id)}>
+                      <Button
+                        type="primary"
+                        size="small"
+                        disabled={loading}
+                        onClick={() => void saveAnnotation(item.id)}
+                      >
                         保存标注
                       </Button>
                       <Button
                         size="small"
+                        disabled={loading}
                         onClick={() =>
                           setDrafts((old) => {
                             const next = { ...old };
@@ -439,10 +461,7 @@ export default function ResearchArchive() {
                       <b>我的笔记：</b>
                       {item.note || '（空）'}
                     </p>
-                    <Button
-                      size="small"
-                      onClick={() => startDraft(item)}
-                    >
+                    <Button size="small" disabled={loading} onClick={() => startDraft(item)}>
                       编辑标注
                     </Button>
                   </>
