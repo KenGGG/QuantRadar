@@ -1,7 +1,9 @@
 import { describe, expect, test } from 'vitest';
 import {
   DEFAULT_BUDGETS,
+  asOfMetrics,
   budgetToPercent,
+  daysUpTo,
   defaultDate,
   equityCurve,
   fillStatusLabel,
@@ -10,6 +12,7 @@ import {
   formatDrawdown,
   formatMoney,
   formatPercent,
+  formatShares,
   formatSignedShares,
   hasNoSignal,
   nextDate,
@@ -17,6 +20,7 @@ import {
   previousDate,
   recentRebalances,
   riskNotes,
+  shareAction,
   signalTargets,
   stateLabel,
   unallocatedCash,
@@ -185,5 +189,98 @@ describe('预算表单边界', () => {
     const budgets: Budgets = { ...DEFAULT_BUDGETS };
     expect(Object.keys(budgets).sort()).toEqual(['bond', 'rotation', 'trend']);
     expect(validateBudgets(budgets)).toBeNull();
+  });
+});
+
+// Time-series regression: selecting a historical signal date must not leak
+// later equity, fills, fees or screening conclusions into the view.
+const series: DecisionDay[] = [
+  day({
+    date: '2024-01-02',
+    equity: 100000,
+    state: 'plan',
+    orders: [{ symbol: '510300.SH', shares: 100, reason: '买入' }],
+  }),
+  day({
+    date: '2024-01-03',
+    equity: 101000,
+    fills: [fill('2024-01-02', '510300.SH', 'filled')],
+  }),
+  day({
+    date: '2024-01-04',
+    equity: 98000,
+    drawdown: 0.02,
+    state: 'plan',
+    orders: [{ symbol: '510500.SH', shares: -50, reason: '卖出' }],
+    fills: [fill('2024-01-03', '510500.SH', 'rejected')],
+  }),
+  day({
+    date: '2024-01-05',
+    equity: 105000,
+    state: 'plan',
+    fills: [fill('2024-01-04', '511010.SH', 'partial')],
+  }),
+];
+
+describe('时序回归：截止所选日的指标', () => {
+  test('只保留所选日及之前的交易日', () => {
+    expect(daysUpTo(series, '2024-01-03').map((d) => d.date)).toEqual(['2024-01-02', '2024-01-03']);
+    expect(daysUpTo(series, '2024-01-01')).toEqual([]);
+  });
+
+  test('累计收益、回撤、费用与已成交笔数均截止所选日', () => {
+    const early = asOfMetrics(series, '2024-01-03', 100000);
+    expect(early.asOf).toBe('2024-01-03');
+    expect(early.equity).toBe(101000);
+    expect(early.total_return).toBeCloseTo(0.01);
+    expect(early.max_drawdown).toBe(0);
+    expect(early.fees).toBeCloseTo(0.35);
+    expect(early.fill_count).toBe(1);
+
+    const late = asOfMetrics(series, '2024-01-05', 100000);
+    expect(late.asOf).toBe('2024-01-05');
+    expect(late.total_return).toBeCloseTo(0.05);
+    expect(late.max_drawdown).toBeCloseTo(0.02);
+    expect(late.fees).toBeCloseTo(1.05);
+    // One filled + one partial; the rejected fill leaves a trace but is not a completed trade.
+    expect(late.fill_count).toBe(2);
+  });
+
+  test('未来回执不会进入所选日的指标，即使它稍后确实发生', () => {
+    expect(fillsForSignal(series, '2024-01-04')).toHaveLength(1);
+    const asOf = asOfMetrics(series, '2024-01-04', 100000);
+    expect(asOf.fill_count).toBe(1);
+    expect(asOf.fees).toBeCloseTo(0.7);
+    expect(asOf.total_return).toBeCloseTo(-0.02);
+  });
+
+  test('日期落在两个交易日之间时取最后一个不晚于它的交易日', () => {
+    const asOf = asOfMetrics(series, '2024-01-03T23:59', 100000);
+    expect(asOf.asOf).toBe('2024-01-03');
+    expect(asOf.equity).toBe(101000);
+  });
+
+  test('最近调仓只列所选日及之前，未来调仓日不提前出现', () => {
+    expect(recentRebalances(series, 10, '2024-01-03').map((d) => d.date)).toEqual(['2024-01-02']);
+    expect(recentRebalances(series, 10, '2024-01-05').map((d) => d.date)).toEqual([
+      '2024-01-05',
+      '2024-01-04',
+      '2024-01-02',
+    ]);
+  });
+});
+
+describe('持仓与动作的份额展示', () => {
+  test('真实持仓份额不加正号，订单增减保留符号', () => {
+    expect(formatShares(100)).toBe('100');
+    expect(formatShares(-50)).toBe('-50');
+    expect(formatSignedShares(100)).toBe('+100');
+    expect(formatSignedShares(-50)).toBe('-50');
+  });
+
+  test('份额对应清晰的中文动作', () => {
+    expect(shareAction(100)).toBe('买入');
+    expect(shareAction(-50)).toBe('卖出');
+    expect(shareAction(0)).toBe('—');
   });
 });

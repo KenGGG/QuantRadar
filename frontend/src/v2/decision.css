@@ -90,6 +90,23 @@
 .dc-metric strong.down {
   color: #2f9e5b;
 }
+.dc-asof-note {
+  font-size: 11px;
+  color: #6c7e95;
+  background: #f6f8fb;
+  border: 1px solid #e1e7ef;
+  border-radius: 4px;
+  padding: 7px 12px;
+  margin-bottom: 12px;
+  line-height: 1.6;
+}
+.dc-threshold-note {
+  margin-bottom: 12px;
+}
+.dc-fund-name {
+  color: #6c7e95;
+  font-size: 12px;
+}
 .dc-card {
   margin-bottom: 12px;
   border-radius: 4px;

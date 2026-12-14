@@ -24,7 +24,9 @@ import {
   BUDGET_KEYS,
   BUDGET_LABELS,
   DEFAULT_BUDGETS,
+  asOfMetrics,
   budgetToPercent,
+  daysUpTo,
   defaultDate,
   fillsForSignal,
   fillStatusColor,
@@ -33,6 +35,7 @@ import {
   formatDrawdown,
   formatMoney,
   formatPercent,
+  formatShares,
   formatSignedShares,
   hasNoSignal,
   nextDate,
@@ -40,6 +43,7 @@ import {
   previousDate,
   recentRebalances,
   riskNotes,
+  shareAction,
   signalTargets,
   stateColor,
   stateLabel,
@@ -49,15 +53,24 @@ import {
   equityCurve,
 } from './DecisionLogic';
 import type {
+  AsOfMetrics,
   Budgets,
   BudgetKey,
   Comparison,
   DecisionDay,
-  DecisionMetrics,
   DecisionResponse,
   Fill,
 } from './DecisionLogic';
 import './decision.css';
+
+class DecisionApiError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = 'DecisionApiError';
+    this.status = status;
+  }
+}
 
 async function apiDecision<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
   const controller = new AbortController();
@@ -72,7 +85,10 @@ async function apiDecision<T>(path: string, method = 'GET', body?: unknown): Pro
     const payload = await response.json().catch(() => ({ detail: response.statusText }));
     if (!response.ok) {
       const detail = (payload as { detail?: unknown })?.detail;
-      throw Error(typeof detail === 'string' ? detail : JSON.stringify(detail ?? response.statusText));
+      throw new DecisionApiError(
+        typeof detail === 'string' ? detail : JSON.stringify(detail ?? response.statusText),
+        response.status,
+      );
     }
     return payload as T;
   } catch (e) {
@@ -94,7 +110,9 @@ export function useDecision() {
     try {
       setData(await apiDecision<DecisionResponse>('/decision'));
     } catch (e) {
+      // A failed refresh is a data block: never keep showing stale plans.
       setError((e as Error).message);
+      setData(null);
     } finally {
       setLoading(false);
     }
@@ -111,6 +129,10 @@ export function useDecision() {
       return result;
     } catch (e) {
       setError((e as Error).message);
+      // 422 is a form problem; 409/network/server errors are data blocks, so
+      // drop the old result instead of mistaking it for a fresh signal.
+      const status = e instanceof DecisionApiError ? e.status : 0;
+      if (status !== 422) setData(null);
       throw e;
     } finally {
       setLoading(false);
@@ -181,23 +203,28 @@ function DecisionHeader({
   );
 }
 
-function MetricsStrip({ metrics, initialCash }: { metrics: DecisionMetrics; initialCash: number }) {
+function AsOfMetricsStrip({ metrics }: { metrics: AsOfMetrics }) {
   const items = [
     { label: '累计收益', value: formatPercent(metrics.total_return), tone: metrics.total_return >= 0 ? 'up' : 'down' },
     { label: '最大回撤', value: formatDrawdown(metrics.max_drawdown), tone: '' },
+    { label: '已成交笔数', value: String(metrics.fill_count), tone: '' },
     { label: '累计费用', value: formatMoney(metrics.fees), tone: '' },
-    { label: '成交笔数', value: String(metrics.fill_count), tone: '' },
-    { label: '初始资金', value: formatMoney(initialCash), tone: '' },
+    { label: '截止信号日', value: metrics.asOf || '—', tone: '' },
   ];
   return (
-    <div className="dc-metrics">
-      {items.map((item) => (
-        <div className="dc-metric" key={item.label}>
-          <span>{item.label}</span>
-          <strong className={item.tone}>{item.value}</strong>
-        </div>
-      ))}
-    </div>
+    <>
+      <div className="dc-metrics">
+        {items.map((item) => (
+          <div className="dc-metric" key={item.label}>
+            <span>{item.label}</span>
+            <strong className={item.tone}>{item.value}</strong>
+          </div>
+        ))}
+      </div>
+      <div className="dc-asof-note">
+        以上指标仅统计至 {metrics.asOf || '所选日'}（含当日）的权益与回执，不使用所选日之后的权益、成交或筛选结论。
+      </div>
+    </>
   );
 }
 
@@ -288,9 +315,12 @@ export function DecisionCockpit() {
 
   const current = findDay(days, date) ?? days[days.length - 1];
   const index = days.findIndex((d) => d.date === current.date);
-  const receipts = fillsForSignal(days, current.date);
-  const recent = recentRebalances(days, 6);
-  const curve = equityCurve(days).map((d) => ({ date: d.date, value: d.equity }));
+  // Only compute receipts after the user actively expands them; no count or
+  // status may leak before that point.
+  const receipts = showFills ? fillsForSignal(days, current.date) : [];
+  const recent = recentRebalances(days, 6, current.date);
+  const asOf = asOfMetrics(days, current.date, data.initial_cash);
+  const curve = equityCurve(daysUpTo(days, current.date)).map((d) => ({ date: d.date, value: d.equity }));
   const risks = riskNotes(current);
   const silent = hasNoSignal(current);
 
@@ -314,11 +344,11 @@ export function DecisionCockpit() {
         data.instruments[row.symbol] ?? '—',
     },
     {
-      title: '份额',
+      title: '持有份额',
       dataIndex: 'shares',
       key: 'shares',
       align: 'right' as const,
-      render: (v: number) => formatSignedShares(v),
+      render: (v: number) => formatShares(v),
     },
     {
       title: '实际权重',
@@ -349,13 +379,26 @@ export function DecisionCockpit() {
 
   const orderColumns = [
     {
-      title: '代码',
+      title: '基金',
       dataIndex: 'symbol',
       key: 'symbol',
-      render: (symbol: string) => <span className="dc-code">{symbol}</span>,
+      render: (symbol: string) => (
+        <span>
+          <span className="dc-code">{symbol}</span>
+          <span className="dc-fund-name"> {data.instruments[symbol] ?? ''}</span>
+        </span>
+      ),
     },
     {
-      title: '买卖份额',
+      title: '动作',
+      dataIndex: 'shares',
+      key: 'action',
+      render: (v: number) => (
+        <Tag color={v > 0 ? 'red' : v < 0 ? 'green' : 'default'}>{shareAction(v)}</Tag>
+      ),
+    },
+    {
+      title: '增减份额',
       dataIndex: 'shares',
       key: 'shares',
       align: 'right' as const,
@@ -374,10 +417,21 @@ export function DecisionCockpit() {
       render: (v: string) => <span className="dc-code">{v}</span>,
     },
     {
-      title: '代码',
+      title: '基金',
       dataIndex: 'symbol',
       key: 'symbol',
-      render: (symbol: string) => <span className="dc-code">{symbol}</span>,
+      render: (symbol: string) => (
+        <span>
+          <span className="dc-code">{symbol}</span>
+          <span className="dc-fund-name"> {data.instruments[symbol] ?? ''}</span>
+        </span>
+      ),
+    },
+    {
+      title: '动作',
+      dataIndex: 'shares',
+      key: 'action',
+      render: (v: number) => <Tag color={v > 0 ? 'red' : v < 0 ? 'green' : 'default'}>{shareAction(v)}</Tag>,
     },
     {
       title: '状态',
@@ -429,7 +483,7 @@ export function DecisionCockpit() {
           closable
         />
       )}
-      <MetricsStrip metrics={data.metrics} initialCash={data.initial_cash} />
+      <AsOfMetricsStrip metrics={asOf} />
 
       <Row gutter={[12, 12]} align="top">
         <Col xs={24} md={9}>
@@ -505,7 +559,9 @@ export function DecisionCockpit() {
             </Row>
             <div className="dc-chart-wrap">
               <CurveChart points={curve} label="历史模拟资金曲线" fill />
-              <div className="dc-chart-caption">历史模拟资金曲线 · 不代表未来业绩</div>
+              <div className="dc-chart-caption">
+                历史模拟资金曲线 · 截至 {current.date}（含当日），不绘制该日之后的权益 · 不代表未来业绩
+              </div>
             </div>
           </Card>
         </Col>
@@ -559,17 +615,17 @@ export function DecisionCockpit() {
       <Card
         size="small"
         className="dc-card"
-        title={`下一日回执 · 归属信号日 ${current.date}`}
+        title={`下一日开盘回执 · 归属信号日 ${current.date}`}
         extra={
           <Button size="small" onClick={() => setShowFills((v) => !v)}>
-            {showFills ? '收起回执' : `展开回执 (${receipts.length})`}
+            {showFills ? '收起回执' : '展开下一日回执'}
           </Button>
         }
       >
         {showFills ? (
           <>
             <Typography.Text type="secondary" className="dc-fill-note">
-              以下为下一个交易日开盘产生的回执，按所属信号日归集；拒绝也留痕，未成交部分不自动追单。
+              模拟时点为下一交易日开盘，仅依据该开盘前已知的信息，不使用当日收盘价或当日总量；缺开盘价、停牌及涨跌停按研究代理规则拒绝，拒绝也留痕，未成交部分不自动追单。
             </Typography.Text>
             <Table
               rowKey={(row) => `${row.symbol}-${row.signal_date}-${row.status}-${row.requested}`}
@@ -582,7 +638,9 @@ export function DecisionCockpit() {
             />
           </>
         ) : (
-          <div className="dc-muted">点击“展开回执”查看该日计划对应的下一日成交结果。</div>
+          <div className="dc-muted">
+            回执在下一交易日开盘产生并归集到该信号日；展开后方可查看，展开前不显示笔数或状态。
+          </div>
         )}
       </Card>
 
@@ -681,6 +739,13 @@ export function DecisionPortfolio() {
     <div className="decision-page">
       <DecisionHeader title="策略组合" runId={data.run_id} onReload={reload} />
       {error && <Alert type="warning" message="更新失败，仍显示上次结果" description={error} closable />}
+      <Alert
+        type="info"
+        showIcon
+        message={`研究筛选阈值 ${formatPercent(data.threshold, 0)}`}
+        description="历史回撤达到阈值仅用于筛查和提示，不构成收益保证，也不触发自动强平；下方并列对照均为相同账户口径的历史模拟结果，不代表未来业绩。"
+        className="dc-threshold-note"
+      />
 
       <Card size="small" title="预算配置（历史模拟）" className="dc-card">
         <div className="dc-budget-grid">
@@ -779,7 +844,7 @@ export function DecisionPortfolio() {
           ]}
         />
         <div className="dc-chart-caption">
-          固定预算基线由服务端按相同账户口径生成，前端不生成交易、不编造结果。
+          固定预算基线由服务端按相同账户口径生成，前端不生成交易、不编造结果；对照与筛选结果均不作收益保证。
         </div>
       </Card>
 

@@ -160,6 +160,15 @@ export function formatSignedShares(value: number): string {
   if (typeof value !== 'number' || !Number.isFinite(value)) return '—';
   return value > 0 ? `+${value}` : String(value);
 }
+/** Plain share count for real holdings: positive shares never carry a '+'. */
+export function formatShares(value: number): string {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return '—';
+  return String(value);
+}
+/** Clear Chinese action for an order/receipt signed share count. */
+export function shareAction(shares: number): string {
+  return shares > 0 ? '买入' : shares < 0 ? '卖出' : '—';
+}
 
 const STATE_LABELS: Record<DayState, string> = {
   plan: '计划调仓',
@@ -222,14 +231,49 @@ export function fillsForSignal(days: DecisionDay[], signalDate: string): Fill[] 
   return result;
 }
 
-/** Most recent rebalance (plan) days first, for quick navigation. */
-export function recentRebalances(days: DecisionDay[], limit = 6): DecisionDay[] {
+/** Only trading days up to and including the selected date. */
+export function daysUpTo(days: DecisionDay[], date: string): DecisionDay[] {
+  return days.filter((d) => d.date <= date);
+}
+
+/** Most recent rebalance (plan) days up to the selected date, newest first. */
+export function recentRebalances(days: DecisionDay[], limit = 6, asOf?: string): DecisionDay[] {
   if (limit <= 0) return [];
-  return days.filter((d) => d.state === 'plan').slice(-limit).reverse();
+  const source = asOf ? daysUpTo(days, asOf) : days;
+  return source.filter((d) => d.state === 'plan').slice(-limit).reverse();
 }
 
 export function equityCurve(days: DecisionDay[]): { date: string; equity: number; drawdown: number }[] {
   return days.map((d) => ({ date: d.date, equity: d.equity, drawdown: d.drawdown }));
+}
+
+export interface AsOfMetrics {
+  asOf: string;
+  total_return: number;
+  max_drawdown: number;
+  fees: number;
+  fill_count: number;
+  equity: number;
+}
+
+/**
+ * Metrics truncated at the selected signal date. Nothing after that date --
+ * equity, fills or screening conclusions -- may influence these numbers.
+ * `fill_count` counts completed fills (filled/partial); rejected fills stay
+ * visible in receipts but are not counted as completed trades.
+ */
+export function asOfMetrics(days: DecisionDay[], date: string, initialCash = 100000): AsOfMetrics {
+  const upto = daysUpTo(days, date);
+  const last = upto[upto.length - 1] ?? null;
+  const fills = upto.flatMap((d) => d.fills);
+  return {
+    asOf: last ? last.date : date,
+    total_return: last && initialCash > 0 ? last.equity / initialCash - 1 : 0,
+    max_drawdown: upto.reduce((max, d) => Math.max(max, Number.isFinite(d.drawdown) ? d.drawdown : 0), 0),
+    fees: fills.reduce((sum, f) => sum + (Number.isFinite(f.fee) ? f.fee : 0), 0),
+    fill_count: fills.filter((f) => f.status === 'filled' || f.status === 'partial').length,
+    equity: last ? last.equity : 0,
+  };
 }
 
 /** Data-quality / suspension issues that block or qualify a day's plan. */
