@@ -300,6 +300,11 @@ export function holdingCount(positions: Position[]): number {
   return (positions ?? []).filter((p) => Number.isFinite(p.shares) && p.shares > 0).length;
 }
 
+/** An unfilled or partial exit leaves shares in the account even at zero target. */
+export function closingPositions(day: DecisionDay | null): Position[] {
+  return day?.positions.filter((p) => p.shares > 0 || p.target > 0) ?? [];
+}
+
 export interface NetOrderLeg {
   symbol: string;
   shares: number; // signed: positive = net buy, negative = net sell

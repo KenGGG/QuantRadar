@@ -3,6 +3,7 @@ import {
   DEFAULT_BUDGETS,
   asOfMetrics,
   budgetToPercent,
+  closingPositions,
   daysUpTo,
   defaultDate,
   drawdownEpisode,
@@ -299,6 +300,14 @@ describe('操作摘要口径', () => {
     weight: 0,
     target: 0,
     parts: {},
+  });
+
+  test('期末保留退到现金但未卖完的持仓，也展示尚未买入的正目标', () => {
+    const held = { ...position('510300.SH', 100), weight: 0.004 };
+    const pending = { ...position('510500.SH', 0), target: 0.56 };
+    const last = day({ date: '2026-11-19', positions: [held, pending, position('511010.SH', 0)] });
+    expect(closingPositions(last)).toEqual([held, pending]);
+    expect(closingPositions(null)).toEqual([]);
   });
 
   test('持仓数量只计正份额，且按方向合并净买卖后展示份额', () => {

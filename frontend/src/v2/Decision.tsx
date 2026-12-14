@@ -26,6 +26,7 @@ import {
   DEFAULT_BUDGETS,
   asOfMetrics,
   budgetToPercent,
+  closingPositions,
   daysUpTo,
   drawdownEpisode,
   defaultDate,
@@ -823,7 +824,7 @@ export function DecisionPortfolio() {
   const episode = drawdownEpisode(data.days);
   const withinLine = withinScreeningLine(data.metrics.max_drawdown, data.threshold);
   const lastDay = data.days[data.days.length - 1] ?? null;
-  const actualTargets = lastDay ? lastDay.positions.filter((p) => p.target > 0) : [];
+  const finalPositions = closingPositions(lastDay);
 
   return (
     <div className="decision-page">
@@ -900,10 +901,10 @@ export function DecisionPortfolio() {
         <Table
           rowKey="symbol"
           size="small"
-          dataSource={actualTargets}
+          dataSource={finalPositions}
           pagination={false}
           scroll={{ x: 'max-content' }}
-          locale={{ emptyText: lastDay ? '期末没有目标持仓' : '暂无交易日' }}
+          locale={{ emptyText: lastDay ? '期末空仓，没有待买目标' : '暂无交易日' }}
           columns={[
             {
               title: '基金',
@@ -942,7 +943,7 @@ export function DecisionPortfolio() {
           ]}
         />
         <div className="dc-chart-caption">
-          目标来自最近一次有效信号的合并结果，末日可能没有新信号；收盘权重是当日的真实模拟权重。
+          目标沿用最近一次有效信号。卖单未成交或只成交了一部分时，目标为零的基金仍会列出收盘持仓。
         </div>
       </Card>
 
