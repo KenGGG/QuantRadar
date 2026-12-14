@@ -1,0 +1,12 @@
+﻿.data-hub { padding: 20px; max-width: 1400px; margin: auto; }
+.data-hub h1 { margin: 0 0 8px; }
+.data-hub .hub-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px; }
+.data-hub .hub-fields { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+.data-hub label { display: grid; gap: 4px; }
+.data-hub input, .data-hub select { min-height: 32px; max-width: 100%; }
+.data-hub .hub-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.data-hub .hub-section { margin-top: 12px; }
+.data-hub .hub-scroll { overflow-x: auto; }
+.data-hub table { border-collapse: collapse; width: 100%; white-space: nowrap; }
+.data-hub th, .data-hub td { padding: 6px 10px; border-bottom: 1px solid #eee; text-align: left; }
+@media (max-width: 390px) { .data-hub { padding: 12px; } }
