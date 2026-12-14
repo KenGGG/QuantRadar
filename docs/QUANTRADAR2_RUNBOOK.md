@@ -1,5 +1,26 @@
 ﻿# QuantRadar2 Windows 运行说明
 
+## 隔离预览投资决策工作台
+
+在项目根目录使用现有环境。下面的构建目录只供预览。7258 被占用时可以用 --port 指定其他空闲端口。
+
+```powershell
+npm.cmd --prefix frontend run build -- --outDir ../var/decision-preview/web
+& .venv-v2/Scripts/python.exe -B scripts/v2_decision_preview.py
+```
+
+访问 http://127.0.0.1:7258/ 。前台预览用 Ctrl+C 停止。var/decision-preview/runtime 下的数据库、运行结果和日志独立于原工作台。预览不复制原任务和数据服务凭据，不重启 7242。需要专用数据服务的旧回测仍按下文使用正常工作台。
+
+1. 投资驾驶舱可以从调仓日回看原因、收盘持仓与净份额，主动展开下一交易日的模拟回执。当天没有新信号时保持份额，数据校验失败时先核对输入。
+2. 策略组合中三项预算合计不超过 100%。轮动及趋势子策略最高使用自身预算的八成，未用部分留现金。保存会从同一笔十万元初始资金重新计算，重复保存不会增加账户资金。按日收盘计算回撤，20% 只作历史研究筛选。不能生成当前实盘指令。
+3. 在量化研究院导入整理后的索引 var/quantradar2/research/focus-20261213/library.json，重复导入保留个人笔记和阶段。原有九个功能和带 section、report、run 的链接继续使用。
+
+只读本机 var/quantradar2/research/focus-20261213/inputs 下的 prices.csv.gz、actions.json 和 var/kit/2026-11-19-qmt/qmt-calendar.csv。只接受 decision_market.py 登记的输入版本，缺少快照时暂停模拟。更新时需要重新验证原始价、日历、单位、分红及份额变化，另存版本。
+
+GET /api/v2/decision 按当前预算重算。POST 只接受 budgets 下的 rotation、trend、bond 小数。GET /api/v2/decision/runs 及其下的标识路径可核对已保存的模拟。GET /api/v2/decision/archive、POST /api/v2/decision/archive/import 和 PATCH /api/v2/decision/archive/{id} 管理本地档案。新模块不接收委托或账户号。
+
+在有冻结输入的开发机运行 `.venv-v2/Scripts/python.exe -B scripts/v2_decision_acceptance.py`，在临时库从现金、分红、成交和份额独立重建每日权益，检查截断重算、保存重开和缺失输入。
+
 ## QMT数据可靠性
 
 固定使用项目`.venv-v2`，通过真实sunnysab/qmt-parser Rust库读取QMT离线文件，不需要conda、XtQuant服务或QMT在线。原目录只读；不下载、不接管QMT更新、不复制完整数据库。日线/分钟读取保留文件昨收，财务读取保留未知字段和重复列名，不推断复权、停牌或历史公告资格。
