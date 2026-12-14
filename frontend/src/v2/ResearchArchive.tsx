@@ -93,6 +93,21 @@ export default function ResearchArchive() {
   const editing = Object.keys(drafts).length > 0;
   const totalPages = Math.max(1, Math.ceil((data?.total ?? 0) / pageSize));
 
+  // 草稿按 ID 增量更新：编辑第二篇不会覆盖第一篇，翻页/筛选/导入也不清空。
+  function updateDraft(id: string, patch: Partial<Draft>) {
+    setDrafts((old) => ({
+      ...old,
+      [id]: { ...(old[id] ?? { note: '', stage: '' }), ...patch },
+    }));
+  }
+
+  function startDraft(item: Item) {
+    setDrafts((old) => ({
+      ...old,
+      [item.id]: old[item.id] ?? { note: item.note, stage: item.stage },
+    }));
+  }
+
   const load = useCallback(async (current: Filters, currentPage: number, size: number) => {
     const params = new URLSearchParams();
     if (current.q) params.set('q', current.q);
@@ -392,12 +407,12 @@ export default function ResearchArchive() {
                       maxLength={20000}
                       placeholder="我的笔记（保存在本地）"
                       value={draft.note}
-                      onChange={(e) => setDrafts({ ...drafts, [item.id]: { ...draft, note: e.target.value } })}
+                      onChange={(e) => updateDraft(item.id, { note: e.target.value })}
                     />
                     <Select
                       style={{ width: '100%' }}
                       value={draft.stage}
-                      onChange={(value) => setDrafts({ ...drafts, [item.id]: { ...draft, stage: value } })}
+                      onChange={(value) => updateDraft(item.id, { stage: value })}
                       options={stages.map((stage) => ({ label: stage, value: stage }))}
                     />
                     <Space wrap>
@@ -426,7 +441,7 @@ export default function ResearchArchive() {
                     </p>
                     <Button
                       size="small"
-                      onClick={() => setDrafts({ [item.id]: { note: item.note, stage: item.stage } })}
+                      onClick={() => startDraft(item)}
                     >
                       编辑标注
                     </Button>
