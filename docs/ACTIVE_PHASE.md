@@ -1,8 +1,8 @@
 # QDATA1 · 量化研究数据基础设施
 
-当前唯一目标 G2。隔离开发数据仓、历史信息、数据中心与连接器。
+当前唯一目标 G3。[独立复核](../var/quantradar2/ops/data1/review.md)与本地集成。复核细目在 D:/Projects/QuantDev/QuantRadar2/var/quantradar2/ops/data1/review.md。
 
-G1 已核实大 QMT 读服务与本地读取路径并记录[数据口径](../var/quantradar2/ops/data1/baseline-data.json)。队列 G3 独立复核后集成，G4 以股票和 ETF 验收并回归。沿用 qrd1/integration，原生 Run run_58fe58b552f4。只读行情与研究材料，禁止交易、额外付费、覆盖历史和发布 main。三只 ETF 仅作为既有历史案例。
+G1 已核实大 QMT 读服务与本地读取路径并记录[数据口径](../var/quantradar2/ops/data1/baseline-data.json)。G2 已分工完成，候选提交 6638c05、bacd840、bc8fb96、ef786b0。队列 G4 以股票和 ETF 验收并回归。沿用 qrd1/integration，原生 Run run_58fe58b552f4。只读行情与研究材料，禁止交易、额外付费、覆盖历史和发布 main。三只 ETF 仅作为既有历史案例。
 
 # QRD1 · 投资决策模拟平台
 
