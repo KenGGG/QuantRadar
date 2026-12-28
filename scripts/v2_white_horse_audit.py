@@ -109,11 +109,19 @@ def run_summary(path, reference):
     return result
 
 
-def reconcile(path, reference):
+def reconcile(path, reference, *, snapshot_path=None, review_dates=None, allow_resize=False):
     """Revalue the supplied fills independently, using only frozen raw bars and actions."""
-    provider = DynamicProvider(path / 'prepared')
+    source = snapshot_path or path
+    provider = DynamicProvider(source / 'prepared')
+    try:
+        return _revalue(path, reference, source, provider, review_dates, allow_resize)
+    finally:
+        provider._connection.close()
+
+
+def _revalue(path, reference, source, provider, review_dates, allow_resize):
     data = provider.dataset
-    snapshot = read(path / 'request.json')
+    snapshot = read(source / 'request.json')
     ledger = rows(path / 'daily_records.csv')
     audit = read(path / 'selection_audit.json')
     queries = read(path / 'financial_queries.json')
@@ -121,13 +129,14 @@ def reconcile(path, reference):
     idx = {day: i for i, day in enumerate(qdays)}
     days = [day for day in qdays if snapshot['start_date'] <= day <= snapshot['end_date']]
     require([r['date'][:10] for r in ledger] == days, 'Unexpected daily calendar')
-    expected = [d for i, d in enumerate(days) if i == 1 or (i > 1 and d[:7] != days[i - 1][:7])]
+    expected = review_dates if review_dates is not None else [
+        d for i, d in enumerate(days) if i == 1 or (i > 1 and d[:7] != days[i - 1][:7])]
     require([r['date'] for r in audit] == expected, 'Unexpected rebalance schedule')
     require(len(queries) == len(audit), 'Unexpected additional financial queries')
 
     @lru_cache(None)
     def bars(symbol):
-        with np.load(path / 'prepared/market' / (jq(symbol) + '.npz')) as array:
+        with np.load(source / 'prepared/market' / (jq(symbol) + '.npz')) as array:
             return array['values']
 
     actions = defaultdict(list)
@@ -140,9 +149,9 @@ def reconcile(path, reference):
     orders = defaultdict(list)
     for (time, code, side), values in reference.items():
         orders[time[:10]].append((code, side, *values))
-    require(set(orders) <= set(expected), 'Reference trades outside the monthly schedule')
+    require(set(orders) <= set(expected), 'Trades outside the review schedule')
     cash, pos = float(snapshot['initial_cash']), {}
-    fees = tax_paid = payouts = max_error = 0.
+    fees = tax_paid = payouts = max_error = slippage = 0.
     dividend_count = 0
     curve, lots, annual = [], {}, {}
     benchmark_base = bars('000001.SH')[idx[days[0]] - 1, 3]
@@ -164,16 +173,21 @@ def reconcile(path, reference):
             fill = quote[0] * (1.001 if side == 'BUY' else .999)
             require(abs(fill - displayed) <= .00005001, 'Open mismatch ' + day + code)
             gross = fill * qty
+            slippage += abs(fill - quote[0]) * qty
             require(abs(max(5., gross * .00025) - commission) < .000001, 'Commission mismatch ' + day + code)
             require(abs((0 if side == 'BUY' else .001 * gross) - tax) < .000001, 'Tax mismatch ' + day + code)
             fees += commission
             tax_paid += tax
             if side == 'SELL':
-                require(pos.pop(code, None) == qty, 'Sold stock not held ' + day + code)
+                held = pos.pop(code, 0)
+                require(held == qty or (allow_resize and 0 < qty < held), 'Sold stock not held ' + day + code)
+                if held > qty:
+                    pos[code] = held - qty
                 cash += gross - cost
             else:
-                require(code not in pos and qty % 100 == 0, 'Unexpected reference add-on ' + day + code)
-                pos[code] = qty
+                require((allow_resize or code not in pos) and qty % 100 == 0,
+                        'Unexpected reference add-on ' + day + code)
+                pos[code] = pos.get(code, 0) + qty
                 cash -= gross + cost
             require(cash >= -1e-6, 'Negative cash ' + day)
         require(pos == positions[day], 'Daily position mismatch ' + day)
@@ -209,7 +223,7 @@ def reconcile(path, reference):
         day = m['date']
         i = idx[day]
         require(q['asof'] == m['asof'] == qdays[i-1], 'Financial cutoff mismatch ' + day)
-        require(lots[day] == {qmt(code): n for code, n in m['after'].items()}, 'Monthly mismatch ' + day)
+        require(lots[day] == {qmt(code): n for code, n in m['after'].items()}, 'Holdings mismatch ' + day)
         index = bars('000300.SH')[i-220:i, 3]
         height = (index[-5:].mean() - index.min()) / (index.max() - index.min())
         require(abs(height - m['height']) < 1e-8, 'Index cutoff mismatch ' + day)
@@ -221,7 +235,7 @@ def reconcile(path, reference):
                     and not bars(s)[i, 6], 'Ineligible candidate ' + day + s)
             require(r['publication_date'] <= int(q['asof'].replace('-', '')), 'Unpublished report ' + day + s)
     return dict(orders=trades, monthly=audit, curve=curve, annual=performance,
-                proof=dict(ledger_error=max_error, dividends=payouts, distributions=dividend_count,
+                proof=dict(ledger_error=max_error, dividends=payouts, distributions=dividend_count, slippage=slippage,
                            commission=fees, tax=tax_paid, count=len(reference), stocks=len({k[1] for k in reference}),
                            trade_dates=len(orders), buys=sum(k[2] == 'BUY' for k in reference),
                            holdings=dict(Counter(len(v) for v in lots.values())),

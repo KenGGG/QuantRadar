@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>白马冷热切换 · 月调仓和周调仓</title>
+<style>
+:root{color-scheme:light;--ink:#142e35;--soft:#50666c;--line:#d5e1e2;--month:#006b5f;--week:#a9501d;--bg:#f4f7f6}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 "Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1096px;margin:auto;padding:28px 24px 48px}h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,4vw,38px);line-height:1.3;margin:9px 0 12px;letter-spacing:-.04em}h2{font-size:21px}h3{font-size:16px}
+a{color:var(--month);text-underline-offset:4px;text-decoration-thickness:1px}a:hover{color:var(--week)}
+header,.line,.links,.legend,.tabs{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,.line{justify-content:space-between}
+header{border-bottom:1px solid var(--line);padding-bottom:14px}header strong{color:var(--month);font-size:14px}
+.intro{margin:25px 0 20px}.soft,small,footer{color:var(--soft)}small,footer,header{font-size:13px}footer{padding:16px 0}
+article,section{background:white;border:1px solid var(--line);border-radius:14px;padding:21px 24px;margin:16px 0}
+.tabs{gap:5px;background:#e4ecea;padding:5px;border-radius:10px;display:inline-flex}
+button{border:0;background:transparent;padding:8px 16px;font:inherit;font-size:14px;font-weight:600;color:var(--soft);border-radius:7px;cursor:pointer}
+button[aria-pressed=true]{color:white;background:var(--month)}button:focus-visible,a:focus-visible,#plot:focus-visible{outline:3px solid #669df2;outline-offset:3px}
+#basis{margin:9px 0 0;font-size:14px}.lead{position:relative;font-size:19px;font-weight:600;line-height:1.6;margin-bottom:14px}
+.scroll{overflow:auto}table{border-collapse:collapse;white-space:nowrap;width:100%;font-size:14px}
+th,td{text-align:right;padding:9px 11px;border-bottom:1px solid #e7eeee}th:first-child,td:first-child{text-align:left;padding-left:5px}
+thead th{color:var(--soft);font-size:13px;font-weight:500;background:#f5f8f7}tbody tr:last-child>*{border:0}
+tbody tr:hover{background:#f3f8f6}.month{color:var(--month)}.week{color:var(--week)}.big{font-weight:700;font-size:17px}
+.legend{gap:18px;font-weight:600;font-size:14px}.legend span:before{content:"";display:inline-block;width:20px;height:3px;vertical-align:middle;margin-right:7px;background:currentColor}
+#plot{position:relative;margin-top:10px;outline-offset:5px}svg{width:100%;display:block;overflow:visible;touch-action:pan-y}svg text{fill:var(--soft);font:12px "Segoe UI",sans-serif}
+#readout{min-height:22px;color:var(--soft);font-size:14px;text-align:center;margin-top:6px}#readout strong{display:inline-block;margin:0 5px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.grid>article{margin:0;min-width:0}.grid h2,section h2{margin-bottom:7px}.sub{font-size:14px;color:var(--soft);margin:10px 0 0}
+.note{border-left:3px solid var(--month);background:#f1f7f6;padding:12px 14px;margin:16px 0 0}
+details{margin-top:12px}summary{cursor:pointer;font-weight:600;color:var(--month)}li{margin-bottom:6px}ul{padding-left:20px;margin:9px 0}.tag{font-weight:600;font-size:13px;color:var(--soft);letter-spacing:.05em}
+@media(max-width:760px){main{padding:15px 12px}.grid{grid-template-columns:1fr}section,article{padding:16px 13px}.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:2px}button{padding:9px 3px;font-size:13px}td,th{padding:7px 8px}.lead{font-size:17px}.big{font-size:15px}.legend{gap:12px}h2{font-size:19px}header{gap:6px}#readout{font-size:13px}.intro{margin:18px 0 15px}}
+#mobileTable{display:none}
+@media(max-width:720px){#mobileTable{display:block}#summary{display:none}#mobileTable td,#mobileTable th{font-size:13px;padding:6px 3px}.tag{font-size:12px}h1{font-size:23px}}
+@media print{body{background:white}main{padding:0}section,article{break-inside:avoid}header nav,.tabs button[aria-pressed=false],#dl{display:none}}
+</style>
+</head>
+<body>
+<main>
+<header><strong>QuantRadar2 &nbsp; / &nbsp; 大 QMT 研究回测</strong><nav class="links" id="links"></nav></header>
+<div class="intro">
+<p class="tag" id="range"></p>
+<h1>白马冷热切换，改成每周换仓怎么样？</h1>
+<p>先看沪深 300 在最近 220 个交易日里处于高位还是低位。偏冷或温和时，在大公司里挑股价低于每股净资产、主业有利润、经营收款也够多的股票。市场偏热时，就选利润增长快、同样多资产能赚更多钱的公司。</p>
+</div>
+<div class="tabs" role="group" aria-label="资金分配方式">
+<button data-key="" aria-pressed="true">原版分配</button>
+<button data-key="_strict" aria-pressed="false">最多五只</button>
+<button data-key="_equal" aria-pressed="false">每次等权</button>
+</div>
+<p class="soft" id="basis"></p>
+<article aria-live="polite">
+<p class="lead" id="lead"></p>
+<div class="scroll" id="summary"></div><div id="mobileTable"></div>
+<p class="sub" id="cost"></p>
+</article>
+<section>
+<div class="line"><h2>账户总资产 <small>万元</small></h2><div class="legend"><span class="month">月初</span><span class="week">每周首日</span></div></div>
+<div id="plot" tabindex="0" role="group" aria-label="每日总资产。用左右方向键逐天查看"></div>
+<p id="readout"></p>
+<p id="trading" class="sub"></p>
+</section>
+<div class="grid">
+<article><h2>分年看，谁占优？</h2><div class="scroll" id="years"></div>
+<p class="sub">首尾两年仅统计回测覆盖的日期。中间各年按上年末至本年末的资产变化计算。</p></article>
+<article><h2>换个星期几会怎样？</h2><div class="scroll" id="days"></div>
+<p class="sub" id="byday"></p></article>
+</div>
+<section id="extra" hidden><h2>把回测结束日期往后移</h2><p id="extension"></p></section>
+<section>
+<h2>为什么多看几次会错过上涨？</h2>
+<p id="example"></p>
+<div class="note" id="sensitivity"></div>
+<details><summary>展开这只股票的买卖明细</summary><div class="scroll" id="detail"></div></details>
+</section>
+<section>
+<h2>这个比较怎么算</h2>
+<ul>
+<li>同一天建仓，以后月调在每月首个交易日检查，周调在每周首个交易日检查。其余四组按固定星期检查，休市顺延至下个交易日，跨过多个检查点只执行一次。</li>
+<li>前五名可以买，第六名只保留旧仓。跌出前六名通常卖出，昨天涨停的暂留。停牌、涨跌停和整手限制可能使持仓少于五只。没有固定止损线。</li>
+<li>用前一交易日已收盘的指数、估值及可见财报，结合当天有效的历史成分和 ST 状态。沪深 300 主板中剔除 ST 和停牌。冷热判断和财务筛选的细节由参考交易推定，月度规则在该时段内校准过。</li>
+<li>以开盘价模拟成交，买入加 0.1%，卖出减 0.1%。按原复现口径，买卖佣金各 0.025%，每笔最低 5 元，卖出印花税全期固定 0.1%，现金分红税前入账。净值已包含这些影响。年化按 250 个交易日折算。</li>
+</ul>
+<details><summary>查看选股门槛和数据核验</summary>
+<p class="sub">把近 220 天沪深 300 收盘最低点当作 0，最高点当作 100。最近 5 天均价低于 20 算冷，高于 90 算热。其余情况，近 60 天最高价超过区间低点的 1.2 倍则算温，否则沿用上次状态。</p>
+<p class="sub">剔除扣非归母净利润或经营活动现金流入不为正、财务信息不全的股票。按冷、温、热的次序，单季经营现金流入与扣非归母利润之比分别需高于 2、1、0.5，单季净资产收益率需高于 1.5%、2%、3%，单季净利润同比增速需高于 −15%、0%、20%。冷、温要求市净率在 0 到 1 之间，再按资产收益率除以市净率排序，冷市的市净率先保留两位。热市要求市净率大于 3，按资产收益率排序。</p>
+<p class="sub" id="checks"></p></details>
+</section>
+<footer>仅做历史复现。成交用日线近似，真实交易可能出现延迟或无法成交。财务文件可能包含后续修订。调仓日比较和事后剔除个股都使用同一段历史，不能用来证明将来的最优调仓日。</footer>
+</main>
+<script id="data" type="application/json">__DATA__</script>
+<script>
+'use strict';
+const d=JSON.parse(document.querySelector('#data').textContent), all=d.cases, cal=d.calendar;
+const el=k=>document.getElementById(k), fmt=(n,p=2)=>Number(n).toFixed(p), pct=n=>fmt(n)+'%', wan=n=>fmt(n/10000);
+const count=n=>n.toLocaleString('zh-CN'), nr=(n,p=2)=>fmt(Math.abs(n),p);
+const table=(head,body)=>'<table><thead><tr>'+head.map(h=>'<th scope="col">'+h+'</th>').join('')+'</tr></thead><tbody>'+body.map(row=>'<tr>'+row.map((v,i)=>i?'<td>'+v+'</td>':'<th scope="row">'+v+'</th>').join('')+'</tr>').join('')+'</tbody></table>';
+const s=(c,t)=>'<span class="'+c+'">'+t+'</span>';
+const phase={'':'只平分腾出来的资金，保留的股票不调回两成。目标五只，旧仓排第六时有时会多留一小笔。','_strict':'持仓最多五只，只把可用资金平分给新买的股票。留下的股票继续持有，权重随股价变化。','_equal':'持仓最多五只，每次把新旧股票都调到接近两成。按总资产的 99% 分五份，给每只预留 19.8%，再扣费用并按整手取整。'};
+let key='',point=cal.length-1;
+el('range').textContent=d.start+' 至 '+d.end+'　·　'+count(d.days)+' 个交易日　·　本金 '+fmt(d.initial/10000,0)+' 万元';
+const workLinks=[['monthly','原版月调'],['weekly','原版周调'],['monthly_strict','最多五只月调'],['weekly_strict','最多五只周调']].filter(([k])=>d.matches[k]).map(([k,t])=>'<a href="http://127.0.0.1:7242/?section=records&run='+d.matches[k].id+'">'+t+'</a>');
+if(location.protocol!=='file:')workLinks.push('<a id="dl" href="research.zip" download>下载明细和策略</a>');
+el('links').innerHTML=workLinks.join('');
+function draw(){
+ const plot=el('plot'), w=Math.round(plot.getBoundingClientRect().width), h=w<520?242:288;
+ if(!w)return;
+ const left=36,right=w-12,top=12,bottom=h-25,a=d.curve['monthly'+key],b=d.curve['weekly'+key];
+ const low=Math.floor(Math.min(...a,...b)/5e5)*50,high=Math.ceil(Math.max(...a,...b)/5e5)*50;
+ const x=i=>left+(right-left)*i/(cal.length-1),y=v=>bottom-(bottom-top)*(v/10000-low)/(high-low);
+ let html='<svg viewBox="0 0 '+w+' '+h+'" role="img" aria-label="月调与周调的税费后账户总资产曲线">';
+ for(let j=low;j<=high;j+=50){let py=y(j*10000);html+='<path d="M'+left+' '+py+'H'+right+'" stroke="#dbe4e4"/><text x="28" y="'+(py+4)+'" text-anchor="end">'+j+'</text>'}
+ let ticks=[0];for(let i=1;i<cal.length;i++)if(cal[i].slice(0,4)!==cal[i-1].slice(0,4))ticks.push(i);
+ let last=-100;for(let i of ticks){if(x(i)-last<36&&i!==ticks.at(-1))continue;
+ html+='<text x="'+x(i)+'" y="'+(h-5)+'" text-anchor="middle">'+cal[i].slice(0,4)+'</text>';last=x(i)}
+ for(let [arr,color] of [[a,'var(--month)'],[b,'var(--week)']]){
+ html+='<path fill="none" stroke="'+color+'" stroke-width="1.8" stroke-linejoin="round" d="'+arr.map((v,i)=>(i?'L':'M')+fmt(x(i),1)+' '+fmt(y(v),1)).join('')+'"/>'}
+ plot.innerHTML=html+'<path id="cross" stroke="#6b7e84" stroke-dasharray="3 3"/><circle id="dot1" r="4" fill="var(--month)" stroke="white"/><circle id="dot2" r="4" fill="var(--week)" stroke="white"/></svg>';
+ function focus(i){
+ point=Math.min(cal.length-1,Math.max(0,i));
+ const cx=x(point);
+ el('cross').setAttribute('d','M'+cx+' '+top+'V'+bottom);
+ for(let [id,arr] of [['dot1',a],['dot2',b]]){el(id).setAttribute('cx',cx);el(id).setAttribute('cy',y(arr[point]))}
+ el('readout').innerHTML=cal[point]+'　'+s('month','月调 <b>'+wan(a[point])+'</b> 万')+'　'+s('week','周调 <b>'+wan(b[point])+'</b> 万');
+ }
+ plot.onpointermove=plot.onpointerdown=e=>focus(Math.round((e.clientX-plot.getBoundingClientRect().left-left)/(right-left)*(cal.length-1)));
+ plot.onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();focus(point+(e.key==='ArrowLeft'?-1:1))}};
+ focus(point);
+}
+function select(k){
+ key=k;document.querySelectorAll('[data-key]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.key===key)));
+ const m=all['monthly'+key],w=all['weekly'+key],om=all['omit_monthly'+key],ow=all['omit_weekly'+key];
+ el('basis').textContent=phase[key];
+ el('lead').textContent='改为每周首日检查，年化收益'+(w.cagr<m.cagr?'低了':'高了')+nr(w.cagr-m.cagr)+' 个百分点，最大回撤幅度'+(w.dd>m.dd?'缩小':'增加')+'了 '+nr(w.dd-m.dd)+' 个百分点。';
+ const fields=['频率','年化收益','累计收益','最大回撤','期末资产','成交笔数','佣金及印花税','模拟滑点'];
+ const metrics=[m,w].map((a,i)=>[s(i?'week':'month',i?'每周':'每月'),s('big',pct(a.cagr)),pct(a.cumulative),pct(a.dd),wan(a.final)+' 万',count(a.n),wan(a.fees)+' 万',wan(a.slippage)+' 万']);
+ el('summary').innerHTML=table(fields,metrics);
+ const transpose=fields.map((label,i)=>[label,metrics[0][i],metrics[1][i]]);
+ el('mobileTable').innerHTML=table(transpose[0],transpose.slice(1));
+ el('cost').textContent='同样以 '+fmt(d.initial/10000,0)+' 万元起步，周调到期'+(w.final<m.final?'少':'多')+'了 '+wan(Math.abs(m.final-w.final))+' 万元。两边的佣金、印花税和滑点均已扣除。';
+ el('trading').textContent='月调检查 '+m.reviews+' 次，实际有 '+m.trading+' 天成交。周调检查 '+w.reviews+' 次，其中 '+w.delayed+' 次因周一休市顺延，实际有 '+w.trading+' 天成交。市场在冷、温、热之间切换的次数从 '+m.switches+' 次变为 '+w.switches+' 次。';
+ el('years').innerHTML=table(['年份','月调','周调','较高一方'],m.years.map((r,i)=>[r[0],pct(r[2]),pct(w.years[i][2]),r[2]>w.years[i][2]?s('month','月调'):s('week','周调')]));
+ const alternatives=['weekly','tuesday','wednesday','thursday','friday'].map(t=>all[t+key]);
+ el('days').innerHTML=table(['检查日','年化收益','最大回撤','成交笔数'],[m,...alternatives].map(t=>[t.schedule,pct(t.cagr),pct(t.dd),count(t.n)]));
+ const n=alternatives.filter(r=>r.cagr>m.cagr).length;
+ el('byday').textContent='五个检查日里，'+n+' 组的年化收益高于月调。周一是预先选定的主对照，其他四组用于检查周几调仓对结果的影响。';
+ if(d.extension){
+  const ext=d.extension, a=ext.results[m.case], b=ext.results[w.case];
+  el('extra').hidden=false;
+  el('extension').textContent='从参考成交记录的最后一天 '+d.end+' 延长到 '+ext.end+'，多了 '+ext.extra_days+' 个交易日。月调年化为 '+pct(a.cagr)+'，周调为 '+pct(b.cagr)+'。这段新增区间内月调有 '+a.new_trades+' 笔成交，周调有 '+b.new_trades+' 笔。此前的每日净值、持仓和交易均与主回测一致。';
+ }
+ const id=d.omitted, gap=m.pnl[id]-w.pnl[id];
+ el('example').textContent='以 '+id.slice(0,6)+' 为例，两版都在 2026 年 5 月 6 日买入。月调一直持有到 7 月 1 日'+(key==='_equal'?'，中间减过仓':'')+'。周调在 5 月 25 日转温后卖出，6 月又两次买回，错过了部分涨幅。算上分红和交易费用，这只股票给月调贡献了 '+wan(m.pnl[id])+' 万元，给周调贡献了 '+wan(w.pnl[id])+' 万元，相差 '+wan(gap)+' 万元。其他股票的盈亏也会抵消或放大差距。';
+ el('sensitivity').innerHTML='<b>去掉这只股票再跑一次</b>　每次排名前剔除 '+id.slice(0,6)+'，让下一名补上，重新计算手数与现金。月调年化变为 <b>'+pct(om.cagr)+'</b>，周调变为 <b>'+pct(ow.cagr)+'</b>。这是看完结果后做的敏感性检查，用来说明个股影响。';
+ el('detail').innerHTML=table(['频率','日期','买卖','股数','模拟成交价（元）'],[m,w].flatMap((r,i)=>d.trades[r.case].map(t=>[i?'周调':'月调',t[0],t[1]>0?'买入':'卖出',Math.abs(t[1]),fmt(t[2],5)])));
+ el('checks').textContent='共 '+Object.keys(all).length+' 组回测，共用原版月调的冻结快照。逐日按成交、原始收盘价和分红重新记账，误差均小于 0.01 元。'+Object.keys(d.matches).length+' 条工作台记录与离线重跑分别核对了 11 份文件。每个检查日都核对了上一个交易日的数据截点。原版与周调使用同一口径，股数与交易时间由策略自行计算。';
+ draw();
+}
+document.querySelectorAll('[data-key]').forEach(b=>b.onclick=()=>select(b.dataset.key));
+select(''); window.addEventListener('resize',draw);
+</script>
+</body>
+</html>

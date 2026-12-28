@@ -1,3 +1,15 @@
+# 白马冷热切换 · 周调仓与月调仓对照
+
+**Milestone** WHITE_HORSE_FREQUENCY
+
+**Status** PASSED，当前没有活跃或排队目标。
+
+使用上次保存的大 QMT 快照，完成 24 组主区间回测和 6 组延长核验。2021-10-15 至 2026-10-08，原版月调和每周首日调仓的年化收益分别为 29.17% 和 24.06%，最大回撤分别为 −23.41% 和 −20.86%。最多五只、只分新钱时年化为 23.12% 和 18.81%，逐次等权时为 21.14% 和 18.53%。结果对个股和调仓日敏感。保留原任务，周调版单独存放，未连接实盘。
+
+[打开交互对照](http://127.0.0.1:7242/assets/white-horse-frequency-a6b93105/report.html) · [工作台周调仓](http://127.0.0.1:7242/?section=records&run=a6b93105ca4045db8e5c2e47a6c4f96c) · [口径和复核](WHITE_HORSE_FREQUENCY.md) · [离线副本](../var/quantradar2/research/white-horse-frequency-20261228/result/report.html)。4 个工作台任务与原快照重跑各 11 份文件一致。原交易 214 笔核对通过。500 项后端测试通过，已核验桌面和窄屏图表及资料包。
+
+## 已完成里程碑
+
 # 白马冷热切换 · 大 QMT 复现与回测
 
 **Milestone** WHITE_HORSE_QMT_REPRODUCTION
