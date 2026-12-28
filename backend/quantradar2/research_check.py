@@ -48,6 +48,8 @@ def assess(source,request,plan=None):
                 report.update(status='blocked',requirements=requirements,
                     reasons=['历史动态选股请明确选择“日线开盘近似成交”；真实分钟准备尚未接入']);return report
             from .dynamic_prepared import LIMITATIONS
+            if dynamic.get('financial_profile'):
+                from .qmt_quarterly import LIMITATIONS
             report.update(status='limited',requirements=['historical_constituents','historical_financial','historical_st','daily_price'],
                 indexes=dynamic['indexes'],limitations=LIMITATIONS,final_check_required=True,
                 next_step='Prepare frozen QMT historical universe, publication-aligned financials and daily prices')

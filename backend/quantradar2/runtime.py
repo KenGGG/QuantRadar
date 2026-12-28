@@ -40,7 +40,8 @@ def engine_identity():
         source_hash.update(str(path.relative_to(package)).encode());source_hash.update(path.read_bytes())
     adapter_hash=hashlib.sha256()
     for name in ["runtime.py","runner.py","data_service.py","provider.py","frozen.py","prepared.py","compat_engine.py",
-                 "dynamic_prepared.py","dynamic_plan.py","fundamental_query.py","qmt_history.py","qmt_files.py"]:
+                 "dynamic_prepared.py","dynamic_plan.py","fundamental_query.py","qmt_history.py","qmt_files.py",
+                 "qmt_quarterly.py","qmt_session_archive.py","hub_history.py","hub_sources.py"]:
         path=Path(__file__).parent/name
         adapter_hash.update(name.encode());adapter_hash.update(path.read_bytes())
     configs_hash=hashlib.sha256()

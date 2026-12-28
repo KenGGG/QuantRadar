@@ -161,7 +161,7 @@ def execute(run_dir:Path,runtime:Runtime):
         generate_cli_report(input_dir=str(run_dir),output_path=str(run_dir/"standard_report.html"),fmt="html",title=request.get("strategy_name","Strategy"))
         if request.get('execution_model')=='daily_open_approximation':
             import re
-            banner='<aside style="padding:16px;background:#fff3cd;color:#664d03;font-size:16px">日线近似回测：盘中交易按当日开盘价模拟，非真实09:35成交。日终按收盘价估值。完整假设见 approximation.json。</aside>'
+            banner='<aside style="padding:16px;background:#fff3cd;color:#664d03;font-size:16px">日线近似回测。盘中委托按当日开盘价模拟，未使用真实分钟成交数据。日终按收盘价估值。完整假设见 approximation.json。</aside>'
             for name in ['report.html','standard_report.html']:
                 path=run_dir/name
                 path.write_text(re.sub(r'(<body[^>]*>)',lambda m:m.group(1)+banner,path.read_text(encoding='utf-8'),count=1),encoding='utf-8')

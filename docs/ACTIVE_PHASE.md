@@ -1,3 +1,15 @@
+# 白马冷热切换 · 大 QMT 复现与回测
+
+**Milestone** WHITE_HORSE_QMT_REPRODUCTION
+
+**Status** PASSED，当前没有活跃或排队目标。
+
+已在 7242 保存[白马冷热切换](http://127.0.0.1:7242/?section=records&run=a8989c9637df4641a0404c77b510668a)。用大 QMT 的历史成分、ST、公告对齐的单季财务、股本、权益和日线独立生成交易。按参考成交校准口径，未把交易记录用作策略输入。2021-10-15 至 2026-10-08 共 1,207 个交易日，累计 +244.10%，年化 +29.17%，最大回撤 −23.41%。214 笔成交逐项吻合，61 次调仓持股数均相符，离线重放 11 份文件一致。延长至 10 月 30 日累计 +251.54%。本机三季报及年末行情不完整，未验证原图全期收益。研究版未连接实盘。
+
+[口径及复核步骤](WHITE_HORSE_QMT.md) · [交互核验](http://127.0.0.1:7242/assets/white-horse-a8989c96/report.html) · [离线核验副本](../var/quantradar2/research/white-horse-20261228/result/report.html)。471 项后端测试与 54 项前端测试通过，工作台四条记录和原有回测页面已验证。
+
+## 已完成里程碑
+
 # QDATA1 · 量化研究数据基础设施
 
 本地里程碑已验收，当前没有排队目标。分支 qrd1/integration，集成 0b29fa5、086e050、5a5363c，未发布 main。原生 Run run_58fe58b552f4 的 15 项任务完成，两个准入门通过。[数据中心](http://127.0.0.1:7268/?section=hub) · [使用手册](DATA_HUB.md) · [实施记录](../var/quantradar2/ops/data1/PLAN.md) · [交付验收](../var/quantradar2/ops/data1/DELIVERY.md)。

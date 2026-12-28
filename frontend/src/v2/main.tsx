@@ -734,7 +734,7 @@ function App() {
                     onChange={setExecutionModel}
                     options={[
                       { value: 'native', label: '标准行情撮合' },
-                      { value: 'daily_open_approximation', label: '日线开盘近似（非真实9:35）' },
+                      { value: 'daily_open_approximation', label: '日线开盘近似（模拟盘中成交）' },
                     ]}
                   />
                   {executionModel === 'daily_open_approximation' && (

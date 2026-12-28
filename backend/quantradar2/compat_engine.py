@@ -6,6 +6,7 @@ import textwrap
 from decimal import Decimal
 import numpy as np
 from bullet_trade.core.engine import BacktestEngine
+from bullet_trade.core import pricing
 from bullet_trade.core.settings import get_settings
 from bullet_trade.data.api import get_price, _get_default_provider
 from bullet_trade.core.models import SecurityPositionMap
@@ -17,7 +18,7 @@ class JoinQuantPositionMap(SecurityPositionMap):
         return iter(list(dict.keys(self)))
 
 def _partial_fill_matcher():
-    """Adapt the native matching lot size at its single explicit assignment.
+    """Adapt lot handling and optional sub-tick simulated slippage.
 
     Keep native cash, fees, T+1, order and trade bookkeeping. Only orders already
     limited by bar volume use share-level partial fills. The installed engine
@@ -39,6 +40,19 @@ def _partial_fill_matcher():
     for node in minimum_checks:
         node.comparators[0]=ast.Call(func=ast.Attribute(value=ast.Name(id='self',ctx=ast.Load()),
             attr='_minimum_trade_amount',ctx=ast.Load()),args=[ast.Name(id='order',ctx=ast.Load())],keywords=[])
+    # Native 0.10.0 also rounds inside clamp_price_to_trade_bounds. Adapt
+    # only the simulated fill assignments, never the submitted limit price.
+    fill_calls = [n.value for n in ast.walk(tree) if isinstance(n, ast.Assign)
+                  and any(isinstance(t, ast.Name) and t.id == 'trade_price' for t in n.targets)
+                  and isinstance(n.value, ast.Call) and isinstance(n.value.func, ast.Attribute)]
+    rounds = [call for call in fill_calls if call.func.attr == '_round_to_tick']
+    clamps = [call for call in fill_calls if call.func.attr == 'clamp_price_to_trade_bounds']
+    if len(rounds) != 2 or len(clamps) != 1:
+        raise RuntimeError('Unsupported native simulated-fill layout')
+    for call in rounds:
+        call.func.attr = '_round_simulated_fill'
+    clamps[0].func = ast.Attribute(value=ast.Name(id='self', ctx=ast.Load()),
+                                   attr='_clamp_simulated_fill', ctx=ast.Load())
     ast.fix_missing_locations(tree)
     namespace=dict(native.__globals__)
     exec(compile(tree,__file__+':partial_fill_matcher','exec'),namespace)
@@ -56,6 +70,13 @@ class JoinQuantBacktestEngine(BacktestEngine):
 
     def _execute_time_point(self,current_dt,**kwargs):
         result=super()._execute_time_point(current_dt,**kwargs)
+        if getattr(self,'_quarterly_query_run',False) and current_dt>=kwargs['open_dt']:
+            from bullet_trade.core.globals import g
+            audit = getattr(g, 'rebalance_audit', None)
+            if isinstance(audit, dict) and audit.get('date') == str(current_dt.date()):
+                if not hasattr(self, 'dynamic_selection_audit'):
+                    self.dynamic_selection_audit = {}
+                self.dynamic_selection_audit[audit['date']] = dict(audit)
         if getattr(self,'_dynamic_query_run',False) and current_dt<kwargs['open_dt']:
             from bullet_trade.core.globals import g
             stocks=getattr(g,'stocks',None)
@@ -73,6 +94,8 @@ class JoinQuantBacktestEngine(BacktestEngine):
         from .dynamic_prepared import DynamicProvider
         provider=_get_default_provider()
         self._dynamic_query_run=isinstance(provider,DynamicProvider)
+        self._quarterly_query_run = (self._dynamic_query_run and
+                                     'indicator.quarterly_roa' in provider.dataset.get('features', ()))
         if self._dynamic_query_run:
             from .fundamental_query import namespace
             import sys
@@ -141,6 +164,23 @@ class JoinQuantBacktestEngine(BacktestEngine):
         # (exported 2020-11-13 ETF fill: 60,772 shares, not 60,700).
         if amount>0:return min(amount,limit)
         return -min(-amount,limit)
+
+    def _precise_fills(self):
+        return (getattr(self, '_quarterly_query_run', False)
+                and get_settings().options.get('preserve_simulated_fill_precision') is True)
+
+    def _round_simulated_fill(self, value, security, *, is_buy=None):
+        if self._precise_fills():
+            return float(value)
+        return self._round_to_tick(value, security, is_buy=is_buy)
+
+    def _clamp_simulated_fill(self, security, price, last_price, high_limit, low_limit, is_buy):
+        if not self._precise_fills():
+            return pricing.clamp_price_to_trade_bounds(security, price, last_price, high_limit, low_limit, is_buy)
+        lower, upper = pricing.compute_trade_price_bounds(security, last_price, high_limit, low_limit, is_buy)
+        if lower is not None:
+            price = max(price, lower)
+        return min(price, upper) if upper is not None else price
 
     def _round_to_tick(self,value,security,*,is_buy=None):
         if is_buy is not None:
