@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>白马冷热切换 · 长区间研究 | QuantRadar</title>
+<style>
+:root{color-scheme:light;--bg:#f3f5f4;--paper:#fff;--ink:#132d36;--soft:#49636c;--line:#dce5e3;--green:#006854;--warm:#a15114;--blue:#3356a0;--greenbg:#e4f3ed;--tan:#fff6e7;--gray:#eef2f1;--loss:#943933;--sub:#e6edf2}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;font-size:15px;line-height:1.68;font-variant-numeric:tabular-nums}
+a{color:var(--green);text-decoration-thickness:1px;text-underline-offset:4px}a:hover{text-decoration-thickness:2px}
+body>header{color:white;background:#112e37}
+.wrap{width:min(1216px,94%);margin:auto}
+nav,.row,.brand,.selectors,.legend,.lead,.download,.subhead{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+nav,.row,.lead,.subhead{justify-content:space-between}nav{border-bottom:1px solid #456067;font-size:13px;padding:17px 0}
+.brand{font-size:17px;letter-spacing:.6px;font-weight:600}.brand span{font-size:12px;letter-spacing:1px;font-weight:400;color:#a8ccce}
+nav a{color:#e1f0ee;text-decoration:none;padding:6px 8px}.download{gap:8px}
+.button{display:inline-flex;justify-content:center;align-items:center;border-radius:7px;font-weight:600;line-height:1.6;text-decoration:none;padding:9px 14px;background:var(--green);color:white;font-size:14px}
+header .button{color:#133b36;background:#beedce}
+.lead{padding:30px 0 32px;align-items:flex-end;gap:20px}
+.lead>div:first-child{max-width:685px}.stamp{font-size:12px;letter-spacing:1px;color:#9fd3cc}
+h1,h2,h3,p,figure{margin:0}h1{font-size:clamp(26px,3vw,41px);font-weight:650;line-height:1.4;margin:5px 0 12px;letter-spacing:.012em}
+.lead p{color:#d8e7e9;font-size:15px;line-height:1.85}
+.heroStats{display:flex;gap:32px;align-self:center}.heroStats small{color:#c4dad9}.heroStats strong{display:block;font-size:30px;line-height:1.4}.heroStats>div:first-child strong{color:#aeefd0}
+main{padding:20px 0 50px}
+section{scroll-margin:15px;margin-top:28px}
+section:first-of-type{margin-top:0}h2{font-size:22px;font-weight:650;line-height:1.4}h3{font-size:17px;line-height:1.5;margin-bottom:6px}
+.idx{color:var(--green);font-weight:650;letter-spacing:.06em;font-size:15px;margin-right:10px}.subhead{margin-bottom:12px;align-items:baseline}
+.pad,.card{padding:22px 24px;background:var(--paper);border:1px solid var(--line);border-radius:13px;min-width:0}
+.soft,small,.note{color:var(--soft);font-size:13px}.note{margin-top:10px}.note a{font-weight:500}
+.cols,.twins,.thirds,.kpis,.facts{display:grid;gap:16px}
+.cols{grid-template-columns:minmax(0,1.45fr) minmax(360px,1fr)}.twins{grid-template-columns:repeat(2,minmax(0,1fr))}.thirds{grid-template-columns:repeat(3,minmax(0,1fr))}
+.selectors{gap:14px;align-items:end}.selectors label,.filter{display:grid;gap:5px;color:var(--soft);font-size:13px}.selectors label{flex:1 1 110px}.selectors label:first-child,.selectors label:nth-child(2){flex:1.6 1 180px}
+select,button,input{font:inherit;color:inherit}select,button{cursor:pointer}select{min-width:0;max-width:100%;padding:8px 26px 8px 10px;border:1px solid #bfd0ce;background:var(--paper);color:var(--ink);border-radius:6px;font-size:14px;min-height:42px}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #3b85bd;outline-offset:3px}
+.switch{display:flex;gap:4px;background:var(--gray);border-radius:7px;padding:3px}
+.switch button{padding:5px 10px;border-radius:5px;background:transparent;color:var(--soft);font-size:13px;border:0}.switch button[aria-pressed=true]{color:white;background:var(--green)}
+.kpis{grid-template-columns:repeat(6,1fr);border-top:1px solid var(--line);margin-top:20px;padding-top:15px}
+.kpis strong{display:block;line-height:1.4;font-size:25px;font-family:Arial,sans-serif}
+.kpis>div:first-child strong,.gain{color:var(--green)}.kpis>div:nth-child(2) strong,.loss{color:var(--loss)}
+.gap{margin-top:14px}.legend{color:var(--soft);font-size:13px;gap:15px;margin:12px 0}.legend span{display:inline-flex;gap:6px;align-items:center}.legend i{display:inline-block;width:18px;height:0;border-top:3px solid var(--green)}
+.legend i.blue{border-top:2px dashed var(--blue)}.legend i.gray{border-top:2px solid #879699}
+#curve{width:100%;height:252px;display:block;overflow:visible;touch-action:pan-y}#curve text{fill:var(--soft);font-size:12px}
+#pointer{width:100%;margin:5px 0;accent-color:var(--green)}
+.readout{font-size:13px;display:flex;gap:6px 14px;flex-wrap:wrap}.readout b{font-weight:600}
+.scroller{max-width:100%;overflow-x:auto}
+table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:14px;text-align:right}
+th{font-weight:500;color:var(--soft);font-size:13px}
+td,th{padding:9px 8px;border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:none}
+td:first-child,th:first-child{text-align:left;padding-left:0}td:last-child,th:last-child{padding-right:0}
+td.wrapcell{white-space:normal}.mutedrow{background:var(--gray)}.keyrow{color:var(--green);font-weight:650}
+.call{border-radius:8px;background:var(--greenbg);padding:12px 15px;color:#135646;font-size:14px;line-height:1.8;margin-top:15px}.caution{background:var(--tan);color:#71430e}
+.matrix{margin-top:10px;table-layout:fixed}.matrix td,.matrix th{text-align:center;padding:4px;border:0}.matrix th:first-child,.matrix td:first-child{width:54px;text-align:left;padding-left:0}
+.matrix button{width:100%;border:none;border-radius:6px;font-size:14px;min-height:54px;padding:5px 2px;line-height:1.45;font-weight:600;letter-spacing:-.3px}
+.matrix button small{display:block;color:inherit;font-weight:400;font-size:12px}
+.matrix button[aria-pressed=true],.heat button[aria-pressed=true]{background:var(--green)!important;color:white!important;box-shadow:0 0 0 1.5px white,0 0 0 3px var(--green)}
+.matrix button:hover,.heat button:hover{outline:2px solid var(--green)}
+.heat{table-layout:fixed;min-width:512px;margin:10px 0}
+.heat td,.heat th{padding:3px;border:0;text-align:center;font-size:12px}
+.heat button{display:block;width:100%;border:0;border-radius:4px;color:#133936;min-height:33px;font-size:12px;font-weight:550;padding:2px}
+.heat th:first-child,.heat td:first-child{width:48px;padding-left:0;text-align:left}.heat td:first-child{color:var(--soft)}
+.explain{margin-top:10px;font-size:14px;line-height:1.85}.explain b{color:var(--green)}
+strong.figure{display:block;font-family:Arial,sans-serif;font-size:28px;font-weight:600;line-height:1.4;margin-top:3px}
+.details{margin-top:16px;border-top:1px solid var(--line);padding-top:10px}summary{cursor:pointer;color:var(--green);font-weight:500;line-height:1.6}
+.profit{display:grid;grid-template-columns:150px minmax(10px,1fr) 68px;align-items:center;gap:12px;font-size:13px;min-height:27px}.profit span:last-child{text-align:right}.bar{background:var(--gray);height:9px;border-radius:2px;position:relative}
+.bar i{display:block;height:100%;position:absolute;background:var(--green);border-radius:2px}.bar i.neg{background:var(--loss)}.bar:after{content:"";position:absolute;left:var(--zero);top:-2px;height:13px;border-left:1px solid #819292}
+.inset{font-size:14px;background:var(--gray);padding:12px 16px;border-radius:8px;margin-top:12px}
+.benefits{padding:0 0 0 17px;margin:8px 0 0}.benefits li{margin:7px 0}
+.facts{grid-template-columns:repeat(3,1fr);padding:10px 0}.facts small,.facts strong{display:block}.facts strong{font-weight:600;font-size:20px}
+h3 .small{font-size:12px;font-weight:400;color:var(--soft)}.sep{border-top:1px solid var(--line);margin-top:16px;padding-top:15px}
+.footer{margin-top:22px;color:var(--soft);font-size:13px}.footer a{margin-right:12px}
+#downloads a{display:inline-block;margin:5px 14px 5px 0}.nowrap{white-space:nowrap}
+@media (max-width:970px){.cols,.twins{grid-template-columns:minmax(0,1fr)}.thirds{grid-template-columns:minmax(0,1fr)}.lead{padding:25px 0}.heroStats{gap:40px}.heroStats strong{font-size:25px}.kpis{grid-template-columns:repeat(3,1fr)}.matrix th:first-child,.matrix td:first-child{width:66px}.selectors label,.selectors label:first-child,.selectors label:nth-child(2){flex:1 1 35%}}
+@media (max-width:600px){.wrap{width:calc(100% - 26px)}body{font-size:14px}.pad,.card{padding:16px 13px}.selectors{gap:12px 8px}.subhead{gap:5px}h2{font-size:19px}h3{font-size:16px}header .download{width:100%;justify-content:space-between;gap:8px}header .download a{padding:6px 2px}header .download a.button{padding:8px}.lead{gap:14px}.lead p{font-size:14px}.heroStats{width:100%;justify-content:space-between;gap:12px}.kpis{gap:9px}.kpis strong{font-size:20px}.kpis small{font-size:12px}.matrix th:first-child,.matrix td:first-child{width:42px}.matrix button{font-size:13px}.matrix button small{font-size:11px}.matrix td,.matrix th{padding:4px 3px}.profit{grid-template-columns:113px minmax(15px,1fr) 58px;gap:6px;font-size:12px}.facts{gap:6px}.facts strong{font-size:17px}th,td{padding:8px 5px;font-size:13px}.filter{max-width:100%}select{font-size:16px;min-height:44px;padding:8px 3px}.legend{gap:5px 10px;font-size:12px}nav{gap:8px}.brand{font-size:15px}.stamp{font-size:11px}.switch button{min-height:38px}#curve{height:217px}.heat button{min-height:40px}.heat{min-width:530px}.readout{font-size:12px}.scroller{padding-right:2px}.selectors label:first-child,.selectors label:nth-child(2){flex-basis:100%}.idx{font-size:13px;margin-right:6px}}
+@media (max-width:370px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.matrix button{font-size:12px}.heroStats strong{font-size:21px}.matrix button small{font-size:10px}.matrix td:first-child,.matrix th:first-child{width:39px}nav a{font-size:12px}.card,.pad{padding:13px 11px}.profit{grid-template-columns:100px 1fr 54px}}
+@media print{body{background:white}body>header{background:white;color:var(--ink)}nav,.download,#pointer,button.button{display:none}.lead p,.heroStats strong,.heroStats>div:first-child strong,.heroStats small,.stamp{color:var(--ink)}.wrap{width:100%}.card{break-inside:avoid}section{margin-top:18px}.cols,.twins{grid-template-columns:1fr}.scroller{overflow:visible}*{print-color-adjust:exact}}
+h1{text-wrap:balance}
+#money .selectors{flex:1 1 445px;max-width:558px;min-width:0}
+#money .selectors label:first-child{flex:1.8 1 245px}
+#money .selectors label:nth-child(2){flex:1 1 135px}
+.scroller:not(#top) table:not(.matrix) tr>:first-child{position:sticky;left:0;background:var(--paper);z-index:1;padding-right:9px}
+.scroller:not(#top) .heat tr>:first-child{padding-right:4px!important}
+.scroller.hint::after{content:"可左右滑动查看其余列";font-size:12px;color:var(--soft);position:sticky;left:0}
+@media(max-width:600px){#money .selectors{width:100%}#money .selectors label:first-child,#money .selectors label:nth-child(2){flex-basis:100%}.profit{min-height:32px}.heat button{min-height:44px}.heat td{padding:3px}.heat tr>:first-child{box-shadow:2px 0 white}}
+</style>
+</head>
+<body>
+<header>
+<div class="wrap">
+<nav><div class="brand">QuantRadar <span>策略研究</span></div>
+<div class="download"><a href="#compare">参数对比</a><a href="#money">收益来源</a><a href="#stable">持续性</a><a href="research.zip" download class="button">下载研究包 ↓</a></div></nav>
+<div class="lead"><div><div class="stamp">大 QMT　/　2026 年 12 月 28 日　/　历史回测</div>
+<h1>白马冷热切换，赚的是什么钱？</h1>
+<p>拉长周期后，月初调仓、最多持有 5 只更值得保留。行业、低波动和估值都在起作用。热线从 90% 提到 91%，一次判断就改变了 2020 年连续 7 个月的选股。</p></div>
+<div class="heroStats"><div><small>主区间 · 严格 5 只年化</small><strong>26.11%</strong></div><div><small>最大回撤</small><strong>−25.07%</strong></div></div></div>
+</div></header>
+<main class="wrap">
+<section id="compare">
+<div class="subhead"><h2><span class="idx">01</span>持有几只，多久换一次？</h2><small>本金 100 万元，已计模拟交易成本</small></div>
+<div class="pad"><div class="selectors">
+<label>研究区间<select id="sample"><option value="main">主区间 · 2016 年起</option><option value="tail">2016 年至最新</option><option value="pre">原交易记录之前</option><option value="old">原 CSV 记录期</option><option value="current">原起点至最新</option><option value="early">早期压力 · 2008–2015</option><option value="long08">跨期压力 · 2008 至最新</option><option value="long05">最长压力 · 2005 至最新</option></select></label>
+<label>沪深 300 冷热标准<select id="rule"></select></label>
+<label>最多持股<select id="n"><option value="5">5 只</option><option value="3">3 只</option><option value="2">2 只</option></select></label>
+<label>调仓频率<select id="freq"><option value="M">每月</option><option value="W">每周</option><option value="B">隔周</option><option value="Q">每季</option></select></label>
+</div><div class="kpis" aria-live="polite" id="kpis"></div><p class="note" id="range"></p><p id="limitNote" hidden class="call caution"></p>
+</div>
+<div class="cols gap">
+<div class="card">
+<div class="row"><h3 id="chartTitle">月末净值</h3><div class="switch"><button id="navBtn" aria-pressed="true">净值</button><button id="ddBtn" aria-pressed="false">回撤</button></div></div>
+<div class="legend"><span><i></i>当前组合</span><span><i class="blue"></i>原复现版</span><span><i class="gray"></i><span id="benchmark"></span></span></div>
+<figure><svg role="img" aria-label="当前组合、原复现版、基准的月末路径" id="curve"></svg>
+<input type="range" min="0" id="pointer" aria-label="查看月末数据"><figcaption class="readout" id="readout" aria-live="polite"></figcaption></figure>
+<p class="note">曲线显示月末及区间终点，首点净值为 1。上方最大回撤按每日收盘净值计算，可能更深。</p>
+</div>
+<div class="card"><h3>同一套冷热标准下的 12 种组合</h3><p class="soft">点击任一格切换。上行是年化，下行是最大回撤。</p>
+<table id="matrix" class="matrix" aria-label="频率和持股数量比较"></table>
+<p class="call" id="take"></p></div>
+</div>
+<div class="pad gap"><div class="row"><h3>按年度和口径复核</h3><a class="soft" href="comparison.csv" download>下载 8 个区间共 864 组结果 ↓</a></div>
+<div id="compareTable" class="scroller"></div><p class="note">原版允许保留第六名旧仓，严格版满额就不再买入。两者都只把可用现金的 99% 平分到空位。重新等权会连老仓一起调，买卖限制可能使权重偏离目标。</p>
+<details class="details"><summary>查看逐年收益和滚动 36 个月表现</summary><div class="scroller" id="yearTable"></div><p id="roll" class="note"></p></details>
+</div>
+</section>
+
+<section id="thermo">
+<div class="subhead"><h2><span class="idx">02</span>冷线和热线，哪条更敏感？</h2><small>补充实验 · 固定 220 日、月初调仓、严格 5 只</small></div>
+<div class="cols"><div class="card">
+<div class="row"><h3>每格显示年化收益率（%）</h3><span class="soft" id="heatPeriod"></span></div><p class="soft">行是冷线，列是热线。点击格子查看回撤与状态变化。区间跟随上方选择。</p>
+<div class="scroller"><table class="heat" id="heat" aria-label="冷线与热线组合的年化收益"></table></div>
+<div id="heatSummary" class="call" aria-live="polite"></div>
+</div>
+<div class="card"><h3>一次越线，影响了 7 个月</h3>
+<p class="explain">2020 年 1 月 2 日，沪深 300 的位置是 <b>90.23%</b>。热线为 90% 时转热，设为 91% 时仍是温。2 至 7 月都没触发新状态，两种组合继续持有不同风格的股票。</p>
+<div class="scroller"><table class="gap"><thead><tr><th>热线</th><th>1–7 月收益</th><th>主区间年化</th><th>去掉 2020</th></tr></thead>
+<tbody><tr><td>89%</td><td>69.01%</td><td>25.00%</td><td>19.26%</td></tr>
+<tr class="keyrow"><td>90%</td><td>69.01%</td><td>26.11%</td><td>19.19%</td></tr>
+<tr><td>91%</td><td>−9.61%</td><td>18.63%</td><td>19.15%</td></tr></tbody></table></div>
+<p class="note">固定冷线 20%。最后一列剔除该年收益，剩余交易日折算年化，只用于定位敏感年份。</p>
+<div class="call caution">主区间 130 个月中有 26 个热月，连起来只有 9 段。和“热时仍选温市股票”相比，5 段胜出，2020 年初贡献最大。</div>
+<details class="details"><summary>冷热状态是怎么算的？</summary><p class="explain">用前 220 个交易日收盘价的最低点当 0%，最高点当 100%，看最近 5 天的平均收盘价在什么位置。低于 20% 判冷，高于 90% 判热。居中时，若近 60 日最高收盘价比这段低点高出 20% 以上就转温，否则保留上次状态。初始为温，只在检查日更新。</p></details>
+</div></div></section>
+<section id="money">
+<div class="subhead"><h2><span class="idx">03</span>钱是从哪里赚来的？</h2><a class="soft" href="contribution.csv" download>下载归因数据 ↓</a></div>
+<div class="pad"><div class="row">
+<div class="selectors"><label>收益核算期<select id="incomePeriod"><option value="current">原起点至 2026-12-28</option><option value="old">原 CSV 期</option><option value="main">主区间 · 2016 年起</option><option value="tail">2016 年至 2026-12-28</option><option value="pre">原交易记录之前</option><option value="early">早期压力 · 2008–2015</option></select></label>
+<label>持股口径<select id="book"><option value="legacy">原复现版</option><option value="strict">严格 5 只</option></select></label></div>
+<div><small id="pnlTitle"></small><strong class="figure" id="pnl" aria-live="polite"></strong></div>
+</div><p class="note" id="incomeDate"></p>
+<div class="twins sep">
+<div><h3>按行业和风格拆分 <span class="small">模型估算，万元</span></h3>
+<div id="bridge"></div><p class="note">逐月把模拟持仓和同行业股票比较，再估计八种风格的贡献。“高股息”衡量偏好高股息股票带来的收益，现金分红已计入总收益。模型分摊会随因子选择改变。</p></div>
+<div><h3>按证券核算 <span class="small">模拟净贡献前六名，含分红与费用</span></h3><div class="scroller" id="top"></div>
+<div class="inset" id="stockNote"></div>
+<h3 class="gap">按当月市场状态核算 <span class="small">万元</span></h3><div id="stateProfit" class="facts"></div>
+<p class="note">三个视角解释同一笔净利润，不能互相相加。后期本金较大，金额也更容易偏大。状态按调仓月划分，包含月初隔夜收益。</p></div></div>
+</div>
+</section>
+<section id="stable">
+<div class="subhead"><h2><span class="idx">04</span>这些特征能持续选出涨得更好的股票吗？</h2><a class="soft" href="factors.csv" download>下载分期检验 ↓</a></div>
+<div class="cols"><div class="card"><label class="filter">比较时先扣掉哪些共同影响？<select id="residual"><option value="sector_only">只扣行业差异</option><option value="defensive">再扣规模、动量、波动和股息</option><option value="expanded">再扣估值、盈利、增长和现金流</option></select></label>
+<p class="note">每月在当时符合数据条件的主板股票中，比较信号排名与本月开盘至月底的涨幅排名。正数代表信号越高，股票通常也排得更靠前。这里的数字是相关系数，不是收益率。</p>
+<div class="scroller gap" id="ic"></div><p class="note">三段各有 96、69、60 个完整月份。第二段截至 2021 年 9 月，第三段从 2021 年 11 月至 2026 年 10 月。控制其他风格时会排除被测因子本身。★ 表示该组八项检验校正后 p 小于 0.05。</p>
+</div><div class="card"><h3>便宜又赚钱，和单独追高增长有区别</h3>
+<p class="explain">ROA 看资产赚钱的效率，PB 看股价相对净资产贵不贵。两者相除，倾向于用更低的价格买到资产利用率好的公司。这个组合同时带有低波动、股息和行业特征。</p>
+<div id="rankCall" class="call" aria-live="polite"></div>
+<p class="explain">在冷、温市已经通过门槛的候选股中，排序本身和后续收益的相关系数只有 0.007。前五名相对候选池平均每月多约 0.51 个百分点，但不支持把赌注全压在第一、二名。</p>
+<p class="note">这里限定至少 6 只合格股票的 103 个月，按期初开盘至期末收盘含分红测算，未扣交易费用。分层比较和连续相关性回答的问题不同。</p>
+</div></div>
+</section>
+
+<section id="choice">
+<div class="subhead"><h2><span class="idx">05</span>哪些改法值得继续验证？</h2><small>主区间 · 严格 5 只 · 事后对照</small></div>
+<div class="twins">
+<div class="card"><h3>改一条规则，其他条件保持一致</h3>
+<div class="scroller"><table><thead><tr><th>试验</th><th>年化</th><th>最大回撤</th></tr></thead>
+<tbody><tr class="keyrow"><td>按原冷热标准选股</td><td>26.11%</td><td>−25.07%</td></tr>
+<tr><td>近四季经营净现金流为正</td><td>27.62%</td><td>−23.28%</td></tr>
+<tr><td>候选名单每行业最多一只</td><td>19.89%</td><td>−18.45%</td></tr>
+<tr><td>热市也按温市选股</td><td>14.67%</td><td>−32.66%</td></tr>
+<tr><td>去掉净利增长门槛</td><td>17.05%</td><td>−34.27%</td></tr>
+<tr><td>去掉 PB 门槛和排序分母</td><td>−1.43%</td><td>−75.78%</td></tr>
+</tbody></table></div>
+<p class="call">原规则看的是经营现金流入与扣非利润的比值。增加净现金流门槛值得另跑一套模拟。但在早期压力期，年化从 25.53% 降到 21.57%，尚不足以替换原规则。</p>
+<p class="note">以上差额含行业和持仓变化，不能按因子逐项相加。行业上限用于候选名单，原有缓冲仓和无法卖出的股票仍可能保留。</p></div>
+<div class="card"><h3>执行细节也会改写结果</h3>
+<div class="scroller"><table><thead><tr><th>改变的条件</th><th>年化</th><th>最大回撤</th></tr></thead>
+<tbody><tr><td>晚一天重新选股</td><td>20.18%</td><td>−26.86%</td></tr>
+<tr><td>保留信号，晚一天成交</td><td>23.05%</td><td>−26.09%</td></tr>
+<tr><td>全部交易摩擦翻倍</td><td>24.03%</td><td>−26.25%</td></tr>
+<tr><td>单笔不超前 20 日均量 1%</td><td>22.97%</td><td>−33.29%</td></tr>
+<tr><td>每周重选、月初定冷热</td><td>20.22%</td><td>−30.53%</td></tr>
+<tr><td>每周判断冷热并重选</td><td>13.09%</td><td>−40.01%</td></tr>
+</tbody></table></div>
+<p class="call caution">用前四年表现挑下一年的参数，2020 年起年化 17.97%，最大回撤 33.50%。同日起步、保持基准参数的年化为 36.96%，最大回撤 23.13%。频繁重选参数并没有带来改善。</p>
+<p class="note">这是历史滚动模拟。原策略和部分历史收益早已看过，不能充当未知未来的独立检验。</p></div>
+</div></section>
+<section id="evidence">
+<div class="subhead"><h2><span class="idx">06</span>这段历史有多可靠？</h2><small>主区间用 2015-12-31 的现金起点，2016-01-04 首次建仓</small></div>
+<div class="pad"><div class="scroller"><table><thead><tr><th>原复现版的不同起点</th><th>截止日</th><th>年化</th><th>最大回撤</th><th>成交</th><th>怎么看</th></tr></thead>
+<tbody>
+<tr><td>2005-04-08</td><td>2026-12-28</td><td>32.15%</td><td>−38.93%</td><td>869</td><td>早期缺历史日线，后期大单影响显著</td></tr>
+<tr><td>2007-12-28</td><td>2026-12-28</td><td>27.11%</td><td>−24.94%</td><td>733</td><td>仍有早期缺档和长时间空仓</td></tr>
+<tr class="keyrow"><td>2015-12-31</td><td>2026-10-30</td><td>27.53%</td><td>−24.89%</td><td>518</td><td>主区间，日线文件覆盖完整</td></tr>
+<tr><td>2015-12-31</td><td>2026-12-28</td><td>27.54%</td><td>−24.89%</td><td>527</td><td>附加最近两个月</td></tr>
+<tr><td>2021-10-15</td><td>2026-10-08</td><td>29.17%</td><td>−23.41%</td><td>214</td><td>模拟成交导出与原表逐字节一致</td></tr>
+<tr><td>2021-10-15</td><td>2026-12-28</td><td>29.27%</td><td>−23.41%</td><td>223</td><td>新增 9 笔只属模拟</td></tr>
+</tbody></table></div>
+<div class="thirds sep">
+<div><h3>早期只能做压力测试</h3><p class="explain">历史股票中缺 24 只日线文件。2006 年有一日停牌复牌估值差约 2,097 元，次日恢复一致。2005 年起不间断复利，最大一笔占全天成交量约 34%。加上前 20 日均量 1% 的单笔上限，年化降至 24.75%。</p></div>
+<div><h3>先给模拟结果划边界</h3><p class="explain">日线开盘价上下加减 0.10%，佣金万 2.5、最低 5 元，卖出税固定千一，现金分红税前入账。主区间 518 笔均缺对应的 09:31 分钟记录。年化按每年 250 个交易日，夏普按年无风险收益 2%。</p></div>
+<div><h3>最新数据有一处缺口</h3><p class="explain">12 月初 246 只候选股票里有 245 只可用三季报。ST 变更文件只更新到 11 月 8 日。按原截图截止日前的最后交易日 12 月 25 日，模拟累计 263.21%，与截图 271.10% 相差 7.89 个百分点。</p></div>
+</div>
+<div class="call caution">本页仅供核对历史模拟。证券当前是否适合交易、交易容量和真实成交均未验证。未连接账户、发出交易指令或启用通知。</div>
+<details class="details"><summary>选股规则、检验口径和研究依据</summary>
+<ul class="benefits">
+<li>以当时生效的沪深 300 主板成分为准，剔除 ST、停牌、缺少财报的股票。使用前一交易日可获得的数据。冷、温时选 PB 小于 1，按 ROA 除以 PB 降序。热时选 PB 大于 3，按 ROA 降序。冷市 PB 先保留两位小数。</li>
+<li>单季扣非利润和经营流入均须为正。按冷、温、热顺序，经营流入与扣非利润之比高于 2、1、0.5，单季 ROE 高于 1.5%、2%、3%，净利润同比高于 −15%、0%、20%。持仓跌出前 N+1 才卖，昨日涨停等限制下保留。</li>
+<li>首次在现金起点后的第一交易日建仓。108 种参数为 9 套标准、3 种数量和 4 种频率的全组合。每个区间单独用 5,000 次配对分块抽样，计算相对基准的年化对数收益差异。后续局部阈值、净现金流和行业约束都是探索性分析。</li>
+<li>模型按每月实际模拟持仓，拆分同一候选池的等权收益、行业偏离、行业内风格、剩余、隔夜和交易成本。使用当时中证行业指数归属，财务和估值均源于本机大 QMT。</li>
+<li>研究参考包括<a href="https://ideas.repec.org/a/eee/jfinec/v134y2019i1p48-69.html">中国股票的规模和价值</a>、<a href="https://link.springer.com/article/10.1057/s41260-021-00218-0">A 股低波动效应</a>、<a href="https://www.nber.org/papers/w20592">因子多重检验</a>。计算细节和进一步的来源可见<a href="study.md" download>研究说明</a>。</li>
+</ul></details>
+<div id="downloads" class="sep"><h3>本地研究材料</h3>
+<a class="button" href="research.zip" download>完整研究包 ↓</a>
+<a href="latest.csv" download>最新 223 笔</a><a href="aligned.csv" download>对齐原表 214 笔</a><a href="additional.csv" download>新增 9 笔</a><a href="comparison.csv" download>参数结果</a><a href="contribution.csv" download>收益归因</a><a href="factors.csv" download>持续性</a><a href="study.md" download>研究说明</a></div>
+<p id="links" class="note"></p>
+</div>
+</section>
+<div class="footer">QuantRadar　·　白马冷热切换　/　大 QMT 本地数据　/　2026-12-28 截面　　<a href="#compare">返回对比区 ↑</a></div>
+</main>
+<script id="evidence-data" type="application/json">__EVIDENCE__</script>
+<script>
+'use strict';
+const get=id=>document.getElementById(id),D=JSON.parse(get('evidence-data').textContent);
+const txt=(id,t)=>get(id).textContent=t, html=(id,t)=>get(id).innerHTML=t;
+const num=(v,k=2)=>Number(v).toFixed(k).replace(/^-/, '−'),pct=x=>num(x)+'%',money=x=>num(x/1e4)+' 万';
+const opt=id=>get(id).value, add=(text,value)=>new Option(text,value);
+const keys=o=>Object.keys(o), escNum=n=>n<0?'loss':'gain';
+const heads=items=>'<thead><tr>'+items.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead>';
+const cells=items=>'<tr>'+items.map(h=>'<td>'+h+'</td>').join('')+'</tr>';
+const key=(r,n,f)=>r+'-'+n+'-'+f+'-strict', baseKey=key('base',5,'M');
+const group=()=>D.groups[opt('sample')], selected=()=>key(opt('rule'),opt('n'),opt('freq'));
+for(const r of keys(D.titles))get('rule').add(add(D.titles[r],r));
+let cuts=[20,90],drawdown=false,visual=null,selectedMonth=null;
+const profile={main:'主区间',early:'早期压力',pre:'原记录之前',old:'原 CSV 期',current:'原起点至最新',tail:'2016 年至最新',long05:'2005 年至最新',long08:'2008 年至最新'};
+const historical=()=>['early','long05','long08'].includes(opt('sample'));
+const bench=()=>historical()?'沪深 300 价格指数':'510300 分红再投';
+const color=x=>'hsl(162 36% '+Math.max(68,Math.min(97,95-0.86*x))+'%)';
+function stats(){
+ const g=group(),v=g.grid[selected()];
+ const kpis=[['年化收益',pct(v.cagr)],['最大回撤',pct(v.dd)],['期末资产',money(v.final)],['成交笔数',v.tickets],['年单边换手',num(v.turnover)+' 倍'],['夏普比率',num(v.sharpe)]];
+ html('kpis',kpis.map(([label,x])=>'<div><small>'+label+'</small><strong>'+x+'</strong></div>').join(''));
+ txt('range',g.start+' → '+g.end+'　·　最深回撤从 '+v.peak+' 至 '+v.trough+'　·　平均股票仓位 '+pct(v.invested)+'　·　个股最高权重 '+pct(v.largest));
+ const notice=[];
+ if(historical())notice.push('2016 年以前部分退市股日线缺档，早期曾长时间空仓。此区间仅作压力测试。');
+ if(opt('sample').startsWith('long'))notice.push('全程未重置本金，也未限制单笔成交量。复利放大后，部分订单在开盘时可能无法成交。');
+ if(g.end==='2026-12-28')notice.push('11 月和 12 月仅作补充验证，ST 变更文件更新至 11 月 8 日。');
+ get('limitNote').hidden=!notice.length;txt('limitNote',notice.join(' '));
+ txt('benchmark',bench());
+ const sizes=['5','3','2'];
+ let table=heads(['频率',...sizes.map(n=>n+' 只')])+'<tbody>';
+ for(const f of ['W','B','M','Q']){
+   table+='<tr><td>'+D.freq[f]+'</td>';
+   for(const n of sizes){
+     const k=key(opt('rule'),n,f), stat=g.grid[k],chosen=selected()===k;
+     table+='<td><button type="button" data-n="'+n+'" data-f="'+f+'" aria-pressed="'+chosen+'" aria-label="'+D.freq[f]+n+'只，年化'+pct(stat.cagr)+'，回撤'+pct(stat.dd)+'" style="background:'+color(stat.cagr)+'">'+pct(stat.cagr)+'<small>'+pct(stat.dd)+'</small></button></td>';
+   }
+   table+='</tr>';
+ }
+ html('matrix',table+'</tbody>');
+ const base=g.grid[baseKey],k=selected(),delta=v.cagr-base.cagr;
+ txt('take',k===baseKey?'当前是比较基准。它每月检查一次，只在有空位时买入。以下原复现版偶尔会持有第六只。':
+ '比严格 5 只月调基准，年化'+(delta<0?'少 ':'多 ')+num(Math.abs(delta))+' 个百分点，回撤幅度'+(v.dd>=base.dd?'小 ':'大 ')+num(Math.abs(v.dd-base.dd))+' 个百分点。108 组同时校正后，差异'+(v.adjusted_p<.05?'达到':'没有达到')+' 5% 显著水平。');
+ const compare=[['当前选择',v],['原复现版 · 月调',g.legacy],['严格 5 只 · 月调',base],['重调等权 '+opt('n')+' 只 · 月调',g.equal[opt('n')]],[bench(),g.bench]];
+ html('compareTable','<table>'+heads(['口径','年化','最大回撤','年化波动','期末资产','成交','平均持股数'])+'<tbody>'+compare.map(([title,t])=>cells([title,pct(t.cagr),pct(t.dd),pct(t.vol),money(t.final??1e6*(1+t.total/100)),t.tickets??'—',t.mean_n?num(t.mean_n):'—'])).join('')+'</tbody></table>');
+ html('yearTable','<table>'+heads(['年度','当前选择','原复现版','严格 5 只月调',bench()])+'<tbody>'+keys(v.years).map(y=>cells([y,...[v.years,g.legacy.years,base.years,g.bench_years].map(a=>pct(a[y]))])).join('')+'</tbody></table>');
+ txt('roll','当前组合共 '+v.roll.count+' 个相互重叠的 36 月窗口，有 '+v.roll.beat+' 个跑赢本区间基准。滚动年化最低 '+pct(v.roll.low)+'，中位数 '+pct(v.roll.median)+'。区间首尾可能不满一年或一整月。');
+}
+
+function chart(){
+ const g=group(),id='curve',w=Math.floor(get(id).getBoundingClientRect().width),h=get(id).clientHeight;
+ if(w<150)return;
+ const dates=[g.start,...g.schedules],end=dates.length-1;
+ let series=[selected(),'legacy','benchmark'].map(s=>{
+   const a=[1]; for(const r of g.curve[s])a.push(a[a.length-1]*(1+r/100));
+   let high=1;
+   return drawdown?a.map(v=>{high=Math.max(high,v);return 100*(v/high-1)}):a;
+ });
+ const left=drawdown?48:37,right=w-9,top=12,bottom=h-26;
+ const lo=drawdown?Math.min(-5,Math.floor(Math.min(...series.flat())/5)*5):0;
+ const max=Math.max(...series.flat());
+ const step=[.25,.5,1,2,3,4,5,8,10,15,20,25,50,100].find(z=>z>=max/5)||Math.ceil(max/5);
+ const hi=drawdown?0:Math.ceil(max/step)*step;
+ const n=drawdown?4:Math.round(hi/step);
+ const X=i=>left+i/end*(right-left),Y=v=>bottom-(v-lo)/(hi-lo)*(bottom-top);
+ const line=(x1,y1,x2,y2,c)=>'<line x1="'+x1+'" x2="'+x2+'" y1="'+y1+'" y2="'+y2+'" stroke="'+c+'"/>';
+ const text=(x,y,t,align)=>'<text x="'+x+'" y="'+y+'" text-anchor="'+align+'">'+t+'</text>';
+ let marks='';
+ for(let j=0;j<=n;j++){
+   const v=lo+(hi-lo)*j/n, y=Y(v);
+   marks+=line(left,y,right,y,'#dce5e3')+text(left-6,y+4,(drawdown?num(v,Number.isInteger(v)?0:1)+'%':String(+v.toFixed(2))),'end');
+ }
+ const ticks=Math.min(7,Math.max(2,Math.floor((right-left)/83)));
+ for(let k=0;k<=ticks;k++){
+   let i=Math.round(k*end/ticks);
+   marks+=text(X(i),h-4,dates[i].slice(0,7),k===0?'start':k===ticks?'end':'middle');
+ }
+ const colors=['#006854','#3356a0','#819195'];
+ for(const j of [2,1,0]){
+   marks+='<polyline points="'+series[j].map((v,k)=>X(k).toFixed(1)+','+Y(v).toFixed(2)).join(' ')+'" fill="none" stroke="'+colors[j]+'" stroke-width="'+(j===0?2.6:1.8)+'" '+(j===1?'stroke-dasharray="6 4"':'')+' stroke-linecap="round" stroke-linejoin="round"/>';
+ }
+ html(id,marks+'<g id="cursor" pointer-events="none"></g>');
+ get('pointer').max=end;visual={X,Y,left,right,top,bottom,end,colors,dates,series};
+ point(Math.min(selectedMonth??end,end));
+ txt('chartTitle',drawdown?'相对月末高点的回撤':'月末净值 · 起点为 1');
+ get('ddBtn').setAttribute('aria-pressed',drawdown);
+ get('navBtn').setAttribute('aria-pressed',!drawdown);
+}
+function point(i){
+ if(!visual)return;
+ const {X,Y,series,dates,colors,top,bottom}=visual;
+ let marks='<line x1="'+X(i)+'" x2="'+X(i)+'" y1="'+top+'" y2="'+bottom+'" stroke="#a9b7b1" stroke-dasharray="2 3"/>';
+ const labels=['当前','原版','基准'];
+ let legend='<b>'+dates[i]+'</b>';
+ series.forEach((a,j)=>{
+   marks+='<circle cx="'+X(i)+'" cy="'+Y(a[i])+'" r="3.6" fill="'+colors[j]+'" stroke="white"/>';
+   legend+='<span>'+labels[j]+' <b>'+(drawdown?pct(a[i]):num(a[i],3))+'</b></span>';
+ });
+ get('pointer').value=i;html('cursor',marks);html('readout',legend);selectedMonth=i;
+}
+function heat(){
+ const results=D.cuts[opt('sample')], active=cuts.join('/');
+ let t=heads(['冷 / 热',...D.hot.map(h=>h+'%')])+'<tbody>';
+ for(let c of D.cold){
+   t+='<tr><td>'+c+'%</td>';
+   for(const h of D.hot){
+     const k=c+'/'+h,r=results[k];
+     t+='<td><button type="button" data-c="'+c+'" data-h="'+h+'" style="background:'+color(r.cagr)+'" aria-pressed="'+(active===k)+'" aria-label="冷线'+c+'%，热线'+h+'%，年化'+pct(r.cagr)+'">'+num(r.cagr,1)+'</button></td>';
+   }
+   t+='</tr>';
+ }
+ html('heat',t+'</tbody>');
+ const q=results[active];
+ txt('heatPeriod',profile[opt('sample')]);
+ txt('heatSummary','冷线 '+cuts[0]+'% · 热线 '+cuts[1]+'%　年化 '+pct(q.cagr)+'，最大回撤 '+pct(q.dd)+'。共 '+q.cold_months+' 个冷月、'+q.hot_months+' 个热月。与 20/90 相比，'+q.changed+' 个月的状态不同。');
+}
+function income(){
+ const period=opt('incomePeriod'),q=D.income[period][opt('book')],stats=q.stats;
+ txt('pnlTitle','100 万元本金 · 期间净利润');txt('pnl',num(q.total)+' 万元');
+ txt('incomeDate',stats.start+' 至 '+stats.end+'　·　'+stats.tickets+' 笔成交　·　年化 '+pct(stats.cagr)+'　·　最大回撤 '+pct(stats.dd)+'　·　收到税前现金分红 '+money(stats.div)+'元'+(['tail','current'].includes(period)?'　·　含最近两月试算':''));
+ const parts=q.parts,vals=Object.values(parts),min=Math.min(...vals,0),max=Math.max(...vals,0),zero=-min*100/(max-min);
+ const names={market:'主板等权市场',industry:'行业配置',residual:'个股与未解释',overnight:'调仓隔夜缺口',costs:'税费和滑点',inflow:'经营流入倍数',dividend:'高股息',mom:'中期动量',risk:'低波动',size:'较小市值'};
+ html('bridge',keys(parts).sort((a,b)=>parts[b]-parts[a]).map(k=>{
+  const x=parts[k],width=Math.abs(x)/(max-min)*100;
+  return '<div class="profit"><span>'+(names[k]||D.names[k])+'</span><span class="bar" style="--zero:'+zero+'%"><i class="'+(x<0?'neg':'')+'" style="left:'+(x<0?zero-width:zero)+'%;width:'+width+'%"></i></span><span>'+num(x)+'</span></div>';
+ }).join(''));
+ const name=c=>({'603986.SH':'兆易创新','601919.SH':'中远海控','601857.SH':'中国石油','600028.SH':'中国石化','600018.SH':'上港集团','601668.SH':'中国建筑','600741.SH':'华域汽车','002415.SZ':'海康威视','600019.SH':'宝钢股份'})[c]||'';
+ html('top','<table>'+heads(['证券','净贡献（万）','占利润'])+'<tbody>'+q.stocks.map(t=>cells([t.code+' '+name(t.code),num(t.pnl),pct(100*t.pnl/q.total)])).join('')+'</tbody></table>');
+ txt('stockNote','如果从一开始就排除贡献第一的 '+q.stocks[0].code+'，让下一个候选补位，年化从 '+pct(stats.cagr)+' 变为 '+pct(q.without)+'。这是事后检查集中风险。');
+ html('stateProfit',['cold','warm','hot'].map((k,j)=>'<div><small>'+['冷','温','热'][j]+' · '+q.states[k].n+' 个月</small><strong>'+num(q.states[k].pnl)+'</strong></div>').join(''));
+}
+function stable(){
+ const view=opt('residual'),names={net:'净现金流 / 市值',ep:'盈利 / 市值',dividend:'高股息',combined:'ROA / PB',risk:'低波动',roa:'高 ROA',value:'低 PB',growth:'净利增长'};
+ const header=heads(['选股特征','2008–15','2016–21','2021–26','近期 t 值']);
+ const format=x=>'<span class="'+escNum(x.mean)+'">'+num(x.mean,3)+(x.p_holm<.05?' ★':'')+'</span>';
+ const value=(tag,k)=>D.tests[tag][k][view];
+ html('ic','<table>'+header+'<tbody>'+['combined','value','roa','growth','ep','net','dividend','risk'].map(k=>cells([names[k],...['early','pre','known'].map(tag=>format(value(tag,k))),num(value('known',k).t)])).join('')+'</tbody></table>');
+ const x=value('known','combined');
+ const extra=view==='sector_only'?'只看行业内比较，组合信号仍有区分力。':view==='defensive'?'扣掉防御风格等影响后，独立优势变弱。':'再考虑构成公式的因子，没看到额外稳定优势。';
+ txt('rankCall','近期 ROA / PB 的平均秩相关为 '+num(x.mean,3)+'，稳健 t 值为 '+num(x.t)+'。'+extra+' 在 '+x.rolling+' 个重叠的 36 个月窗口中，有 '+x.positive36+' 个为正。');
+}
+function refresh(){stats();chart()}
+for(const id of ['n','rule','freq'])get(id).addEventListener('change',refresh);
+get('sample').onchange=()=>{selectedMonth=null;refresh();heat()};
+get('matrix').onclick=e=>{
+ const el=e.target.closest('button'); if(!el)return;
+ get('n').value=el.dataset.n;get('freq').value=el.dataset.f;refresh();get('matrix').querySelector('[aria-pressed="true"]').focus({preventScroll:true});
+};
+get('heat').onclick=e=>{
+ const el=e.target.closest('button');if(!el)return;
+ cuts=[+el.dataset.c,+el.dataset.h];heat();get('heat').querySelector('[aria-pressed="true"]').focus({preventScroll:true});
+};
+get('navBtn').onclick=()=>{drawdown=false;chart()};
+get('ddBtn').onclick=()=>{drawdown=true;chart()};
+get('pointer').oninput=e=>point(+e.target.value);
+get('curve').addEventListener('pointermove',e=>{
+ if(!visual)return;
+ const {left,right,end}=visual, x=e.clientX-get('curve').getBoundingClientRect().left;
+ point(Math.max(0,Math.min(end,Math.round((x-left)/(right-left)*end))));
+});
+for(const id of ['book','incomePeriod'])get(id).onchange=income;
+get('residual').onchange=stable;
+html('links','打开本机工作台　'+Object.entries({main:'主区间原版',m5:'严格 5 只',m3:'严格 3 只',m2:'严格 2 只',through_dec:'近十一年延长版',through_ref:'原起点延长版'}).map(([k,v])=>'<a href="http://127.0.0.1:7242/?section=records&amp;run='+D.ids[k]+'">'+v+'</a>').join('　'));
+function scrollers(){
+ document.querySelectorAll('.scroller').forEach(t=>t.classList.toggle('hint',t.scrollWidth>t.clientWidth+2));
+ const cell=get('heat').querySelector('[aria-pressed="true"]'),pane=get('heat').parentElement;
+ if(cell && pane.scrollWidth>pane.clientWidth){
+  const a=cell.getBoundingClientRect(),b=pane.getBoundingClientRect();
+  pane.scrollLeft+=a.x-b.x+a.width/2-b.width/2-22;
+ }
+}
+refresh();income();heat();stable();scrollers();
+window.addEventListener('resize',scrollers);
+document.querySelectorAll('details').forEach(d=>d.addEventListener('toggle',scrollers));
+new ResizeObserver(chart).observe(get('curve'));
+</script>
+</body></html>

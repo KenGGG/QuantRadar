@@ -53,6 +53,14 @@ def records(table, path, parsed, earliest):
     """Read original timestamps, rejecting the parser's missing-date fallback."""
     raw = path.read_bytes()
     stride, offset, _ = _FINANCE_LAYOUTS[table]
+    # Older issuers can end with a pre-1990 capital entry. The native reader
+    # omits that out-of-range period. Permit only a single complete trailing
+    # entry, never a missing record inside the series or a truncated file.
+    if table == 7004 and parsed and len(raw) == stride * (len(parsed) + 1):
+        tail_period, tail_announcement = unpack_from('<2q', raw, len(parsed) * stride + offset)
+        if 0 < tail_period < 631_152_000_000:
+            _raw_day(tail_announcement, 'announcement')
+            raw = raw[:len(parsed) * stride]
     if len(raw) != stride * len(parsed):
         raise ValueError(f'Unexpected QMT {table} record size')
     result = []
