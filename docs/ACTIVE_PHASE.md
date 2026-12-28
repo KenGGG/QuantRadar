@@ -1,3 +1,17 @@
+# 高息低估成长 · QuantRadar 交易复核与因子检验
+
+**Milestone** DIVIDEND_GROWTH_EVIDENCE
+
+**Goal** REPLAY_AND_FACTOR_TESTS
+
+**Status** PASSED · Milestone COMPLETE
+
+2026-12-28，QuantRadar2 离线引擎核对了 2021-10-15 至 2026-12-28 的高息低估成长交易。去重并标记两笔推定买入后，535 笔回放的累计收益、250 日年化和最大回撤与截图一致。独立信号在月首持仓中重合 555 / 608，未确认平台的完整选股和卖出实现。
+
+已核验 75 个规则版本在两个区间的 150 组回测、888 组费税与执行延迟情景、32 种门槛组合、400 个随机排序和逐笔账本。归母利润与分红池补位的合并结果受股票仓位影响。研究脚本、因子口径、限制和复核说明见[高息低估成长](../scripts/dividend_growth/README.md)。本地 HTML、PDF 和数据包位于 var/dividend-growth-20261228/output。未改动原始流水、在线策略库或实盘配置。没有排队目标。
+
+## 已完成里程碑
+
 # QuantRadar2 Active Phase
 
 Updated: 2026-10-13 (Asia/Shanghai).
