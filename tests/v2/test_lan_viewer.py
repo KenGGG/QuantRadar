@@ -1,11 +1,11 @@
-﻿"""Exercise the LAN boundary with simulated client addresses and a disposable API."""
+"""Exercise the LAN boundary with simulated client addresses and a disposable API."""
+
 import asyncio
 from ipaddress import IPv4Interface
 from pathlib import Path
 from runpy import run_path
 
 import httpx
-
 from quantradar2.api import create_app
 from quantradar2.runtime import Runtime
 
@@ -48,19 +48,35 @@ async def check_guard():
         async with browser(app, peer) as client:
             assert (await client.get("/")).status_code == 200
             response = await client.get("/", headers=HOME)
-            assert response.status_code == 200 and "<style>" in response.text and "只读" not in response.text
+            assert (
+                response.status_code == 200 and "<style>" in response.text and "只读" not in response.text
+            )
             assert (await client.get("/api/v2/health", headers=HOME)).status_code == 403
             assert (await client.get("/", headers={**HOME, "Sec-Fetch-Dest": "iframe"})).status_code == 403
             assert (await client.get("/", headers={"Origin": "https://example.org"})).status_code == 403
             assert (await client.get("/", headers={"Host": "example.org"})).status_code == 403
+            demo = await client.get("/after-close", headers=HOME)
+            assert demo.status_code == 200 and "飞书消息预览" in demo.text
+            assert "default-src 'none'" in demo.headers["content-security-policy"]
             before = len(calls)
-            for headers in ({}, {"Origin": "null"}, {"Origin": "https://example.org"},
-                            {"Origin": ORIGIN, "Sec-Fetch-Site": "cross-site"},
-                            {"Origin": ORIGIN, "Host": "wrong.local"}):
+            for headers in (
+                {},
+                {"Origin": "null"},
+                {"Origin": "https://example.org"},
+                {"Origin": ORIGIN, "Sec-Fetch-Site": "cross-site"},
+                {"Origin": ORIGIN, "Host": "wrong.local"},
+            ):
                 assert (await client.post("/api/v2/runs", headers=headers)).status_code == 403
-            client.headers.update({"Origin": ORIGIN, "Sec-Fetch-Site": "same-origin",
-                                   "Authorization": "unused", "Cookie": "test=unused"})
+            client.headers.update(
+                {
+                    "Origin": ORIGIN,
+                    "Sec-Fetch-Site": "same-origin",
+                    "Authorization": "unused",
+                    "Cookie": "test=unused",
+                }
+            )
             assert (await client.post("/assets/index.html")).status_code == 403
+            assert (await client.post("/after-close")).status_code == 403
             assert (await client.post("/api/v2/runs", data={"foo": "bar"})).status_code == 415
             assert len(calls) == before
             result = await client.patch("/api/v2/research/item?code=a%20b", json={"title": "中文"})
@@ -95,8 +111,12 @@ async def workbench_flow(app):
         item["source"] = "def initialize(context): pass"
         saved = (await client.put(path, json=item)).json()
         assert saved["revision"] == 2 and saved["source"] == item["source"]
-        body = {"revision_id": saved["revision_id"], "start_date": "2026-09-01", "end_date": "2026-09-04",
-                "data_requirements": {"securities": ["510300.XSHG"], "warmup_bars": 84}}
+        body = {
+            "revision_id": saved["revision_id"],
+            "start_date": "2026-09-01",
+            "end_date": "2026-09-04",
+            "data_requirements": {"securities": ["510300.XSHG"], "warmup_bars": 84},
+        }
         assert (await client.post("/api/v2/runs", json={})).status_code == 422
         created = await client.post("/api/v2/runs", json=body)
         assert created.status_code == 202

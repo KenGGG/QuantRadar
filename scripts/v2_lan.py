@@ -9,6 +9,7 @@ from pathlib import Path
 import httpx
 import uvicorn
 from fastapi import FastAPI, Request, Response
+from fastapi.responses import FileResponse
 
 ROOT = Path(__file__).resolve().parents[1]
 STATE = ROOT / "var/lan"
@@ -38,8 +39,9 @@ def viewer(interface, peers=(), *, transport=None):
             print(f"Rejected source {peer}", flush=True)
             return Response("Source address not allowed", 403)
         # Links from chats are cross-site even for top-level page navigation.
-        home_navigation = (
-            request.method == "GET" and request.scope["raw_path"] == b"/"
+        target = request.scope["raw_path"]
+        page_navigation = (
+            request.method == "GET" and target in {b"/", b"/after-close"}
             and headers.get("sec-fetch-mode") == "navigate"
             and headers.get("sec-fetch-dest") == "document"
         )
@@ -47,11 +49,15 @@ def viewer(interface, peers=(), *, transport=None):
             return Response("Unexpected host", 403)
         if headers.get("origin", origin) != origin:
             return Response("Unexpected origin", 403)
-        if headers.get("sec-fetch-site") in {"cross-site", "same-site"} and not home_navigation:
+        if headers.get("sec-fetch-site") in {"cross-site", "same-site"} and not page_navigation:
             return Response("Open the site home page directly", 403)
-        target = request.scope["raw_path"]
         if not target.startswith(b"/") or target.startswith(b"//"):
             return Response(status_code=400)
+        if target == b"/after-close" and request.method in {"GET", "HEAD"}:
+            return FileResponse(ROOT / "scripts/after_close/preview.html", media_type="text/html", headers={
+                "Cache-Control": "no-store", "Referrer-Policy": "no-referrer",
+                "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'",
+            })
         query = request.scope["query_string"]
         # On this computer, use the original workbench and its native origin.
         if peer == interface.ip and target == b"/" and request.method in {"GET", "HEAD"}:

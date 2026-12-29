@@ -103,6 +103,9 @@ New-NetFirewallRule -DisplayName 'QuantRadar Viewer 7243' -Direction Inbound -Ac
 当前主机的 QuantRadar Local Viewer 7243 将 http://127.0.0.1:7243/ 跳转至本机完整版 http://127.0.0.1:7242/，QuantRadar LAN Viewer 7243 提供局域网 HTTPS 入口。主机自身通过以太网地址打开首页也会跳转到本机完整版，其他设备在 HTTPS 下直接使用同一工作台。两个任务在开机延迟 30 秒及登录时触发，依赖原有 7242 服务。用 Start-ScheduledTask -TaskName 'QuantRadar LAN Viewer 7243' 启动，Stop-ScheduledTask -TaskName 'QuantRadar LAN Viewer 7243' 停止。任务异常失败后每分钟重试一次，最多五次，日志在 var/lan/viewer.log。任务运行时不要重复启动入口。
 
 前台运行时按 Ctrl+C 停止入口。停用后可在管理员 PowerShell 执行 `Remove-NetFirewallRule -DisplayName 'QuantRadar Viewer 7243'`。重启后如遇 502 请检查本机 7242 服务。证书一年到期后移走对应 crt 和 key 并重启，重新核对指纹。
+
+盘后提醒的[研究说明](../scripts/after_close/README.md)包含策略口径和复核步骤。主机可访问 http://127.0.0.1:7243/after-close ，手机可访问 https://192.168.8.118:7243/after-close 。这是静态消息样例，不会触发飞书或账户操作。
+
 ## 通过 Tailscale 旁路由访问
 
 手机仍使用 https://192.168.8.118:7243/ 。旁路由需发布 192.168.8.0/24 或 192.168.8.118/32 并在 Tailscale 管理端批准，访问策略需允许手机到主机 TCP 7243。默认源地址转换（SNAT）下主机看到旁路由的局域网地址，沿用局域网规则即可。若外部 Wi-Fi 也使用相同网段，先改用蜂窝网络测试。
