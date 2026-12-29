@@ -2,11 +2,11 @@
 
 **Milestone** LAN_ACCESS
 
-**Goal** LOCAL_AND_LAN_AUTOSTART
+**Goal** LOCAL_FULL_WORKBENCH
 
 **Status** PASSED · Milestone COMPLETE
 
-家庭网络 HTTPS 只读入口免登录，保留网段、跨站和写入限制。Windows 已放行以太网同网段 TCP 7243。匿名首页返回 200，390 像素 Edge 从外站点击链接直接加载策略列表。本机 HTTP 127.0.0.1:7243 与局域网 HTTPS 入口均配置 Windows 开机延迟 30 秒和登录触发，两个任务分别重启验证通过。未在实体手机上复核。
+主机通过两个 7243 地址打开首页均跳转至 7242 完整版。家庭网络其他设备通过 HTTPS 只读入口免登录，保留网段、跨站和写入限制。Windows 已放行以太网同网段 TCP 7243。匿名首页返回 200，390 像素 Edge 从外站点击链接直接加载策略列表。本机 HTTP 127.0.0.1:7243 与局域网 HTTPS 入口均配置 Windows 开机延迟 30 秒和登录触发，两个任务分别重启验证通过。未在实体手机上复核。
 
 ## 已完成的里程碑
 

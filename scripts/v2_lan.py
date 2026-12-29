@@ -53,6 +53,12 @@ def viewer(interface, peers=()):
         if not target.startswith(b"/") or target.startswith(b"//"):
             return Response(status_code=400)
         query = request.scope["query_string"]
+        # On this computer, use the original workbench and its native origin.
+        if peer == interface.ip and target == b"/":
+            return Response(status_code=302, headers={
+                "Location": "http://127.0.0.1:7242/" + ("?" + query.decode("ascii") if query else ""),
+                "Cache-Control": "no-store",
+            })
         url = httpx.URL("http://127.0.0.1:7242").copy_with(raw_path=target + (b"?" + query if query else b""))
         try:
             async with httpx.AsyncClient(trust_env=False, timeout=90) as client:

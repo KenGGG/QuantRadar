@@ -42,8 +42,11 @@ async def check_guard():
             assert (await client.get("/", headers={"Host": "example.org"})).status_code == 403
 
     local = module["viewer"](IPv4Interface("127.0.0.1/32"))
-    for peer, status in [("127.0.0.1", 200), ("192.168.8.33", 403)]:
+    for peer, status in [("127.0.0.1", 302), ("192.168.8.33", 403)]:
         transport = httpx.ASGITransport(app=local, client=(peer, 5000))
         async with httpx.AsyncClient(transport=transport, base_url="http://127.0.0.1:7243") as client:
-            assert (await client.get("/", headers={"Origin": "http://127.0.0.1:7243"})).status_code == status
+            response = await client.get("/", headers={"Origin": "http://127.0.0.1:7243"})
+            assert response.status_code == status
+            if status == 302:
+                assert response.headers["location"] == "http://127.0.0.1:7242/"
             assert (await client.post("/")).status_code == 403
