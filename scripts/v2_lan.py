@@ -25,6 +25,7 @@ def tailscale_peer(value):
 def viewer(interface, peers=()):
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     host = f"{interface.ip}:{PORT}"
+    origin = ("http://" if interface.ip.is_loopback else "https://") + host
     css = (ROOT / "frontend/src/v2/mobile.css").read_bytes()
 
     @app.middleware("http")
@@ -42,7 +43,7 @@ def viewer(interface, peers=()):
         )
         if headers.get("host") != host:
             return Response("Unexpected host", 403)
-        if headers.get("origin", "https://" + host) != "https://" + host:
+        if headers.get("origin", origin) != origin:
             return Response("Unexpected origin", 403)
         if headers.get("sec-fetch-site") in {"cross-site", "same-site"} and not home_navigation:
             return Response("Open the site home page directly", 403)
@@ -80,6 +81,10 @@ if __name__ == "__main__":
     parser.add_argument("address", help="Ethernet IPv4 with prefix, e.g. 192.168.8.118/24")
     options = parser.parse_args()
     interface = IPv4Interface(options.address)
+    if str(interface) == "127.0.0.1/32":
+        uvicorn.run(viewer(interface), host="127.0.0.1", port=PORT,
+                    proxy_headers=False, access_log=False)
+        sys.exit(0)
     if not any(interface.network.subnet_of(ip_network(n)) for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")):
         parser.error("Use a private LAN subnet")
     STATE.mkdir(parents=True, exist_ok=True)

@@ -11,7 +11,7 @@ original_send = httpx.AsyncClient.send
 
 
 async def mock_send(client, request, **kwargs):
-    if request.url.host == "127.0.0.1":
+    if request.url.host == "127.0.0.1" and request.url.port == 7242:
         return httpx.Response(200, text="<body></body>")
     return await original_send(client, request, **kwargs)
 
@@ -40,3 +40,10 @@ async def check_guard():
             assert (await client.post("/")).status_code == 403
             assert (await client.get("/", headers={"Origin": "https://example.org"})).status_code == 403
             assert (await client.get("/", headers={"Host": "example.org"})).status_code == 403
+
+    local = module["viewer"](IPv4Interface("127.0.0.1/32"))
+    for peer, status in [("127.0.0.1", 200), ("192.168.8.33", 403)]:
+        transport = httpx.ASGITransport(app=local, client=(peer, 5000))
+        async with httpx.AsyncClient(transport=transport, base_url="http://127.0.0.1:7243") as client:
+            assert (await client.get("/", headers={"Origin": "http://127.0.0.1:7243"})).status_code == status
+            assert (await client.post("/")).status_code == 403
