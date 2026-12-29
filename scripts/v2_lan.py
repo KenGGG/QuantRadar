@@ -16,7 +16,14 @@ STATE = ROOT / "var/lan"
 PORT = 7243
 
 
-def viewer(interface, password):
+def tailscale_peer(value):
+    address = ip_address(value)
+    if address not in ip_network("100.64.0.0/10"):
+        raise argparse.ArgumentTypeError("Expected a Tailscale IPv4 address")
+    return address
+
+
+def viewer(interface, password, peers=()):
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     host = f"{interface.ip}:{PORT}"
     auth = b"Basic " + base64.b64encode(f"qr:{password}".encode())
@@ -25,8 +32,11 @@ def viewer(interface, password):
     @app.middleware("http")
     async def guard(request: Request, call_next):
         headers = request.headers
-        if (ip_address(request.client.host) not in interface.network
-                or headers.get("host") != host
+        peer = ip_address(request.client.host)
+        if peer not in interface.network and peer not in peers:
+            print(f"Rejected source {peer}", flush=True)
+            return Response("Source address not allowed", 403)
+        if (headers.get("host") != host
                 or headers.get("origin", "https://" + host) != "https://" + host
                 or headers.get("sec-fetch-site") in {"cross-site", "same-site"}):
             return Response(status_code=403)
@@ -58,8 +68,10 @@ def viewer(interface, password):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
+    parser.add_argument("--tailscale-peer", action="append", type=tailscale_peer, default=[])
     parser.add_argument("address", help="Ethernet IPv4 with prefix, e.g. 192.168.8.118/24")
-    interface = IPv4Interface(parser.parse_args().address)
+    options = parser.parse_args()
+    interface = IPv4Interface(options.address)
     if not any(interface.network.subnet_of(ip_network(n)) for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")):
         parser.error("Use a private LAN subnet")
     STATE.mkdir(parents=True, exist_ok=True)
@@ -79,5 +91,5 @@ if __name__ == "__main__":
                         "-subj", "/CN=QuantRadar", "-addext", f"subjectAltName=IP:{interface.ip}"], check=True)
     subprocess.run([openssl, "x509", "-in", str(cert), "-noout", "-fingerprint", "-sha256"], check=True)
     print(f"https://{interface.ip}:{PORT}/  user: qr  password file: {password_file}", flush=True)
-    uvicorn.run(viewer(interface, password), host=str(interface.ip), port=PORT,
+    uvicorn.run(viewer(interface, password, options.tailscale_peer), host=str(interface.ip), port=PORT,
                 proxy_headers=False, access_log=False, ssl_certfile=str(cert), ssl_keyfile=str(key))

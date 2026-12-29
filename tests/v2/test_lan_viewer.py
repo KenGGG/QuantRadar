@@ -11,12 +11,13 @@ def test_lan_guard():
 
 
 async def check_guard():
-    viewer = run_path(str(Path(__file__).resolve().parents[2] / "scripts/v2_lan.py"))["viewer"]
-    app = viewer(IPv4Interface("192.168.8.118/24"), "test")
-    for peer in ("192.168.8.33", "192.168.9.33"):
+    module = run_path(str(Path(__file__).resolve().parents[2] / "scripts/v2_lan.py"))
+    allowed = module["tailscale_peer"]("100.99.1.2")
+    app = module["viewer"](IPv4Interface("192.168.8.118/24"), "test", [allowed])
+    for peer in ("192.168.8.33", "192.168.9.33", "100.99.1.2", "100.99.1.3"):
         transport = httpx.ASGITransport(app=app, client=(peer, 5000))
         async with httpx.AsyncClient(transport=transport, base_url="https://192.168.8.118:7243") as client:
-            if peer == "192.168.9.33":
+            if peer in {"192.168.9.33", "100.99.1.3"}:
                 assert (await client.get("/")).status_code == 403
                 continue
             assert (await client.get("/")).status_code == 401
