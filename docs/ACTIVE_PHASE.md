@@ -1,3 +1,15 @@
+# 飞书群模拟仓演示
+
+**Milestone** GROUP_PAPER_PREVIEW
+
+**Goal** SIMULATED_GROUP_MESSAGES
+
+**Status** PASSED · Milestone COMPLETE
+
+按用户指定的单个飞书群设计[消息预览](../scripts/after_close/preview.html)。历史模拟仓用 2026-05-28 至 06-01 的持仓和成交展示月末预案与模拟结果，另有独立数据预警。23 项测试及五种浏览器宽度验证通过。未绑定实际群、未发消息、未接券商、未启用提醒任务。没有排队目标。
+
+## 已完成的里程碑
+
 # 家庭工作台与盘后策略研究
 
 **Milestone** HOME_WORKBENCH_AND_DAILY_SIGNALS

@@ -9,6 +9,22 @@ import pytest
 review = run_path(str(Path(__file__).resolve().parents[2] / "scripts/after_close/review.py"))
 
 
+def test_group_demo_separates_the_plan_from_future_paper_fills():
+    html = (Path(__file__).resolve().parents[2] / "scripts/after_close/preview.html").read_text(encoding="utf8")
+    cards = {
+        part.split('"', 1)[0]: part.split("</article>", 1)[0]
+        for part in html.split('<article class="')[1:]
+    }
+    assert set(cards) == {"idle", "plan", "check", "alert"}
+    assert all("模拟仓" in card and "白马冷热切换" in card for card in cards.values())
+    assert "17,200 股" in cards["idle"] and "17,200 股" in cards["plan"]
+    assert "603893.SH" in cards["plan"] and "603893.SH" in cards["check"]
+    for value in ("3,000 股", "28.5714 元", "178.1780 元"):
+        assert value in cards["check"] and value not in cards["plan"]
+    assert ".SZ" not in cards["alert"] and ".SH" not in cards["alert"]
+    assert "<script" not in html and "<form" not in html
+
+
 def test_sessions_across_year_keep_initial_entry_separate():
     dates = ["2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-04", "2027-01-05"]
     assert list(review["reviews"](dates)) == [("2026-12-28", "2026-12-29"), ("2026-12-31", "2027-01-04")]

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>白马冷热切换 · 盘后提醒预览 | QuantRadar</title>
+<title>白马冷热切换 · 飞书群模拟仓演示 | QuantRadar</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;color:#162d42;background:#f3f6f8;font:15px/1.7 "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
@@ -42,6 +42,13 @@ article p{padding:14px 18px 0}
 article p:last-child{padding-bottom:16px;color:#486074}
 article b{margin-right:7px}
 .preview small{display:block;line-height:1.7;font-size:13px}
+.delivery{display:flex;align-items:baseline;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.delivery h2{margin:0}
+.delivery span{font-size:12px;color:#526a7c}
+.holdings{display:grid;grid-template-columns:1fr auto;gap:4px 12px;margin:12px 18px 0;border-top:1px solid #e4ebef;padding-top:10px;font-size:14px}
+.holdings dd{margin:0;text-align:right}
+.holdings dt,.holdings dd{font-variant-numeric:tabular-nums}
+.holdings .new{color:#006c61;font-weight:600}
 aside{border-left:1px solid #d3dfe6;padding-left:28px}
 aside p{margin-bottom:12px}
 .number{font-size:23px;font-weight:700;color:#006c61;display:block;line-height:1.4}
@@ -66,50 +73,64 @@ footer{font-size:13px;padding-top:6px}
 </style>
 </head>
 <body>
-<header><div><strong><i></i>QuantRadar</strong><span>研究预览 · 未启用推送</span></div></header>
+<header><div><strong><i></i>QuantRadar</strong><span>仅预览 · 未发送</span></div></header>
 <main>
-<p class="eyebrow">白马冷热切换 · 大 QMT 复现</p>
-<h1>盘后看计划，开盘再确认</h1>
-<p class="dim">每个交易日检查一次。原策略每月首个交易日调仓，普通交易日不因排名变化而换股。</p>
-<section class="flow" aria-label="跨年调仓示例，时间均为北京时间">
-<div><strong>12 月 29 日</strong><span>盘后检查数据</span></div>
-<div><strong>12 月 31 日</strong><span>收盘后预选</span></div>
-<div><strong>1 月 4 日</strong><span>09:31 复核</span></div>
+<p class="eyebrow">白马冷热切换 · 大 QMT 复现 · r1</p>
+<h1>模拟仓怎样完成一次换仓</h1>
+<p class="dim">用一次历史回测演示飞书群提醒。模拟组合从 <span style="white-space:nowrap">100 万元</span>起步，每月首个交易日调仓。未连接券商。</p>
+<section class="flow" aria-label="2026 年月末换仓示例，时间均为北京时间">
+<div><strong>5 月 28 日</strong><span>持仓不变</span></div>
+<div><strong>5 月 29 日</strong><span>盘后预选</span></div>
+<div><strong>6 月 1 日</strong><span>模拟成交</span></div>
 </section>
 <div class="columns">
 <section class="preview">
-<h2>飞书消息预览</h2>
+<div class="delivery"><h2>飞书群消息预览</h2><span>指定群 · 尚未绑定</span></div>
 <div class="pick" role="radiogroup" aria-label="选择示例">
-<input id="alert" type="radio" name="case" checked><label for="alert">数据预警</label>
 <input id="idle" type="radio" name="case"><label for="idle">不调仓</label>
-<input id="plan" type="radio" name="case"><label for="plan">换仓预案</label>
-<input id="check" type="radio" name="case"><label for="check">开盘复核</label>
+<input id="plan" type="radio" name="case" checked><label for="plan">换仓预案</label>
+<input id="check" type="radio" name="case"><label for="check">模拟成交</label>
+<input id="alert" type="radio" name="case"><label for="alert">数据预警</label>
 </div>
 <article class="alert">
-<h3><span>2026-12-29 16:18 · 本地文件检查快照</span>行情仍停在 12 月 28 日，暂不出清单</h3>
+<h3><span>白马冷热切换 · 模拟仓 · 2026-12-29 16:18</span>行情仍停在 12 月 28 日，暂不出清单</h3>
 <p><b>缺什么</b>沪深 300 和 242 只初筛股票都缺少当日日线。本机日历缓存也未覆盖当天。</p>
 <p><b>怎么处理</b>先更新日线、交易日历及 ST 记录，再重新检查。不要沿用昨日排名。</p>
 <p>下一交易日按月调规则无需换仓。数据异常和正常持有要分开看。</p>
 </article>
 <article class="idle">
-<h3><span>2026-05-28 盘后 · 历史情景</span>明天不调仓</h3>
-<p><b>5 月 29 日</b>尚未跨月。延续原策略状态，不根据今天的排名新增买卖。</p>
-<p><b>下一次检查</b>5 月 29 日收盘后，准备 6 月 1 日的月初调仓预案。</p>
-<p>无换仓计划，无需重复买入。</p>
+<h3><span>白马冷热切换 · 历史模拟仓 · 2026-05-28 盘后</span>5 月 29 日不调仓，继续持有 5 只</h3>
+<p>下一交易日尚未跨月，模拟仓没有新增买卖计划。</p>
+<dl class="holdings" aria-label="5 月 28 日模拟持仓">
+<dt>000792.SZ</dt><dd>13,900 股</dd>
+<dt>000807.SZ</dt><dd>17,200 股</dd>
+<dt>000975.SZ</dt><dd>21,200 股</dd>
+<dt>002027.SZ</dt><dd>88,700 股</dd>
+<dt>603986.SH</dt><dd>1,600 股</dd>
+</dl>
+<p>5 月 29 日收盘后，准备 6 月 1 日的月初调仓预案。</p>
 </article>
 <article class="plan">
-<h3><span>2026-05-29 盘后 · 历史模拟仓</span>6 月 1 日预案 · 热市，拟换一只</h3>
-<p><b>拟调出</b>000807.SZ 跌出前六。其余四只保留。</p>
-<p><b>候选调入</b>603893.SH 排名第五。若原仓可卖、卖出后空出一个位置，且该股可交易，再核算可买数量。</p>
-<p>盘后不预填成交价和股数。09:31 核对停牌、涨跌停和可用资金。</p>
+<h3><span>白马冷热切换 · 历史模拟仓 · 2026-05-29 盘后</span>6 月 1 日预案 · 热市，拟换一只</h3>
+<p><b>拟调出</b>000807.SZ 跌出前六，拟卖出模拟仓中的全部 17,200 股。</p>
+<p><b>候选调入</b>603893.SH 排名第五。只有原仓卖出、空出一个位置且候选可交易，才计算模拟买入数量。</p>
+<p><b>保留</b>000792.SZ、000975.SZ、002027.SZ、603986.SH。</p>
+<p>盘后不预填成交价或买入股数。下一交易日按开盘价模拟，结果见“模拟成交”。</p>
 </article>
 <article class="check">
-<h3><span>2024-10-08 09:31 · 历史日线开盘模拟</span>一只候选未通过，不追买</h3>
-<p><b>000001.SZ</b>开盘价 13.43 元，达到模型估算的涨停价。五只候选中，模拟买入四只。</p>
-<p><b>原策略处理</b>跳过这只，不自动用第六名递补。</p>
-<p>这次回放使用开盘价近似，不能证明真实 09:31 的成交情况。</p>
+<h3><span>白马冷热切换 · 历史模拟仓 · 2026-06-01 09:31</span>模拟换仓完成，持仓仍为 5 只</h3>
+<p><b>模拟卖出</b>000807.SZ，17,200 股，成交价 28.5714 元。</p>
+<p><b>模拟买入</b>603893.SH，3,000 股，成交价 178.1780 元。</p>
+<dl class="holdings" aria-label="6 月 1 日模拟换仓后持仓">
+<dt>000792.SZ</dt><dd>13,900 股</dd>
+<dt>000975.SZ</dt><dd>21,200 股</dd>
+<dt>002027.SZ</dt><dd>88,700 股</dd>
+<dt class="new">603893.SH · 新增</dt><dd class="new">3,000 股</dd>
+<dt>603986.SH</dt><dd>1,600 股</dd>
+</dl>
+<p>成交价按日线开盘价和模拟滑点计算。未产生真实委托。</p>
 </article>
-<small>四个独立样例，时间均为北京时间。页面不会自动更新，不发送消息，不读取实盘账户。证券代码仅用于复盘。</small>
+<small>前三项是连续的模拟仓回放。数据预警来自另一天的检查快照。时间均为北京时间，页面不自动更新。模拟数量仅用于复盘。</small>
 </section>
 <aside>
 <h2>回放告诉我们什么</h2>
@@ -120,13 +141,15 @@ footer{font-size:13px;padding-top:6px}
 </aside>
 </div>
 <section class="evidence">
-<h2>发提醒前，还要核对什么</h2>
+<h2>怎样读懂群里的提醒</h2>
+<details><summary>如果候选涨停，模拟仓会买入吗？</summary>
+<p>不会。另一次历史回放中，2024-10-08 的 000001.SZ 开盘价为 13.43 元，达到模型估算的涨停价。五只候选中模拟买入四只，未买入的那只也没有用第六名替补。</p></details>
 <details><summary>为什么财报齐了还需要预警？</summary>
 <p>242 只股票都有 2026 年三季报四类记录，241 只能计算所需单季指标。001248.SZ 的本地利润表缺少 2025 年三季报，无法按原口径计算单季同比。ST 文件修改日期为 11 月 8 日，后续变更尚未确认。以上是 12 月 29 日 16:18 的本地状态。</p></details>
-<details><summary>什么时候能给出数量？</summary>
-<p>先确认实际持仓、可卖股数和可用资金。原策略以卖出后的可用现金乘 99%，再除以空缺数，按当时价格、模拟滑点、费用和整手约束计算。卖不出时不预支回款。没有确认持仓时，只展示模拟组合。</p></details>
+<details><summary>模拟仓的股数怎么来？</summary>
+<p>盘后拟卖股数取自当日模拟仓。开盘模拟卖出后，用模拟可用现金的 99% 除以空缺数，按价格、滑点、费用和整手约束计算可买股数。卖不出就不预支回款。交易记录不使用任何群成员的账户数据。</p></details>
 <details><summary>如何避免发错或重复发？</summary>
-<p>绑定策略修订和一个飞书接收目标。每个交易日按预警、盘后预案、开盘复核分开发送，同一阶段仅发一次。内容变化时标明修订。复核失败时不把预案记成成交，错过执行窗口不补发过期交易提示。</p></details>
+<p>当前仅在本页预览，没有绑定群或发送消息。将来启用时只发到指定的一个飞书群，同一策略修订、交易日和阶段只发一次。内容变化时标明更正，复核失败不把预案记成成交。</p></details>
 <details><summary>依据与可复查的实现</summary>
 <p><a href="https://www.sse.com.cn/disclosure/dealinstruc/closed/c/c_20261224_10842072.shtml">上交所 2027 年休市安排</a> · <a href="https://github.com/ricequant/rqalpha/blob/master/rqalpha/mod/rqalpha_mod_sys_scheduler/scheduler.py">RQAlpha 交易日调度</a> · <a href="https://github.com/microsoft/qlib/blob/main/qlib/workflow/online/manager.py">Qlib 持续更新</a> · <a href="https://github.com/ZhuLinsen/daily_stock_analysis/blob/main/docs/notifications.md">飞书通知实现</a></p>
 </details>

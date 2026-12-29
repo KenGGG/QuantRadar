@@ -56,7 +56,9 @@ async def check_guard():
             assert (await client.get("/", headers={"Origin": "https://example.org"})).status_code == 403
             assert (await client.get("/", headers={"Host": "example.org"})).status_code == 403
             demo = await client.get("/after-close", headers=HOME)
-            assert demo.status_code == 200 and "飞书消息预览" in demo.text
+            assert demo.status_code == 200 and "飞书群消息预览" in demo.text
+            assert "指定群 · 尚未绑定" in demo.text and "未连接券商" in demo.text
+            assert "未发送" in demo.text
             assert "default-src 'none'" in demo.headers["content-security-policy"]
             before = len(calls)
             for headers in (
