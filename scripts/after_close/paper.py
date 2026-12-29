@@ -92,6 +92,18 @@ def ticker(symbol):
 
 def check_facts(facts, day):
     """Check *all* eligible members before the strategy's normal dropna step."""
+    required = {
+        "code",
+        "report_period",
+        "publication_date",
+        "pb_mrq",
+        "quarterly_roa",
+        "quarterly_roe",
+        "quarterly_profit_growth",
+        "quarterly_adjusted_profit",
+        "quarterly_operating_inflow",
+    }
+    require(required.issubset(facts.columns) and facts.columns.is_unique, "财务及估值字段缺失或重复。")
     require(not facts.empty and not facts.code.duplicated().any(), "成分股财务数据缺失或重复。")
     values = facts.drop(columns="code").astype(float)
     complete = values.apply(lambda col: col.map(isfinite)).all(axis=1)

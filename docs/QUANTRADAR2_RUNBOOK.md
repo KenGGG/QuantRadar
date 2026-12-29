@@ -104,7 +104,7 @@ New-NetFirewallRule -DisplayName 'QuantRadar Viewer 7243' -Direction Inbound -Ac
 
 前台运行时按 Ctrl+C 停止入口。停用后可在管理员 PowerShell 执行 `Remove-NetFirewallRule -DisplayName 'QuantRadar Viewer 7243'`。重启后如遇 502 请检查本机 7242 服务。证书一年到期后移走对应 crt 和 key 并重启，重新核对指纹。
 
-盘后提醒的[研究说明](../scripts/after_close/README.md)包含策略口径和复核步骤。主机可访问 http://127.0.0.1:7243/after-close ，手机可访问 https://192.168.8.118:7243/after-close 。这是静态消息样例，不会触发飞书或账户操作。
+盘后提醒的[使用说明](../scripts/after_close/README.md)包含单次操作、凭据更新和回执核验步骤。主机可访问 http://127.0.0.1:7243/after-close ，手机可访问 https://192.168.8.118:7243/after-close 。家庭网络内的设备在交易日收盘后可点击“运行并推送到群”，只运行固定的白马冷热切换模拟仓，向「投资建议」群推送当日结果，缺数据只发预警。打开页面或切换历史样例不会发送。无定时推送任务，不接券商。
 
 ## 通过 Tailscale 旁路由访问
 

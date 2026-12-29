@@ -9,7 +9,13 @@ from pathlib import Path
 import httpx
 import uvicorn
 from fastapi import FastAPI, Request, Response
-from fastapi.responses import FileResponse
+from fastapi.responses import HTMLResponse
+from starlette.concurrency import run_in_threadpool
+
+if __name__ == "__main__":
+    from after_close.panel import HEADERS, Panel
+else:
+    from scripts.after_close.panel import HEADERS, Panel
 
 ROOT = Path(__file__).resolve().parents[1]
 STATE = ROOT / "var/lan"
@@ -25,8 +31,9 @@ def tailscale_peer(value):
     return address
 
 
-def viewer(interface, peers=(), *, transport=None):
+def viewer(interface, peers=(), *, transport=None, panel=None):
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+    panel = panel or Panel(ROOT)
     host = f"{interface.ip}:{PORT}"
     origin = ("http://" if interface.ip.is_loopback else "https://") + host
     css = (ROOT / "frontend/src/v2/mobile.css").read_bytes()
@@ -54,10 +61,18 @@ def viewer(interface, peers=(), *, transport=None):
         if not target.startswith(b"/") or target.startswith(b"//"):
             return Response(status_code=400)
         if target == b"/after-close" and request.method in {"GET", "HEAD"}:
-            return FileResponse(ROOT / "scripts/after_close/preview.html", media_type="text/html", headers={
-                "Cache-Control": "no-store", "Referrer-Policy": "no-referrer",
-                "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'",
-            })
+            return HTMLResponse(await run_in_threadpool(panel.show), headers=HEADERS)
+        if target == b"/after-close/run":
+            if (request.method != "POST" or request.scope["query_string"]
+                    or headers.getlist("origin") != [origin]
+                    or headers.get("sec-fetch-site", "same-origin") != "same-origin"
+                    or headers.get("content-type", "").partition(";")[0] != "application/x-www-form-urlencoded"
+                    or headers.get("content-length") != "14"):
+                return Response(status_code=403)
+            started = await run_in_threadpool(panel.show, submit=await request.body())
+            if not started:
+                return Response("当日不可重复投递，请返回刷新状态。", 409, media_type="text/plain", headers=HEADERS)
+            return Response(status_code=303, headers={"Location": "/after-close", **HEADERS})
         query = request.scope["query_string"]
         # On this computer, use the original workbench and its native origin.
         if peer == interface.ip and target == b"/" and request.method in {"GET", "HEAD"}:

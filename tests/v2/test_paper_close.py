@@ -93,6 +93,44 @@ def test_guard_market_before_any_calls():
         live.fetch_market(p, "2026-12-29", {})
 
 
+def test_even_a_hold_requires_complete_input_columns():
+    with pytest.raises(paper.Gap, match="字段缺失"):
+        report("2026-12-29", facts().drop(columns="quarterly_profit_growth"))
+
+
+def test_submit_fresh_run_once_and_validate_returned_session(monkeypatch):
+    monkeypatch.setattr(live, "validate_revision", lambda _: None)
+    monkeypatch.setattr(live.clock, "sleep", lambda _: None)
+    events = []
+    ids = []
+    statuses = iter(["QUEUED", "RUNNING", "SUCCEEDED", "SUCCEEDED"])
+    frozen = datetime(2026, 12, 29, 17, 30, tzinfo=paper.CHINA)
+    day = "2026-12-29"
+
+    def handle(req):
+        nonlocal frozen
+        run_id = "1" * 32
+        events.append(req.method)
+        if req.method == "POST":
+            assert req.url.path == "/api/v2/runs"
+            return httpx.Response(202, json={"id": run_id})
+        assert req.url.path == f"/api/v2/runs/{run_id}"
+        payload = paper.request_for(day)
+        revision = payload.pop("revision_id")
+        payload["data_check"] = {"checked_at": frozen.isoformat()}
+        return httpx.Response(
+            200, json={"id": run_id, "request": payload, "revision_id": revision, "status": next(statuses)}
+        )
+
+    with httpx.Client(transport=httpx.MockTransport(handle), base_url=live.API) as c:
+        run = live.native_run(c, day, save_id=ids.append)
+        assert ids == [run] and events == ["POST", "GET", "GET", "GET"]
+        frozen = frozen.replace(hour=14)
+        with pytest.raises(paper.Gap, match="盘后数据"):
+            live.native_run(c, day, existing=run)
+        assert events.count("POST") == 1
+
+
 def test_no_replay_with_unapproved_revision():
     def handle(req):
         assert req.method == "GET"

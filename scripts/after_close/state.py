@@ -3,6 +3,7 @@
 import json
 import sqlite3
 from contextlib import closing, contextmanager
+from hashlib import sha256
 from pathlib import Path
 
 from . import live, snapshot
@@ -41,6 +42,14 @@ def compute(db, project: Path, day: str, *, reuse=None, refresh=False):
         )
 
     report = live.calculate(project, day, prior, existing, remember)
+    # A page may only show a report whose digest matches the recorded dispatch.
+    # Keep previews separate so recalculation cannot rewrite what Feishu accepted.
+    db.execute("""CREATE TABLE IF NOT EXISTS reports (
+        day TEXT NOT NULL, digest TEXT NOT NULL, body TEXT NOT NULL, PRIMARY KEY(day,digest))""")
+    db.execute(
+        "INSERT OR IGNORE INTO reports VALUES (?,?,?)",
+        (day, sha256(report.text.encode()).hexdigest(), report.text),
+    )
     if report.run_id:
         remember(report.run_id)
     if report.kind in ("hold", "plan"):

@@ -26,6 +26,7 @@ def main():
     action = cli.add_mutually_exclusive_group()
     action.add_argument("--send", action="store_true", help=f"发送到「{paper.GROUP}」")
     action.add_argument("--status", action="store_true", help="仅查询本机当日回执")
+    action.add_argument("--check-binding", action="store_true", help="仅检查当前用户能否读取加密配置")
     action.add_argument(
         "--retry-rejected", action="store_true", help="仅在修正明确拒绝或未建连的原因后手动重试"
     )
@@ -36,6 +37,9 @@ def main():
     now = datetime.now(paper.CHINA)
     day = now.date().isoformat()
     folder = binding.directory()
+    if args.check_binding:
+        binding.load(folder)
+        return 0
     with state.exclusive(folder) as db:
         receipt = delivery.lookup(db, day)
         if args.status:

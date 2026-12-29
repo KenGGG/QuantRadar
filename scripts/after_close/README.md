@@ -2,6 +2,12 @@
 
 **群机器人只接收当前交易日的模拟仓结果。** 目标为用户指定的「投资建议」群。2026-12-29 17:51:07，飞书接受了第一条数据预警，返回 code 0。未创建定时推送任务。没有读取实盘账户、连接券商或提交委托。
 
+## 手机和家庭电脑
+
+打开[家庭网络盘后页](https://192.168.8.118:7243/after-close)或[主机盘后页](http://127.0.0.1:7243/after-close)。北京时间交易日 15:00 后，点击“运行并推送到群”，几分钟后点“刷新状态”查看当天结果。当天已有回执、尚未收盘、休市或无法读取绑定时隐藏按钮。页面下方是历史样例，切换选项不会发送消息。
+
+所有已允许的家庭设备都有相同的单次触发能力。页面只接受同源表单提交的当日日期。按钮启动独立的本机进程，不能指定消息、群、策略源码或 URL。回执以本机记录为准，仅展示与已发送内容摘要相符的正文。机器人配置不经过浏览器。工作台能执行同一 Windows 用户的 Python 代码，DPAPI 无法隔离同一用户的程序，请只接入可信设备。
+
 ## 主机单次使用
 
 从本工作区根目录运行。使用现有 QuantRadar2 主机、只提供数据的大 QMT 服务和 Windows 当前用户。
@@ -13,7 +19,7 @@ $py = '..\..\.venv-v2\Scripts\python.exe'
 & $py -B -X utf8 -m scripts.after_close --send
 ```
 
-- `--status` 仅查当日回执。无参数会运行或复用本日的模拟任务，在控制台预览。只有 `--send` 会首次发送。补齐数据后可用 `--refresh` 在本机重算，无法绕过单日去重。
+- `--status` 仅查当日回执。`--check-binding` 检查当前用户可否读取加密配置，不发消息。无参数会运行或复用本日的模拟任务，在控制台预览。`--send` 执行首次发送。补齐数据后可用 `--refresh` 在本机重算，无法绕过单日去重。
 - 发送前将日期、摘要和投递中状态写入 SQLite。飞书明确拒绝或连接未建立时，修复原因后才可手动用 `--retry-rejected`。超时、回执不明和进程中断时先在群里核实，没有强制重发入口。盘前、休市及跨日不发送。
 - 唯一绑定存在 `%LOCALAPPDATA%\QuantRadar2\after-close`，使用 [Windows 当前用户 DPAPI](https://learn.microsoft.com/en-us/windows/win32/api/dpapi/nf-dpapi-cryptprotectdata) 加密。重置地址或启用签名后，在本机终端运行 `& $py -B -X utf8 -m scripts.after_close.binding` 按隐藏提示输入同一群的 Webhook 和可选签名密钥。不在网页、聊天或命令参数中输入。自定义机器人依据用户从群中复制的地址定位，回执无法独立证明群名或成员已读。参阅[飞书自定义机器人](https://open.feishu.cn/document/client-docs/bot-v3/add-custom-bot?lang=zh-CN)。
 - 真实盘后核验固定大 QMT 修订 `acbedb72`、日线开盘近似成交和 2021-10-15 起始 100 万元，用三季报更新后的 `4913f9ba` 核对上次状态。每个新日期在 7242 研究引擎中完整重放，核对策略摘要、模拟仓、成交、快照、220 个交易日与当日行情。持仓、现金或冷热状态出现历史漂移，或候选财报和估值有缺项时只生成预警。交易日核对依据[上交所 2026 年](https://www.sse.com.cn/disclosure/dealinstruc/closed/c/c_20251222_10802510.shtml)和[2027 年休市通知](https://www.sse.com.cn/disclosure/dealinstruc/closed/c/c_20261224_10842072.shtml)。未覆盖年度停止推断。
@@ -21,7 +27,7 @@ $py = '..\..\.venv-v2\Scripts\python.exe'
 
 ## 历史研究样例
 
-手机访问 [家庭网络预览](https://192.168.8.118:7243/after-close)，主机也能打开 [本机预览](http://127.0.0.1:7243/after-close)。这是标有日期的静态样例，不会随行情刷新。
+盘后页下方的[历史样例](preview.html)取自早期冻结回放，与上方的当日结果分开显示。
 
 ## 群里会看到什么
 
@@ -32,7 +38,7 @@ $py = '..\..\.venv-v2\Scripts\python.exe'
 | 2026-05-28 盘后 | 下一交易日不调仓，展示模拟仓的五只持股和数量 |
 | 2026-05-29 盘后 | 000807.SZ 拟调出 17,200 股，603893.SH 排名第五，保留另外四只。模拟卖出成功后才有空位，不预填买入股数 |
 | 2026-06-01 09:31 | 回测模拟卖出 000807.SZ 共 17,200 股，模拟买入 603893.SH 共 3,000 股。展示调整后的五只模拟持仓 |
-| 2026-12-29 16:18 | 独立的数据预警样例。行情不齐时暂停输出名单，未发生模拟成交 |
+| 2026-12-29 盘后 | 收盘行情更新后仍缺一只股票的单季同比指标。飞书只接收数据预警 |
 
 前三条来自同一份历史模拟账本。盘后预案用截止日收盘持仓和当日可用数据。模拟成交结果另取自次日回测流水，不将未来价格或买入数量写回预案。
 
@@ -79,7 +85,7 @@ $py = '..\..\.venv-v2\Scripts\python.exe'
 - 当时沪深 300、上证指数、深证成指和上述 242 只的最后日线均为 12 月 28 日。三季报四类记录已覆盖 242 只，其中 241 只可计算所需单季财务指标。001248.SZ 的本地 7002 利润表缺 2025 年三季报，缺少单季同比基数。这个检查没有验证完整 PB、除权数据或实时交易资格。
 - 早期试算中的三季报 35/246 属于旧快照和旧股票池。新检查按更新后的文件、当前初筛范围统计，二者不能直接相减。参见[迅投财务数据说明](https://dict.thinktrader.net/innerApi/data_function.html)。
 
-## 在 QuantRadar2 中实现
+## 研究依据和未启用的设想
 
 建议在“策略列表”提供“订阅盘后提醒”，选定修订、参数、模拟仓与唯一的飞书群。第一次只预览。普通研究策略需要明确提供可用于盘后的选股逻辑；依赖次日行情或盘中回调的策略只列待确认项。不要为任意策略伪造下一日行情，也不要把回测的最后一笔成交当成明日计划。
 
@@ -88,7 +94,7 @@ $py = '..\..\.venv-v2\Scripts\python.exe'
 | 交易日规则 | [BulletTrade 调度器](https://github.com/BulletTrade/bullet-trade/blob/main/bullet_trade/core/scheduler.py)、[RQAlpha 月度交易日规则](https://github.com/ricequant/rqalpha/blob/master/rqalpha/mod/rqalpha_mod_sys_scheduler/scheduler.py) | 复用已有引擎与 QMT。Windows 只负责唤醒，是否交易取决于交易所日历和策略规则 |
 | 连续状态 | [Qlib OnlineManager](https://github.com/microsoft/qlib/blob/main/qlib/workflow/online/manager.py) | 借鉴分期更新、状态保存和历史重放，保留既有引擎，无需安装 Qlib |
 | 发消息 | [daily_stock_analysis 通知模块](https://github.com/ZhuLinsen/daily_stock_analysis/blob/main/docs/notifications.md) | 将策略结果和通知分开，固定接收目标和模板，选股由确定性规则产生 |
-| 指定飞书群 | [飞书自定义群机器人](https://open.feishu.cn/document/client-docs/bot-v3/add-custom-bot?lang=zh-CN) | 如后续启用，只绑定指定群的机器人，启用签名校验。没有绑定时不发送，不回退到个人私信或其他群 |
+| 指定飞书群 | [飞书自定义群机器人](https://open.feishu.cn/document/client-docs/bot-v3/add-custom-bot?lang=zh-CN) | 仅允许指定群，支持签名校验。没有绑定时不发送，不回退到个人私信或其他群 |
 
 ### 运行和失败处理建议
 
@@ -109,4 +115,4 @@ $py = '..\..\.venv-v2\Scripts\python.exe'
 & $py -B -m pytest tests/v2/test_after_close_review.py tests/v2/test_lan_viewer.py -q
 ```
 
-第一个命令仅用冻结数据。第二个还读取执行时的本地文件，并按指定日期截取，文件更新后可能与当时观察不同。最初检查保存在主机的 `var/after-close/review.json`。页面为独立静态样例，命令不会刷新页面。
+第一个命令仅用冻结数据。第二个还读取执行时的本地文件，并按指定日期截取，文件更新后可能与当时观察不同。最初检查保存在主机的 `var/after-close/review.json`。以上历史复核命令不会触发群消息，也不会改变当天的回执。

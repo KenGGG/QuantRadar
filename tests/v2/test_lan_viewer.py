@@ -22,11 +22,11 @@ def browser(app, peer, origin=ORIGIN):
     )
 
 
-def test_lan_guard():
-    asyncio.run(check_guard())
+def test_lan_guard(tmp_path):
+    asyncio.run(check_guard(tmp_path))
 
 
-async def check_guard():
+async def check_guard(tmp_path):
     calls = []
 
     def upstream(request):
@@ -37,7 +37,8 @@ async def check_guard():
 
     transport = httpx.MockTransport(upstream)
     allowed = module["tailscale_peer"]("100.99.1.2")
-    app = module["viewer"](LAN, [allowed], transport=transport)
+    panel = module["Panel"](module["ROOT"], folder=tmp_path)
+    app = module["viewer"](LAN, [allowed], transport=transport, panel=panel)
     for peer in ("192.168.9.33", "100.99.1.3"):
         async with browser(app, peer) as client:
             assert (await client.get("/", headers={"X-Forwarded-For": "192.168.8.11"})).status_code == 403
@@ -57,8 +58,8 @@ async def check_guard():
             assert (await client.get("/", headers={"Host": "example.org"})).status_code == 403
             demo = await client.get("/after-close", headers=HOME)
             assert demo.status_code == 200 and "飞书群消息预览" in demo.text
-            assert "指定群 · 尚未绑定" in demo.text and "未连接券商" in demo.text
-            assert "未发送" in demo.text
+            assert "飞书群「投资建议」" in demo.text and "未连接券商" in demo.text
+            assert "机器人配置不可用" in demo.text and "<form" not in demo.text
             assert "default-src 'none'" in demo.headers["content-security-policy"]
             before = len(calls)
             for headers in (
@@ -69,6 +70,9 @@ async def check_guard():
                 {"Origin": ORIGIN, "Host": "wrong.local"},
             ):
                 assert (await client.post("/api/v2/runs", headers=headers)).status_code == 403
+                assert (
+                    await client.post("/after-close/run", data={"day": "2026-12-29"}, headers=headers)
+                ).status_code == 403
             client.headers.update(
                 {
                     "Origin": ORIGIN,

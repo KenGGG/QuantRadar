@@ -120,7 +120,10 @@ def evaluate(run, day, market, prior):
     require(audit["date"][:7] == day[:7], "本月调仓记录缺失。")
     members = provider.get_index_stocks(review.INDEX, day)
     require(len(members) == 300 and set(members) == market["members"], "沪深 300 成分与行情服务不一致。")
-    pool = [s for s in members if s.startswith(("60", "00")) and not provider.st.is_st(qmt(s), day)]
+    board = [s for s in members if s.startswith(("60", "00"))]
+    for s in set(board) | set(held):
+        require(provider.st.is_st(qmt(s), day) == (s in market["st"]), "历史 ST 标记与当日证券简称不一致。")
+    pool = [s for s in board if s not in market["st"]]
     require(pool, "沪深 300 主板候选池为空。")
     for s in {*pool, *held, review.INDEX, paper.BENCHMARK}:
         bar = provider._frame(s).loc[pd.Timestamp(day)]
@@ -145,7 +148,13 @@ def evaluate(run, day, market, prior):
             bar = provider.get_price(
                 s, end_date=day, count=1, fq="none", fields=["close", "high_limit"]
             ).iloc[-1]
-            require(isfinite(bar.high_limit) and bar.high_limit > 0, "涨停保护数据缺失。")
+            require(
+                isfinite(bar.high_limit)
+                and bar.high_limit > 0
+                and market["limits"].get(s)
+                and isclose(bar.high_limit, market["limits"][s], abs_tol=0.0051),
+                "涨停保护数据缺失或与当日证券信息不符。",
+            )
             if bar.close >= bar.high_limit:
                 protected.add(s)
     return paper.render(day, run.name, held, audit, facts, closes, protected)

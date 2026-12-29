@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>白马冷热切换 · 飞书群模拟仓演示 | QuantRadar</title>
+<title>白马冷热切换 · 盘后模拟仓 | QuantRadar</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;color:#162d42;background:#f3f6f8;font:15px/1.7 "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
@@ -20,6 +20,15 @@ h3{font-size:17px;line-height:1.5}
 main{padding-top:32px;padding-bottom:32px}
 .eyebrow{font-size:12px;font-weight:700;color:#096d65;letter-spacing:1.2px}
 .dim,small,footer{color:#526a7c}
+.live{padding:20px 22px;margin:18px 0 30px;border-radius:12px;background:#fff;border:1px solid #d3e0e7;border-left:4px solid #00806f;box-shadow:0 3px 14px #122d420a}
+.live .stamp{font-size:13px;color:#526a7c}
+.live h2{margin:6px 0;line-height:1.5}
+.live p{white-space:pre-line;overflow-wrap:anywhere;color:#344f62}
+.actions{display:flex;gap:20px;align-items:center;margin-top:12px;flex-wrap:wrap}
+.actions button,.actions a{line-height:1.4;display:inline-flex;min-height:44px;align-items:center}
+.actions button{font-family:inherit;font-size:15px;font-weight:600;background:#006c61;color:white;padding:10px 18px;border-radius:8px;border:0;cursor:pointer}
+.actions a{font-weight:600;font-size:14px;color:#006c61}
+.history{margin:0 0 5px;font-size:21px}
 .flow{margin:24px 0;display:grid;grid-template-columns:1fr 1fr 1fr;border-block:1px solid #cbd7de;padding:16px 0}
 .flow div{padding:0 20px;border-left:1px solid #cbd7de}
 .flow div:first-child{border:0;padding-left:0}
@@ -60,6 +69,7 @@ a{color:#145f99;text-underline-offset:3px}
 footer{font-size:13px;padding-top:6px}
 @media(max-width:740px){
  header div,main{padding-inline:16px}main{padding-top:21px}
+ .live{padding:14px;margin:14px 0 24px}.live h2{font-size:17px}.live p{font-size:14px}.live .stamp{font-size:12px}
  .columns{display:block}aside{padding:20px 0 0;border:none}
  .flow{margin:18px 0;padding:12px 0;grid-template-columns:1fr 1fr 1fr}
  .flow div{padding:0 8px}.flow div:last-child{padding-right:0}
@@ -73,11 +83,14 @@ footer{font-size:13px;padding-top:6px}
 </style>
 </head>
 <body>
-<header><div><strong><i></i>QuantRadar</strong><span>仅预览 · 未发送</span></div></header>
+<header><div><strong><i></i>QuantRadar</strong><span>模拟仓 · 盘后核验</span></div></header>
 <main>
-<p class="eyebrow">白马冷热切换 · 大 QMT 复现 · r1</p>
-<h1>模拟仓怎样完成一次换仓</h1>
-<p class="dim">用一次历史回测演示飞书群提醒。模拟组合从 <span style="white-space:nowrap">100 万元</span>起步，每月首个交易日调仓。未连接券商。</p>
+<p class="eyebrow">大 QMT 复现 · r1 · 月初调仓</p>
+<h1>白马冷热切换</h1>
+<p class="dim">仅模拟仓，未连接券商。未启用定时推送。</p>
+<!--paper-status-->
+<h2 class="history">历史换仓示例</h2>
+<p class="dim">以下样例来自历史模拟仓，切换选项不会发送消息。组合从 <span style="white-space:nowrap">100 万元</span>起步，每月首个交易日调仓。</p>
 <section class="flow" aria-label="2026 年月末换仓示例，时间均为北京时间">
 <div><strong>5 月 28 日</strong><span>持仓不变</span></div>
 <div><strong>5 月 29 日</strong><span>盘后预选</span></div>
@@ -85,7 +98,7 @@ footer{font-size:13px;padding-top:6px}
 </section>
 <div class="columns">
 <section class="preview">
-<div class="delivery"><h2>飞书群消息预览</h2><span>指定群 · 尚未绑定</span></div>
+<div class="delivery"><h2>飞书群消息预览</h2><span>历史样例 · 仅供回看</span></div>
 <div class="pick" role="radiogroup" aria-label="选择示例">
 <input id="idle" type="radio" name="case"><label for="idle">不调仓</label>
 <input id="plan" type="radio" name="case" checked><label for="plan">换仓预案</label>
@@ -93,10 +106,10 @@ footer{font-size:13px;padding-top:6px}
 <input id="alert" type="radio" name="case"><label for="alert">数据预警</label>
 </div>
 <article class="alert">
-<h3><span>白马冷热切换 · 模拟仓 · 2026-12-29 16:18</span>行情仍停在 12 月 28 日，暂不出清单</h3>
-<p><b>缺什么</b>沪深 300 和 242 只初筛股票都缺少当日日线。本机日历缓存也未覆盖当天。</p>
-<p><b>怎么处理</b>先更新日线、交易日历及 ST 记录，再重新检查。不要沿用昨日排名。</p>
-<p>下一交易日按月调规则无需换仓。数据异常和正常持有要分开看。</p>
+<h3><span>白马冷热切换 · 模拟仓 · 2026-12-29 盘后</span>财务指标缺项，暂停输出操作建议</h3>
+<p><b>核验范围</b>沪深 300 里初筛的 242 只主板股票都有当天收盘价。</p>
+<p><b>缺什么</b>241 只的财务及估值指标齐全，另有 1 只缺少计算单季利润同比所需的数据。</p>
+<p>本次只发预警，不沿用旧名单。</p>
 </article>
 <article class="idle">
 <h3><span>白马冷热切换 · 历史模拟仓 · 2026-05-28 盘后</span>5 月 29 日不调仓，继续持有 5 只</h3>
@@ -149,7 +162,7 @@ footer{font-size:13px;padding-top:6px}
 <details><summary>模拟仓的股数怎么来？</summary>
 <p>盘后拟卖股数取自当日模拟仓。开盘模拟卖出后，用模拟可用现金的 99% 除以空缺数，按价格、滑点、费用和整手约束计算可买股数。卖不出就不预支回款。交易记录不使用任何群成员的账户数据。</p></details>
 <details><summary>如何避免发错或重复发？</summary>
-<p>当前仅在本页预览，没有绑定群或发送消息。将来启用时只发到指定的一个飞书群，同一策略修订、交易日和阶段只发一次。内容变化时标明更正，复核失败不把预案记成成交。</p></details>
+<p>仅使用主机配置的「投资建议」群机器人。每个交易日只允许一条消息。飞书已接收或结果不明确时不会重发。只有明确拒绝或未建立连接时，才可在主机排查后手动重试。</p></details>
 <details><summary>依据与可复查的实现</summary>
 <p><a href="https://www.sse.com.cn/disclosure/dealinstruc/closed/c/c_20261224_10842072.shtml">上交所 2027 年休市安排</a> · <a href="https://github.com/ricequant/rqalpha/blob/master/rqalpha/mod/rqalpha_mod_sys_scheduler/scheduler.py">RQAlpha 交易日调度</a> · <a href="https://github.com/microsoft/qlib/blob/main/qlib/workflow/online/manager.py">Qlib 持续更新</a> · <a href="https://github.com/ZhuLinsen/daily_stock_analysis/blob/main/docs/notifications.md">飞书通知实现</a></p>
 </details>

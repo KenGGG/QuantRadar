@@ -62,7 +62,17 @@ def fetch_market(provider, day, holdings):
                 "当日行情日期、成交量或价格异常。",
             )
             closes[row.code] = row.close
-    return {"sessions": sessions, "members": members, "closes": closes}
+    st, limits = set(), {}
+    for code in universe:
+        if code in (review.INDEX, paper.BENCHMARK):
+            continue
+        info = provider.get_security_info(code, date=day)
+        name = info.get("InstrumentName")
+        require(info.get("InstrumentID") == code[:6] and name, "缺少当日证券状态。")
+        if "ST" in name.upper():
+            st.add(code)
+        limits[code] = info.get("UpStopPrice")
+    return {"sessions": sessions, "members": members, "closes": closes, "st": st, "limits": limits}
 
 
 def market_for(day, holdings):
