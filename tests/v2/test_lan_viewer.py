@@ -21,6 +21,11 @@ async def check_guard():
                 assert (await client.get("/")).status_code == 403
                 continue
             assert (await client.get("/")).status_code == 401
+            link = {"Sec-Fetch-Site": "cross-site", "Sec-Fetch-Mode": "navigate",
+                    "Sec-Fetch-Dest": "document"}
+            assert (await client.get("/", headers=link)).status_code == 401
+            assert (await client.get("/api/v2/health", headers=link)).status_code == 403
+            assert (await client.get("/", headers={**link, "Sec-Fetch-Dest": "iframe"})).status_code == 403
             client.auth = ("qr", "test")
             assert (await client.post("/")).status_code == 403
             assert (await client.get("/", headers={"Origin": "https://example.org"})).status_code == 403

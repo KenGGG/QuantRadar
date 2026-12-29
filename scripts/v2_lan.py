@@ -36,10 +36,18 @@ def viewer(interface, password, peers=()):
         if peer not in interface.network and peer not in peers:
             print(f"Rejected source {peer}", flush=True)
             return Response("Source address not allowed", 403)
-        if (headers.get("host") != host
-                or headers.get("origin", "https://" + host) != "https://" + host
-                or headers.get("sec-fetch-site") in {"cross-site", "same-site"}):
-            return Response(status_code=403)
+        # Links from chats are cross-site even for top-level page navigation.
+        home_navigation = (
+            request.method == "GET" and request.scope["raw_path"] == b"/"
+            and headers.get("sec-fetch-mode") == "navigate"
+            and headers.get("sec-fetch-dest") == "document"
+        )
+        if headers.get("host") != host:
+            return Response("Unexpected host", 403)
+        if headers.get("origin", "https://" + host) != "https://" + host:
+            return Response("Unexpected origin", 403)
+        if headers.get("sec-fetch-site") in {"cross-site", "same-site"} and not home_navigation:
+            return Response("Open the site home page directly", 403)
         if not secrets.compare_digest(headers.get("authorization", "").encode(), auth):
             return Response(status_code=401, headers={"WWW-Authenticate": 'Basic realm="QuantRadar read only"'})
         if request.method not in {"GET", "HEAD"}:
