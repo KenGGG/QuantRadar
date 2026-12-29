@@ -1,6 +1,25 @@
-# 白马冷热切换的盘后提醒方案
+# 白马冷热切换的模拟仓盘后提醒
 
-**建议保留月度交易节奏，每个交易日检查数据并发一条状态。** 月末收盘后列出下一交易日的条件计划，开盘再复核可交易性。本次只演示模拟仓，接收对象限定为用户指定的一个飞书群。具体群尚未绑定。当前交付是可复核的离线研究和[消息预览](preview.html)，没有安装提醒任务、读取券商账户、发消息或下单。
+**群机器人只接收当前交易日的模拟仓结果。** 目标为用户指定的「投资建议」群。2026-12-29 17:51:07，飞书接受了第一条数据预警，返回 code 0。未创建定时推送任务。没有读取实盘账户、连接券商或提交委托。
+
+## 主机单次使用
+
+从本工作区根目录运行。使用现有 QuantRadar2 主机、只提供数据的大 QMT 服务和 Windows 当前用户。
+
+```powershell
+$py = '..\..\.venv-v2\Scripts\python.exe'
+& $py -B -X utf8 -m scripts.after_close --status
+& $py -B -X utf8 -m scripts.after_close
+& $py -B -X utf8 -m scripts.after_close --send
+```
+
+- `--status` 仅查当日回执。无参数会运行或复用本日的模拟任务，在控制台预览。只有 `--send` 会首次发送。补齐数据后可用 `--refresh` 在本机重算，无法绕过单日去重。
+- 发送前将日期、摘要和投递中状态写入 SQLite。飞书明确拒绝或连接未建立时，修复原因后才可手动用 `--retry-rejected`。超时、回执不明和进程中断时先在群里核实，没有强制重发入口。盘前、休市及跨日不发送。
+- 唯一绑定存在 `%LOCALAPPDATA%\QuantRadar2\after-close`，使用 [Windows 当前用户 DPAPI](https://learn.microsoft.com/en-us/windows/win32/api/dpapi/nf-dpapi-cryptprotectdata) 加密。重置地址或启用签名后，在本机终端运行 `& $py -B -X utf8 -m scripts.after_close.binding` 按隐藏提示输入同一群的 Webhook 和可选签名密钥。不在网页、聊天或命令参数中输入。自定义机器人依据用户从群中复制的地址定位，回执无法独立证明群名或成员已读。参阅[飞书自定义机器人](https://open.feishu.cn/document/client-docs/bot-v3/add-custom-bot?lang=zh-CN)。
+- 真实盘后核验固定大 QMT 修订 `acbedb72`、日线开盘近似成交和 2021-10-15 起始 100 万元，用三季报更新后的 `4913f9ba` 核对上次状态。每个新日期在 7242 研究引擎中完整重放，核对策略摘要、模拟仓、成交、快照、220 个交易日与当日行情。持仓、现金或冷热状态出现历史漂移，或候选财报和估值有缺项时只生成预警。交易日核对依据[上交所 2026 年](https://www.sse.com.cn/disclosure/dealinstruc/closed/c/c_20251222_10802510.shtml)和[2027 年休市通知](https://www.sse.com.cn/disclosure/dealinstruc/closed/c/c_20261224_10842072.shtml)。未覆盖年度停止推断。
+- 12 月 29 日的两个指数和 242 只主板成分当日日线齐全，241 只能算出全部指标。001248.SZ 缺少用来计算单季同比的 2025 年三季度利润表记录。本地数据有缺口时不补零、不跳过、不把更早名单当成本次选股。
+
+## 历史研究样例
 
 手机访问 [家庭网络预览](https://192.168.8.118:7243/after-close)，主机也能打开 [本机预览](http://127.0.0.1:7243/after-close)。这是标有日期的静态样例，不会随行情刷新。
 
