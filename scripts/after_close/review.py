@@ -120,7 +120,7 @@ def verify_fills(path, comparisons):
     }
 
 
-def historical(run):
+def historical(run, *, provider=None):
     from quantradar2.dynamic_prepared import DynamicProvider, qmt
 
     prepared = run / "prepared"
@@ -132,7 +132,10 @@ def historical(run):
         or read(run / "request.json")["extras"]
     ):
         raise ValueError("Expected the completed default monthly white-horse revision")
-    provider = DynamicProvider(prepared)
+    if provider is None:
+        provider = DynamicProvider(prepared)
+    elif provider.directory.resolve() != prepared.resolve():
+        raise ValueError("Snapshot and run disagree")
     data = provider.dataset
     sessions = [s for s in data["calendar"] if data["run_start"] <= s <= data["run_end"]]
     with (run / "daily_records.csv").open(encoding="utf-8-sig") as file:

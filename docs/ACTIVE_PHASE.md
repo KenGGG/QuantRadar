@@ -1,3 +1,17 @@
+# 白马冷热切换 · 投资建议群盘后接入
+
+**Milestone** WHITE_HORSE_GROUP_DELIVERY
+
+**Goal** FEISHU_GROUP_DELIVERY
+
+**Status** ACTIVE
+
+接收群限定为「投资建议」，使用用户指定的自定义机器人。检验凭据隔离、去重及回执，首条只发当次状态或缺数预警。当前会话不能创建自动化任务。
+
+VERIFIED_PAPER_CLOSE 通过。固定修订的大 QMT 单次模拟覆盖 1,265 个交易日，核对 63 次选股及持仓连续性。2026-12-29 的 242 只候选有 241 只财务指标完整，本次仅生成数据预警。34 项测试通过。
+
+## 已完成的里程碑
+
 # 飞书群模拟仓演示
 
 **Milestone** GROUP_PAPER_PREVIEW
