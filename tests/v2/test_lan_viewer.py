@@ -1,0 +1,26 @@
+import asyncio
+from ipaddress import IPv4Interface
+from runpy import run_path
+from pathlib import Path
+
+import httpx
+
+
+def test_lan_guard():
+    asyncio.run(check_guard())
+
+
+async def check_guard():
+    viewer = run_path(str(Path(__file__).resolve().parents[2] / "scripts/v2_lan.py"))["viewer"]
+    app = viewer(IPv4Interface("192.168.8.118/24"), "test")
+    for peer in ("192.168.8.33", "192.168.9.33"):
+        transport = httpx.ASGITransport(app=app, client=(peer, 5000))
+        async with httpx.AsyncClient(transport=transport, base_url="https://192.168.8.118:7243") as client:
+            if peer == "192.168.9.33":
+                assert (await client.get("/")).status_code == 403
+                continue
+            assert (await client.get("/")).status_code == 401
+            client.auth = ("qr", "test")
+            assert (await client.post("/")).status_code == 403
+            assert (await client.get("/", headers={"Origin": "https://example.org"})).status_code == 403
+            assert (await client.get("/", headers={"Host": "example.org"})).status_code == 403

@@ -1,3 +1,15 @@
+# QuantRadar2 局域网与手机访问
+
+**Milestone** LAN_ACCESS
+
+**Goal** HTTPS_MOBILE_VIEW
+
+**Status** BLOCKED · 等待 Windows 管理员放行 TCP 7243
+
+本机服务保持不变。HTTPS 只读入口已通过鉴权、网段、跨站和写入限制测试，Edge 策略列表通过 320、390、430、768、1366 像素宽度检查。尚需确认防火墙规则并从另一台设备验收。
+
+## 已完成的里程碑
+
 # 高息低估成长 · QuantRadar 交易复核与因子检验
 
 **Milestone** DIVIDEND_GROWTH_EVIDENCE

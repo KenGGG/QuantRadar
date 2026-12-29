@@ -1,6 +1,6 @@
 # QuantRadar2 Windows 运行说明
 
-当前只提供本机可信策略研究与模拟回测。现有大 QMT Gateway 仍可能开放交易，V2 专用数据服务禁用 broker；不要把其他服务地址当作 V2 数据服务。
+策略编辑和模拟回测在主机上进行，局域网可选用只读入口。现有大 QMT Gateway 仍可能开放交易，V2 专用数据服务禁用 broker；不要把其他服务地址当作 V2 数据服务。
 
 ## 启动
 
@@ -81,3 +81,21 @@ BulletTrade 0.10.0 的 every_minute 回调为 09:30–11:29、13:00–14:59；QM
 原生 CLI 报告概览把首日收盘权益显示为“初始资金”；网页顶部显示 metrics 元数据中的引擎实际初始权益，并解释标签口径。原生 HTML 下载、CSV、指标均保留原内容，不由网页重新计算。缺 snapshot_selenium 时日历 PNG 不生成，日历 HTML 仍可用；首版无需安装该可选组件。
 
 验证中的 TestClient 弃用警告与 Vite 大包体提示已记录，不影响本次通过结果。前端使用生产构建访问 7242；源码变更后需重新执行 build:v2。
+
+## 局域网电脑与手机
+
+先确认主机 7242 服务正常。在本仓库根目录使用安装了 lan 或 dev 依赖的 Python 3.12，需 Git for Windows 自带的 OpenSSL 或 PATH 中的 openssl。当前同步工作区使用上级项目的虚拟环境。
+
+```powershell
+& '..\..\.venv-v2\Scripts\python.exe' -B scripts/v2_lan.py 192.168.8.118/24
+```
+
+首次使用时在管理员 PowerShell 放行本机以太网的指定端口。地址或子网变化后按实际值调整启动参数和规则。
+
+```powershell
+New-NetFirewallRule -DisplayName 'QuantRadar Viewer 7243' -Direction Inbound -Action Allow -Protocol TCP -LocalPort 7243 -LocalAddress 192.168.8.118 -RemoteAddress 192.168.8.0/24 -InterfaceAlias '以太网' -Profile Any
+```
+
+同网段设备打开 https://192.168.8.118:7243/ 。使用自签名证书，先与启动终端的 SHA-256 指纹核对。用户名 qr，密码在本仓库 var/lan/password。只向可信用户提供，登录后可以读取策略源码、报告和数据。不要共享私钥或映射到公网。仅代理 GET 和 HEAD，编辑、提交回测等按钮仍可能显示，但请求会被拒绝。手机可在表格内左右滑动。
+
+前台运行时按 Ctrl+C 停止入口。停用后可在管理员 PowerShell 执行 `Remove-NetFirewallRule -DisplayName 'QuantRadar Viewer 7243'`。重启电脑后需要重新启动本机 API 和入口。停服后移走密码文件可重新生成密码，证书一年到期后移走对应 crt 和 key 并重启，重新核对指纹。

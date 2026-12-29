@@ -10,6 +10,7 @@ import * as monaco from "monaco-editor";
 import EditorWorker from "monaco-editor/editor/editor.worker.js?worker";
 import "antd/dist/reset.css";
 import "./style.css";
+import "./mobile.css";
 import BacktestDetail from "./BacktestDetail";
 import Workbench from "./Workbench";
 import StrategyList from "./StrategyList";

@@ -1,0 +1,83 @@
+﻿"""Authenticated HTTPS viewer for the existing loopback API."""
+import argparse
+import base64
+import secrets
+import shutil
+import subprocess
+from ipaddress import IPv4Interface, ip_address, ip_network
+from pathlib import Path
+
+import httpx
+import uvicorn
+from fastapi import FastAPI, Request, Response
+
+ROOT = Path(__file__).resolve().parents[1]
+STATE = ROOT / "var/lan"
+PORT = 7243
+
+
+def viewer(interface, password):
+    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+    host = f"{interface.ip}:{PORT}"
+    auth = b"Basic " + base64.b64encode(f"qr:{password}".encode())
+    css = (ROOT / "frontend/src/v2/mobile.css").read_bytes()
+
+    @app.middleware("http")
+    async def guard(request: Request, call_next):
+        headers = request.headers
+        if (ip_address(request.client.host) not in interface.network
+                or headers.get("host") != host
+                or headers.get("origin", "https://" + host) != "https://" + host
+                or headers.get("sec-fetch-site") in {"cross-site", "same-site"}):
+            return Response(status_code=403)
+        if not secrets.compare_digest(headers.get("authorization", "").encode(), auth):
+            return Response(status_code=401, headers={"WWW-Authenticate": 'Basic realm="QuantRadar read only"'})
+        if request.method not in {"GET", "HEAD"}:
+            return Response('{"detail":"LAN access is read-only"}', 403, media_type="application/json")
+        target = request.scope["raw_path"]
+        if not target.startswith(b"/") or target.startswith(b"//"):
+            return Response(status_code=400)
+        query = request.scope["query_string"]
+        url = httpx.URL("http://127.0.0.1:7242").copy_with(raw_path=target + (b"?" + query if query else b""))
+        try:
+            async with httpx.AsyncClient(trust_env=False, timeout=90) as client:
+                result = await client.request(request.method, url)
+        except httpx.HTTPError:
+            return Response("Local API unavailable", 502)
+        data = result.content
+        if target == b"/" and result.status_code == 200:
+            data = data.replace(b"</head>", b"<style>" + css + b"</style></head>", 1)
+            data = data.replace(b"<body>", '<body><div style="background:#edf5ff;color:#244875;padding:6px;text-align:center">局域网只读 · 请在主机上编辑策略和运行回测</div>'.encode(), 1)
+        outgoing = {k: v for k, v in result.headers.items() if k in {"content-type", "content-disposition"}}
+        outgoing.update({"Cache-Control": "no-store", "X-Frame-Options": "DENY",
+                         "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer"})
+        return Response(data, result.status_code, headers=outgoing)
+
+    return app
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("address", help="Ethernet IPv4 with prefix, e.g. 192.168.8.118/24")
+    interface = IPv4Interface(parser.parse_args().address)
+    if not any(interface.network.subnet_of(ip_network(n)) for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")):
+        parser.error("Use a private LAN subnet")
+    STATE.mkdir(parents=True, exist_ok=True)
+    password_file = STATE / "password"
+    if not password_file.exists():
+        with password_file.open("x") as file:
+            file.write(secrets.token_urlsafe(18))
+    password = password_file.read_text().strip()
+    if len(password) < 18:
+        raise SystemExit("Invalid LAN password file")
+    openssl = shutil.which("openssl") or r"C:\Program Files\Git\usr\bin\openssl.exe"
+    cert = STATE / f"{interface.ip}.crt"
+    key = cert.with_suffix(".key")
+    if not cert.exists():
+        subprocess.run([openssl, "req", "-x509", "-newkey", "rsa:3072", "-nodes",
+                        "-keyout", str(key), "-out", str(cert), "-days", "365",
+                        "-subj", "/CN=QuantRadar", "-addext", f"subjectAltName=IP:{interface.ip}"], check=True)
+    subprocess.run([openssl, "x509", "-in", str(cert), "-noout", "-fingerprint", "-sha256"], check=True)
+    print(f"https://{interface.ip}:{PORT}/  user: qr  password file: {password_file}", flush=True)
+    uvicorn.run(viewer(interface, password), host=str(interface.ip), port=PORT,
+                proxy_headers=False, access_log=False, ssl_certfile=str(cert), ssl_keyfile=str(key))
