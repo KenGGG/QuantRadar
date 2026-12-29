@@ -2,6 +2,7 @@
 import argparse
 import shutil
 import subprocess
+import sys
 from ipaddress import IPv4Interface, ip_address, ip_network
 from pathlib import Path
 
@@ -70,6 +71,10 @@ def viewer(interface, peers=()):
 
 
 if __name__ == "__main__":
+    # Task Scheduler runs pythonw without a console.
+    if sys.stderr is None:
+        STATE.mkdir(parents=True, exist_ok=True)
+        sys.stdout = sys.stderr = (STATE / "viewer.log").open("a", encoding="utf-8", buffering=1)
     parser = argparse.ArgumentParser()
     parser.add_argument("--tailscale-peer", action="append", type=tailscale_peer, default=[])
     parser.add_argument("address", help="Ethernet IPv4 with prefix, e.g. 192.168.8.118/24")

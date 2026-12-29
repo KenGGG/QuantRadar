@@ -98,6 +98,8 @@ New-NetFirewallRule -DisplayName 'QuantRadar Viewer 7243' -Direction Inbound -Ac
 
 同网段设备打开 https://192.168.8.118:7243/ 。使用自签名证书，先与启动终端的 SHA-256 指纹核对。家庭网络入口免登录。所有能通过网段限制的设备均可读取策略源码、报告和数据，包括旁路由转发的设备。不要共享私钥或映射到公网。仅代理 GET 和 HEAD，编辑、提交回测等按钮仍可能显示，但请求会被拒绝。手机可在表格内左右滑动。
 
+当前主机已注册按需运行的 Windows 任务 QuantRadar LAN Viewer 7243。用 Start-ScheduledTask -TaskName 'QuantRadar LAN Viewer 7243' 启动，Stop-ScheduledTask -TaskName 'QuantRadar LAN Viewer 7243' 停止。任务异常失败后每分钟重试一次，最多五次，日志在 var/lan/viewer.log。任务运行时不要重复启动入口。
+
 前台运行时按 Ctrl+C 停止入口。停用后可在管理员 PowerShell 执行 `Remove-NetFirewallRule -DisplayName 'QuantRadar Viewer 7243'`。重启电脑后需要重新启动本机 API 和入口。证书一年到期后移走对应 crt 和 key 并重启，重新核对指纹。
 ## 通过 Tailscale 旁路由访问
 
