@@ -1,3 +1,17 @@
+# 家庭工作台与盘后策略研究
+
+**Milestone** HOME_WORKBENCH_AND_DAILY_SIGNALS
+
+**Goal** AFTER_CLOSE_DESIGN
+
+**Status** ACTIVE
+
+结合实际白马策略、数据质量、飞书与 GitHub 实现，验证离线提示方案。研究阶段不创建定时任务，不推送或交易。
+
+HOME_WORKBENCH 已完成。家庭网络 HTTPS 入口已切换为免登录完整版，保留网段与浏览器同源检查。10 项测试通过，临时库完成策略和回测写入流程，真实入口通过研究预检，模拟异机首页在五种宽度下打开编辑器。未在实体手机上复核。
+
+## 已完成的里程碑
+
 # QuantRadar2 局域网与手机访问
 
 **Milestone** LAN_ACCESS

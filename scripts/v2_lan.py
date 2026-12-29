@@ -1,4 +1,4 @@
-"""Subnet-restricted HTTPS viewer for the existing loopback API."""
+"""Serve the complete research workbench on a trusted home subnet."""
 import argparse
 import shutil
 import subprocess
@@ -13,6 +13,8 @@ from fastapi import FastAPI, Request, Response
 ROOT = Path(__file__).resolve().parents[1]
 STATE = ROOT / "var/lan"
 PORT = 7243
+UPSTREAM = httpx.URL("http://127.0.0.1:7242")
+WRITE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 
 
 def tailscale_peer(value):
@@ -22,7 +24,7 @@ def tailscale_peer(value):
     return address
 
 
-def viewer(interface, peers=()):
+def viewer(interface, peers=(), *, transport=None):
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     host = f"{interface.ip}:{PORT}"
     origin = ("http://" if interface.ip.is_loopback else "https://") + host
@@ -47,31 +49,44 @@ def viewer(interface, peers=()):
             return Response("Unexpected origin", 403)
         if headers.get("sec-fetch-site") in {"cross-site", "same-site"} and not home_navigation:
             return Response("Open the site home page directly", 403)
-        if request.method not in {"GET", "HEAD"}:
-            return Response('{"detail":"LAN access is read-only"}', 403, media_type="application/json")
         target = request.scope["raw_path"]
         if not target.startswith(b"/") or target.startswith(b"//"):
             return Response(status_code=400)
         query = request.scope["query_string"]
         # On this computer, use the original workbench and its native origin.
-        if peer == interface.ip and target == b"/":
+        if peer == interface.ip and target == b"/" and request.method in {"GET", "HEAD"}:
             return Response(status_code=302, headers={
                 "Location": "http://127.0.0.1:7242/" + ("?" + query.decode("ascii") if query else ""),
                 "Cache-Control": "no-store",
             })
-        url = httpx.URL("http://127.0.0.1:7242").copy_with(raw_path=target + (b"?" + query if query else b""))
+        # Validate against the public origin before building a new local request.
+        # Never forward browser cookies, credentials or proxy headers to 7242.
+        body = None
+        upstream_headers = {}
+        if request.method in WRITE_METHODS:
+            if (not request.url.path.startswith("/api/v2/")
+                    or headers.getlist("origin") != [origin]
+                    or headers.get("sec-fetch-site", "same-origin") != "same-origin"):
+                return Response("Same-origin API request required", 403)
+            body = await request.body()
+            if body:
+                if headers.get("content-type", "").partition(";")[0].strip().lower() != "application/json":
+                    return Response("Expected JSON", 415)
+                upstream_headers["Content-Type"] = "application/json"
+        elif request.method not in {"GET", "HEAD"}:
+            return Response(status_code=405)
+        url = UPSTREAM.copy_with(raw_path=target + (b"?" + query if query else b""))
         try:
-            async with httpx.AsyncClient(trust_env=False, timeout=90) as client:
-                result = await client.request(request.method, url)
+            async with httpx.AsyncClient(trust_env=False, timeout=90, transport=transport) as client:
+                result = await client.request(request.method, url, content=body, headers=upstream_headers)
         except httpx.HTTPError:
             return Response("Local API unavailable", 502)
         data = result.content
         if target == b"/" and result.status_code == 200:
             data = data.replace(b"</head>", b"<style>" + css + b"</style></head>", 1)
-            data = data.replace(b"<body>", '<body><div style="background:#edf5ff;color:#244875;padding:6px;text-align:center">局域网只读 · 请在主机上编辑策略和运行回测</div>'.encode(), 1)
         outgoing = {k: v for k, v in result.headers.items() if k in {"content-type", "content-disposition"}}
         outgoing.update({"Cache-Control": "no-store", "X-Frame-Options": "DENY",
-                         "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer"})
+                         "X-Content-Type-Options": "nosniff", "Referrer-Policy": "same-origin"})
         return Response(data, result.status_code, headers=outgoing)
 
     return app

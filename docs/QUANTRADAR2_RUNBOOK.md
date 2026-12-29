@@ -1,6 +1,6 @@
 # QuantRadar2 Windows 运行说明
 
-策略编辑和模拟回测在主机上进行，局域网可选用只读入口。现有大 QMT Gateway 仍可能开放交易，V2 专用数据服务禁用 broker；不要把其他服务地址当作 V2 数据服务。
+研究工作台在主机上执行策略。家庭网络入口和本机具有相同的研究操作权限。现有大 QMT Gateway 仍可能开放交易，V2 专用数据服务禁用 broker；不要把其他服务地址当作 V2 数据服务。
 
 ## 启动
 
@@ -96,9 +96,11 @@ BulletTrade 0.10.0 的 every_minute 回调为 09:30–11:29、13:00–14:59；QM
 New-NetFirewallRule -DisplayName 'QuantRadar Viewer 7243' -Direction Inbound -Action Allow -Protocol TCP -LocalPort 7243 -LocalAddress 192.168.8.118 -RemoteAddress 192.168.8.0/24 -InterfaceAlias '以太网' -Profile Any
 ```
 
-同网段设备打开 https://192.168.8.118:7243/ 。使用自签名证书，先与启动终端的 SHA-256 指纹核对。家庭网络入口免登录。所有能通过网段限制的设备均可读取策略源码、报告和数据，包括旁路由转发的设备。不要共享私钥或映射到公网。仅代理 GET 和 HEAD，编辑、提交回测等按钮仍可能显示，但请求会被拒绝。手机可在表格内左右滑动。
+同网段设备打开 https://192.168.8.118:7243/ 。使用自签名证书，先与启动终端的 SHA-256 指纹核对。手机可在表格内左右滑动。页面和 API 使用相同地址，浏览器写入需携带匹配的 Origin。工作台支持 POST、PUT、PATCH 和 DELETE，保留原服务的请求校验、版本记录与归档行为。
 
-当前主机的 QuantRadar Local Viewer 7243 将 http://127.0.0.1:7243/ 跳转至本机完整版 http://127.0.0.1:7242/，QuantRadar LAN Viewer 7243 提供局域网 HTTPS 入口。主机自身通过以太网地址打开首页也会跳转到本机完整版，其他设备仍只读。两个任务在开机延迟 30 秒及登录时触发，依赖原有 7242 服务。用 Start-ScheduledTask -TaskName 'QuantRadar LAN Viewer 7243' 启动，Stop-ScheduledTask -TaskName 'QuantRadar LAN Viewer 7243' 停止。任务异常失败后每分钟重试一次，最多五次，日志在 var/lan/viewer.log。任务运行时不要重复启动入口。
+**仅适用于全部设备均可信的家庭网络。** 入口免登录，共享同一个策略库。允许的设备可以读取源码、修改或归档策略、运行 Python、启动和停止研究任务，包括经旁路由转发的设备。执行策略可能访问主机上该进程有权限访问的文件和服务。源站检查只能减少跨站误操作，无法识别同网段用户。请隔离访客和不可信设备，限制旁路由访问范围，不要共享私钥或映射到公网。
+
+当前主机的 QuantRadar Local Viewer 7243 将 http://127.0.0.1:7243/ 跳转至本机完整版 http://127.0.0.1:7242/，QuantRadar LAN Viewer 7243 提供局域网 HTTPS 入口。主机自身通过以太网地址打开首页也会跳转到本机完整版，其他设备在 HTTPS 下直接使用同一工作台。两个任务在开机延迟 30 秒及登录时触发，依赖原有 7242 服务。用 Start-ScheduledTask -TaskName 'QuantRadar LAN Viewer 7243' 启动，Stop-ScheduledTask -TaskName 'QuantRadar LAN Viewer 7243' 停止。任务异常失败后每分钟重试一次，最多五次，日志在 var/lan/viewer.log。任务运行时不要重复启动入口。
 
 前台运行时按 Ctrl+C 停止入口。停用后可在管理员 PowerShell 执行 `Remove-NetFirewallRule -DisplayName 'QuantRadar Viewer 7243'`。重启后如遇 502 请检查本机 7242 服务。证书一年到期后移走对应 crt 和 key 并重启，重新核对指纹。
 ## 通过 Tailscale 旁路由访问
