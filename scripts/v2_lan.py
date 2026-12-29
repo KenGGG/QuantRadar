@@ -1,7 +1,5 @@
-﻿"""Authenticated HTTPS viewer for the existing loopback API."""
+"""Subnet-restricted HTTPS viewer for the existing loopback API."""
 import argparse
-import base64
-import secrets
 import shutil
 import subprocess
 from ipaddress import IPv4Interface, ip_address, ip_network
@@ -23,10 +21,9 @@ def tailscale_peer(value):
     return address
 
 
-def viewer(interface, password, peers=()):
+def viewer(interface, peers=()):
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     host = f"{interface.ip}:{PORT}"
-    auth = b"Basic " + base64.b64encode(f"qr:{password}".encode())
     css = (ROOT / "frontend/src/v2/mobile.css").read_bytes()
 
     @app.middleware("http")
@@ -48,8 +45,6 @@ def viewer(interface, password, peers=()):
             return Response("Unexpected origin", 403)
         if headers.get("sec-fetch-site") in {"cross-site", "same-site"} and not home_navigation:
             return Response("Open the site home page directly", 403)
-        if not secrets.compare_digest(headers.get("authorization", "").encode(), auth):
-            return Response(status_code=401, headers={"WWW-Authenticate": 'Basic realm="QuantRadar read only"'})
         if request.method not in {"GET", "HEAD"}:
             return Response('{"detail":"LAN access is read-only"}', 403, media_type="application/json")
         target = request.scope["raw_path"]
@@ -83,13 +78,6 @@ if __name__ == "__main__":
     if not any(interface.network.subnet_of(ip_network(n)) for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")):
         parser.error("Use a private LAN subnet")
     STATE.mkdir(parents=True, exist_ok=True)
-    password_file = STATE / "password"
-    if not password_file.exists():
-        with password_file.open("x") as file:
-            file.write(secrets.token_urlsafe(18))
-    password = password_file.read_text().strip()
-    if len(password) < 18:
-        raise SystemExit("Invalid LAN password file")
     openssl = shutil.which("openssl") or r"C:\Program Files\Git\usr\bin\openssl.exe"
     cert = STATE / f"{interface.ip}.crt"
     key = cert.with_suffix(".key")
@@ -98,6 +86,6 @@ if __name__ == "__main__":
                         "-keyout", str(key), "-out", str(cert), "-days", "365",
                         "-subj", "/CN=QuantRadar", "-addext", f"subjectAltName=IP:{interface.ip}"], check=True)
     subprocess.run([openssl, "x509", "-in", str(cert), "-noout", "-fingerprint", "-sha256"], check=True)
-    print(f"https://{interface.ip}:{PORT}/  user: qr  password file: {password_file}", flush=True)
-    uvicorn.run(viewer(interface, password, options.tailscale_peer), host=str(interface.ip), port=PORT,
+    print(f"https://{interface.ip}:{PORT}/", flush=True)
+    uvicorn.run(viewer(interface, options.tailscale_peer), host=str(interface.ip), port=PORT,
                 proxy_headers=False, access_log=False, ssl_certfile=str(cert), ssl_keyfile=str(key))
