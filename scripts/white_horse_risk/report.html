@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline';img-src data:;connect-src 'none';base-uri 'none';form-action 'none'">
+<title>白马冷热切换 · 止损与回撤 | QuantRadar</title>
+<style>
+:root{--ink:#142d3b;--pale:#ecf4f2;--teal:#006c62;--blue:#1e57a4;--muted:#536977;--line:#d8e1e5;--neg:#ab422d;--gray:#718394;--bg:#f6f8f9;--radius:16px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+a{color:var(--teal);text-decoration-thickness:1px;text-underline-offset:4px}
+header{background:#0d2a38;color:#fff;border-top:4px solid #5ed2ac}
+.wrap,main{width:min(1120px,94vw);margin:0 auto}
+header .wrap{padding:18px 0 32px}
+.flex,.mast,.controls,.chips,.title{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.mast,.title{justify-content:space-between}
+.brand{font-size:17px;font-weight:650;letter-spacing:.3px}.mast a{color:#dcf4ed;font-size:14px}
+.eyebrow{color:#9bdbcf;font-weight:600;font-size:13px;letter-spacing:1.5px;margin:29px 0 5px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(27px,3.2vw,41px);line-height:1.32;letter-spacing:-.4px}
+h2{font-size:clamp(19px,2vw,25px);line-height:1.42}
+h3{font-size:16px;margin-bottom:5px}
+header p{max-width:840px;color:#dbe6eb;margin-top:14px;line-height:1.8}
+nav{display:flex;gap:24px;overflow:auto;padding:14px 0 0;font-size:14px;white-space:nowrap}
+nav a{color:var(--muted);text-decoration:none;border-bottom:1px solid transparent}
+nav a:hover{border-color:var(--teal)}
+section,.tile{background:white;border:1px solid var(--line);border-radius:var(--radius);padding:24px;margin:18px 0;scroll-margin-top:16px}
+.guide,.triple{display:grid;gap:14px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.tile{margin:16px 0 0;padding:18px 20px}
+.tile b{font-size:20px;display:block;margin-bottom:6px}.tile p,.hint,.caption{font-size:13px;color:var(--muted)}
+.tile:nth-child(2){background:#e9f5f1;border-color:#c7e8dd}
+.small{font-size:12.5px;color:var(--muted)}
+.lead{margin:9px 0 16px;color:var(--muted)}
+.tag{background:var(--pale);color:var(--teal);border-radius:6px;display:inline-flex;padding:3px 9px;font-size:12px;font-weight:600;align-items:center}
+.controls{margin:18px 0 12px;gap:14px}
+label{display:grid;gap:4px;font-size:13px;color:var(--muted);min-width:0}
+select,input,button{font:inherit;color:var(--ink);background:#fff;border:1px solid #c8d6dc;border-radius:8px;padding:9px 12px;min-height:40px;max-width:100%;cursor:pointer}
+select,input{font-size:15px;min-width:0;width:100%}
+input{cursor:text}
+button{padding:7px 13px;min-height:36px;font-size:14px}
+select:focus-visible,button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible,svg:focus-visible{outline:3px solid #389dcb;outline-offset:3px}
+button:hover,button[aria-pressed=true]{color:var(--teal);border-color:#339a89;background:var(--pale)}
+button[aria-pressed=true]{font-weight:650}
+button:disabled{opacity:.45;cursor:default;background:white;border-color:var(--line)}
+.stretch{flex:1 1 210px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;background:#f4f8f8;border-radius:12px;margin:17px 0;padding:15px 0}
+.kpis>div{padding:0 19px;min-width:0;border-left:1px solid var(--line)}
+.kpis>div:first-child{border:none}
+.kpis strong{font-size:clamp(22px,2.45vw,30px);display:block;line-height:1.45;letter-spacing:-.3px}
+.kpis span,.kpis small{font-size:13px;display:block;color:var(--muted)}
+.good{color:var(--teal)!important}.bad{color:var(--neg)!important}
+.detail{padding:12px 15px;border-radius:10px;background:var(--pale);font-size:14px;margin:13px 0}
+.legend{display:flex;gap:16px;font-size:13px;flex-wrap:wrap}
+.legend span:before{content:"";display:inline-block;vertical-align:middle;width:22px;margin-right:6px;border-bottom:3px solid var(--teal)}
+.legend span:first-child:before{border-bottom:2px dashed var(--gray)}
+figure{margin:18px 0 2px}
+svg{display:block;width:100%;overflow:visible;touch-action:pan-y;cursor:crosshair;margin:12px 0 6px}
+figcaption{min-height:25px}
+svg text{fill:var(--muted);font:12px "Segoe UI",sans-serif}
+table{border-spacing:0;border-collapse:separate;width:100%;font-size:14px}
+.table{overflow:auto;max-width:100%;margin:15px 0}
+th,td{text-align:right;padding:10px 12px;white-space:nowrap;border-bottom:1px solid #e6edef}
+tr> :first-child{text-align:left;padding-left:12px}
+thead th{position:sticky;top:0;background:#eef3f6;color:#455f6d;font-size:13px;font-weight:600;z-index:1}
+tbody tr.active td{background:#eaf6f2;font-weight:600}
+td button{border:none;padding:0;min-height:24px;text-align:left;color:var(--teal);background:transparent;font-size:14px;text-decoration:underline;text-underline-offset:3px}
+.tall{max-height:380px}
+details{margin:15px 0 0}
+summary{cursor:pointer;color:var(--teal);font-weight:600}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.cols>div{min-width:0}.thin{border-top:1px solid var(--line);margin-top:18px;padding-top:16px}
+.callout{border-left:3px solid var(--teal);padding:4px 0 4px 13px;margin-top:13px}
+.nums{font-size:23px;line-height:1.4;font-weight:650;color:var(--teal);margin:3px 0 7px}
+.triple>div{padding:16px;background:#f3f7f8;border-radius:11px}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+.result{border-radius:12px;background:#eaf5f2;padding:18px;min-height:160px}
+.result b{font-size:24px;color:var(--teal);padding:5px 0;display:block}
+.result p{font-size:14px}
+hr{border:none;border-top:1px solid var(--line);margin:18px 0}
+footer{padding:4px 0 35px;font-size:13px;color:var(--muted)}
+ul{margin:10px 0;padding-left:21px}li{margin:7px 0}
+code{overflow-wrap:anywhere}
+@media(max-width:760px){
+.guide,.triple,.cols{grid-template-columns:1fr;gap:11px}.tile{margin:0;padding:13px 15px}.guide{margin-top:16px}.tile b{font-size:18px}.wrap,main{width:94vw}
+section{padding:16px;margin:14px 0}
+.controls label{flex:1 1 42%}.controls .stretch{flex-basis:100%}
+.kpis{grid-template-columns:1fr 1fr;row-gap:14px;padding:14px 0}
+.kpis>div{padding:0 12px}.kpis>div:nth-child(odd){border:0}
+.kpis span,.kpis small{font-size:12px}
+nav{gap:16px}.mast{gap:8px}.mast a{font-size:13px}
+.eyebrow{margin-top:22px}
+.chips{gap:7px}
+button{font-size:13px;padding:6px 10px}
+th,td{padding:8px 9px}
+.total{grid-template-columns:1fr}
+}
+@media(max-width:380px){.controls label,.form label{flex-basis:100%}.form{grid-template-columns:1fr}.brand{font-size:15px}.kpis strong{font-size:21px}.kpis>div{padding:0 8px}section{padding:14px}}
+@media print{body{background:white}.wrap,main{width:100%}section{break-inside:avoid}nav,.chips,.mast a,footer .flex{display:none}header{background:white;color:var(--ink)}header p,.eyebrow{color:var(--muted)}.table{max-height:none;overflow:visible}th,td{padding:5px;font-size:11px}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<div class="mast"><div class="brand">QuantRadar <span style="font-weight:400;color:#b4cdd2">／ 大 QMT 研究</span></div>
+<div class="flex"><a href="comparison.csv" download>全部对照表</a><a href="research.zip" download id="zip">离线研究包 ↓</a></div></div>
+<div class="eyebrow">白马冷热切换　·　月初调仓</div>
+<h1>个股连跌，何时减仓？</h1>
+<p>单靠连跌天数，常把还在赚钱的股票卖掉。亏 12% 减半，主区间回撤小了一些，年化改善却依赖少数交易。如果更在意账户少跌，直接控制总仓位的效果更稳定。</p>
+</div></header>
+<main>
+<nav aria-label="报告导航"><a href="#compare">策略对比</a><a href="#runs">连跌幅度</a><a href="#risk">账户仓位</a><a href="#robust">结果稳不稳</a><a href="#sells">逐笔记录</a><a href="#calc">触发价试算</a><a href="#basis">数据说明</a></nav>
+<div class="guide">
+<div class="tile"><h3>原规则 · 最多 5 只</h3><b>年化 26.11%　回撤 25.07%</b><p>只补空位，旧仓随涨跌变化。2018 年最大回撤期间累计有 17 只股票带来损失。</p></div>
+<div class="tile"><h3>个股亏 12% · 只减半一次</h3><b>年化 27.23%　回撤 23.62%</b><p>33 次减半后，22 次在随后 5 个交易日上涨。卖出的部分也会错过反弹。</p></div>
+<div class="tile"><h3>组合目标波动率 15%</h3><b>年化 19.94%　回撤 18.13%</b><p>按过去 60 日波动调仓，平均股票仓位 75.13%。波动率目标不能保证回撤上限。</p></div>
+</div>
+<div class="small" style="margin-top:10px">上方为固定摘要。主区间从 2016 年首个交易日至 2026 年 10 月 30 日，均为模拟，回撤按损失幅度显示。</div>
+<section id="compare">
+<div class="title"><h2>同一段行情，换一条规则</h2><span class="tag" id="range"></span></div>
+<div class="controls">
+<label>回测区间<select id="sample"></select></label>
+<label>持股方式<select id="book"><option value="strict">严格最多 5 只</option><option value="legacy">原复现版，偶尔 6 只</option></select></label>
+<label class="stretch">比较规则<select id="policy"></select></label>
+</div>
+<div id="quick" class="chips"></div>
+<p class="hint" id="warning" style="margin-top:12px"></p>
+<div class="kpis" id="kpis" aria-live="polite"></div>
+<p class="detail" id="interpret"></p>
+<figure aria-labelledby="charttitle">
+<div class="title"><h3 id="charttitle">每个月最深的账户回撤</h3><div class="legend"><span>不止损</span><span id="legend"></span></div></div>
+<svg id="curve" tabindex="0" role="img" aria-label="回撤对比折线图，方向键可切换月份"></svg>
+<figcaption class="caption" id="hover" aria-live="polite"></figcaption>
+</figure>
+<div id="matrix" class="table"></div>
+<p class="hint">点击规则名称切换上方图表。连跌按相邻可交易收盘的含息变化计算。回撤越小越好，年化、波动率和仓位均按百分比显示。</p>
+<details><summary>逐年收益和所选规则详情</summary><div id="year" class="table"></div><p id="more" class="hint"></p></details>
+</section>
+<section id="runs">
+<h2>连跌几天，和累计亏了多少，是两个问题</h2>
+<p class="lead">例如 10 元买入，先涨到 12 元，再连跌至 11.10 元。这一串跌了 7.5%，相对买入价还赚 11%。以下为严格 5 只的补充实验，和上方区间独立切换。</p>
+<div class="controls">
+<label>回测区间<select id="sg"><option value="main">主区间</option><option value="pre">原记录以前</option><option value="old">原 CSV 期</option><option value="current">原起点至最新</option></select></label>
+<label>至少连续下跌<select id="n"><option value="2">2 天</option><option value="3" selected>3 天</option><option value="5">5 天</option></select></label>
+<label>触发后<select id="part"><option value="False">整笔卖出</option><option value="True">只减半一次</option></select></label>
+</div>
+<div id="streak" class="table"></div>
+<p class="hint">本串累计跌幅用连跌开始前的收盘总价值作分母。连跌中首次同时满足条件即触发，平盘或上涨重新计数。回看涨跌从模拟卖出日原始开盘到第 5 个交易日开盘，含分红送转，停牌或样本不足的终点剔除。</p>
+<div class="thin">
+<h3>如果只看买入后亏损，多少才算触线？</h3>
+<div class="controls">
+<label>比较区间<select id="tg"><option value="main">主区间</option><option value="pre">原记录以前</option><option value="old">原 CSV 期</option><option value="current">原起点至最新</option></select></label>
+<label>持股方式<select id="tb"><option value="strict">严格最多 5 只</option><option value="legacy">原复现版</option></select></label>
+</div>
+<div id="threshold" class="table tall"></div>
+<p class="hint">看邻近几行的变化，避免只挑年化最高的一个数。亏损按买入支出含费用计算，12% 是待验证的观察线。</p>
+</div></section>
+<section id="timing">
+<div class="title"><h2>盘中跌到线，等不等收盘？</h2><a href="touch.csv" download>最低价触线后的 44 笔减半 ↓</a></div>
+<p class="lead">主区间里，个股一度亏到 12% 的 45 次信号中，24 次收盘时已回到线以上。把全天最低价留到收盘后检查，也能观察这些波动。</p>
+<div class="controls"><label>比较区间<select id="ig"><option value="main">主区间</option><option value="pre">原记录以前</option><option value="old">原 CSV 期</option><option value="current">原起点至最新</option></select></label>
+<label>触发规则<select id="ik"></select></label></div>
+<div id="timingTable" class="table"></div>
+<p class="hint">只看严格 5 只。信号与原本正常调出重叠时不计为单独止损。两种次日方案都用开盘近似。盘中方案只是假设，若跳空越过触发价，用较低的开盘价，否则用触发价，再扣滑点。买入当日、停牌和受限情形不能假设立刻卖出。额外滑点 0.5% 即 50 个基点。</p>
+</section>
+<section id="risk">
+<h2>要让整个账户少跌，先看仓位</h2>
+<p class="lead">月初每只股票分一份闲钱，涨多以后可能远超两成仓。严格 5 只的主区间里，单日最重持仓曾到 44.60%。下面改为每月重算老仓和新仓的目标金额。</p>
+<div class="controls">
+<label>回测区间<select id="cg"><option value="main">主区间</option><option value="pre">原记录以前</option><option value="old">原 CSV 期</option><option value="current">原起点至最新</option><option value="tail">2016 至最新</option></select></label>
+<label>选股过滤<select id="cv"><option value="base">原选股规则</option><option value="cfo_pos">增加近四季经营净现金流为正</option></select></label>
+<label>收盘后按哪个价格判断减半<select id="cp"><option value="close">收盘价</option><option value="low">当天最低价，仅原选股</option></select></label>
+</div>
+<div id="combined" class="table"></div>
+<p class="hint">左侧为单独控仓，右侧再加亏 12% 减半。减半后不回补该股，后续月初最多保留半份额度，直至正常调出。现金流筛选和组合叠加属于看过主结果后的探索。</p>
+<div class="cols thin"><div><h3>固定仓位</h3><p>例如总目标 70%，把账户金额的 70% 分成 5 份。每份约 14%，成交前另留 1% 的金额余量，买入按整手取整。仓位会随价格变动。</p></div>
+<div><h3>目标波动率</h3><p>每月用同一选股规则、不加止损的组合过去 60 日收益估算年化波动。目标 15%，观察到 25%，当月目标仓位就是 15 ÷ 25 = 60%。最高满仓，前 60 日不足时先用满仓。</p></div></div>
+</section>
+<section id="robust">
+<div class="title"><h2>减半带来的年化改善有多可靠？</h2><span class="tag">主区间 · 严格 5 只</span></div>
+<p class="lead">改动三个条件，额外收益就明显缩小。每次都从头算账户，保留后续连锁影响。</p>
+<div class="triple">
+<div><h3>取消最有利的三笔</h3><div class="nums">27.23% → 26.16%</div><p>不止损是 26.11%。逐笔取消止损后，挑出对年化帮助最大的三笔，再一起取消。</p></div>
+<div><h3>减半资金暂不参与补仓</h3><div class="nums">27.23% → 25.63%</div><p>把这笔现金单独留到原股正常调出。资金后续分给谁，对结果影响很大。</p></div>
+<div><h3>改为每月重调等权</h3><div class="nums">25.32% → 24.90%</div><p>在这套仓位规则上加入减半，回撤从 24.80% 降到 23.02%，年化同时下降。</p></div>
+</div>
+<div id="rolling" class="table"></div>
+<p class="hint">每次向前挪一个月，共 95 个重叠三年窗口。最后两列来自 4,000 次同步抽取连续 63 个交易日的模拟路径，展示差值中间 95% 的范围，单位为百分点。正数表示方向有利。窗口高度重叠，模拟比例不能当作未来成功率。</p>
+<p class="callout">同样的 33 次减仓机会，随机从当时可减的持仓里挑选，1,000 次对照的年化中位数为 25.11%。按亏损挑选比随机减仓更有针对性。能否长期胜过不止损，证据仍然不足。</p>
+</section>
+<section id="sells">
+<div class="title"><h2>卖完以后，又发生了什么？</h2><a href="reductions.csv" download>33 笔减半明细 ↓</a></div>
+<p class="lead">33 笔减半里，26 笔成交时已亏超过 12%。卖出部分平均亏 13.32%，最差一笔亏 17.00%。这里的成交盈亏包括税费、滑点和已分红，卖出后的股价变化按同股含息开盘价估算。</p>
+<div class="cols">
+<div class="callout"><h3>少受了一段损失 · 000975.SZ</h3><p>2026 年 5 月 28 日收盘亏 13.25%，次日开盘减半，卖出部分净亏 9.95%。再到 7 月 1 日正常调出时，股价含息续跌 29.43%。</p></div>
+<div class="callout"><h3>少吃了一段反弹 · 600919.SH</h3><p>2024 年 10 月 10 日减半，随后 5 个交易日上涨 12.53%。等到原规则调出时，较减半当日开盘已涨 29.73%。</p></div>
+</div>
+<details><summary>展开全部 33 笔，按成交日期倒序</summary><div id="events" class="table tall"></div>
+<p class="hint">原调出日是之后首次跌出保留名次且可卖的月初。不同持仓的价格涨跌不能直接相加成为组合收益。</p></details>
+</section>
+<section id="calc">
+<div class="title"><h2>试算一次收盘减仓线</h2><button id="reset" type="button">恢复示例</button></div>
+<p class="lead">自填假设数字，只在此页面计算。适用于同一笔买入且尚未减过仓的股票。成交前无额外加仓或配股。</p>
+<div class="cols">
+<div class="form" id="inputs">
+<label>买入总支出，含佣金（元）<input id="spent" type="number" value="10000" min="0.01" step="any"></label>
+<label>送转后持股数（股）<input id="qty" type="number" value="1000" min="1" step="1"></label>
+<label>累计收到分红（元）<input id="payout" type="number" value="0" min="0" step="any"></label>
+<label>当日收盘价（元）<input id="price" type="number" min="0.01" value="8.80" step="any"></label>
+<label>假设亏损线（%）<input id="cut" type="number" min="0.01" max="99.99" step="any" value="12"></label>
+<label>假设次日开盘价（元）<input id="next" type="number" min="0.01" step="any" value="8.50"></label>
+</div>
+<div class="result" id="answer" aria-live="polite"></div>
+</div>
+<p class="hint" style="margin-top:14px">触发价 =［买入总支出 ×（1 − 假设亏损线）− 已收到的分红］÷ 当前股数。比较用未四舍五入的结果。停牌不触发新信号。月初原本要调出的股票按正常卖出处理。</p>
+<div class="thin">
+<h3>单股止损，对整个账户能有多大影响？</h3>
+<p class="hint">独立示意。假设刚好跌 12% 就能成交，其他股票持平，不计分红、费用或滑点，卖出款留作现金。下方可把后续涨跌调成正数，看反弹时的差别。</p>
+<div class="controls">
+<label>买入时占账户比例（%）<input id="weight" type="number" min="1" max="100" value="20" step="any"></label>
+<label>触线后再涨跌（%）<input id="further" type="number" min="-100" max="300" value="-20" step="any"></label>
+<button id="fall">再跌 20%</button><button id="bounce">反弹 20%</button>
+</div>
+<p class="detail" id="riskanswer" aria-live="polite"></p>
+</div>
+</section>
+<section id="basis">
+<h2>如何读这份回测</h2>
+<ul>
+<li>数据来自本机大 QMT 冻结快照，最新 2026 年 12 月 28 日。主区间首个现金日 2015 年 12 月 31 日，初始 100 万元。年化按 250 个交易日折算，含首日。最大回撤按每日收盘净值相对历史最高点的跌幅计算。盘中回撤可能更大。</li>
+<li>原策略使用当时的沪深 300 主板成分和已公开财报，按 220 日指数位置分冷温热。每月首日按排名保留前六中的旧仓，严格版最多五只，原复现版可能六只。比较策略只使用相应时点已知的信号。</li>
+<li>收盘确认，最早次日开盘执行。原始开盘价单边加减 0.10% 滑点，双边佣金各 0.025%，最低 5 元，卖出税固定 0.10%，股息按税前记账。现金无息。沿用原模型的停牌、涨跌停和昨日涨停限制，受阻的止损后续重试。未逐笔模拟排队、冲击和流动性。</li>
+<li>主区间之后的两个月存在 ST 历史更新边界，早期有 24 只股票日线缺档，长期复利未限制成交容量。延长窗口仅作敏感性检验。原 CSV 期指记录覆盖的日期，改变持仓上限或止损后不再逐笔复现 CSV。</li>
+<li id="verified"></li>
+</ul>
+<p class="hint">本地研究用途。没有接入账户、发出通知或提交委托。历史回测和模拟风险目标均不保证未来结果。</p>
+</section>
+<footer>
+<div class="flex"><a href="study.md" download>中文研究说明</a> · <a href="streaks.csv" download>连续跌幅实验</a> · <a href="combinations.csv" download>组合仓位实验</a> · <a href="strategy.py" download>QuantRadar 回测示例</a> · <a href="manifest.json" download>文件校验清单</a></div>
+<p style="margin-top:10px">离线版请先完整解压。完整结果、检验程序与运行说明在研究包内。原始行情与财报留在本机。</p>
+</footer>
+</main>
+<script type="application/json" id="evidence">__EVIDENCE__</script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id),D=JSON.parse($("evidence").textContent);
+const num=(n,d=2)=>Number(n).toFixed(d).replace("-","−"),pct=n=>num(n)+"%",abs=n=>pct(Math.abs(n)),pp=n=>(n>0?"+":"")+num(n);
+const val=id=>$(id).value;
+const table=(id,heads,rows)=>{$(id).innerHTML="<table><thead><tr>"+heads.map(z=>"<th>"+z+"</th>").join("")+"</tr></thead><tbody>"+rows.map(([cl,...fields])=>'<tr class="'+cl+'">'+fields.map(v=>"<td>"+v+"</td>").join("")+"</tr>").join("")+"</tbody></table>"};
+const escName=k=>D.names[k][0],opt=(key,name)=>new Option(name,key);
+const short={hold:"不止损",half12:"收盘亏 12% 减半",lowhalf12:"最低价亏 12% 减半",loss12:"亏 12% 清仓",loss5:"亏 5% 清仓",down3:"连跌 3 天",down5:"连跌 5 天",target15:"目标波动 15%",eq70:"七成等权",cashflow:"净现金流为正"};
+const title=k=>k==="lowhalf12"?"最低价触线次日减半":short[k]||escName(k);
+const get=()=>D.samples[val("sample")], data=()=>get()[val("book")];
+for(const [k,g] of Object.entries(D.samples))$("sample").add(opt(k,g.label));
+for(const [k,n] of Object.entries(short)){
+ if(k==="hold")continue;
+ let b=document.createElement("button");b.textContent=n;b.dataset.key=k;b.onclick=()=>selectKey(k);$("quick").appendChild(b)
+}
+function selectKey(k){if(!data()[k])return;$("policy").value=k;render()}
+function rebuild(){
+ const saved=val("policy")||"half12",sel=$("policy");sel.replaceChildren();
+ const groups={};
+ for(const k of Object.keys(data())){
+   const group=D.names[k][1];
+   if(!groups[group]){let x=document.createElement("optgroup");x.label=group;groups[group]=x;sel.appendChild(x)}
+   groups[group].appendChild(opt(k,escName(k)))
+ }
+ selectKey(data()[saved]?saved:"half12")
+}
+function amount(label,main,sub,cl=""){return '<div><span>'+label+'</span><strong>'+main+'</strong><small class="'+cl+'">'+sub+'</small></div>'}
+function diff(x){return Math.abs(x)<.005?"与不止损持平":(x>0?"多 ":"少 ")+num(Math.abs(x))+" 个百分点"}
+function style(x){return Math.abs(x)<.005?"":x>0?"good":"bad"}
+function render(){
+ const k=val("policy"),d=data(),r=d[k],base=d.hold,a=get(),g=val("sample");
+ $("range").textContent=a.start+" 至 "+a.end;
+ $("quick").querySelectorAll("button").forEach(b=>{b.disabled=!d[b.dataset.key];b.setAttribute("aria-pressed",k===b.dataset.key)});
+ $("warning").textContent=({early:"早期档案有缺失，空仓较多。",long05:"早期档案有缺失，长期复利未限制成交量。",long08:"早期档案有缺失，长期复利未限制成交量。",current:"含 2026 年 11 至 12 月的 ST 历史更新边界。",tail:"含 2026 年 11 至 12 月的 ST 历史更新边界。",old:"覆盖原始交易记录的日期，改变规则后持仓与原始记录会有差异。",pre:"原交易记录开始前，独立起步。",main:"首日持有现金，2016 年首个交易日建仓。"})[g]+" 下方变化均相对本区间、同一持股方式的不止损版本。";
+ const da=r.cagr-base.cagr,dd=r.dd-base.dd;
+ $("kpis").innerHTML=amount("扣交易成本后年化",pct(r.cagr),diff(da),style(da))+amount("最大回撤幅度",abs(r.dd),diff(-dd),style(dd))+amount("平均股票仓位",pct(r.invested),"不止损 "+pct(base.invested))+amount("回撤至少 20% 的天数",r.deep20+" 天","不止损 "+base.deep20+" 天");
+ let hint=escName(k)+"。最深回撤从 "+r.peak+" 到 "+r.trough+"，"+(r.recovered?r.recovered+" 回到前高。":"截至期末尚未回到前高。");
+ if(r.stops)hint+=" 单独触发卖出 "+r.stops+" 次，"+r.deferred+" 次受阻后成交。"+(r.forward?"卖出后 5 个交易日有 "+r.forward[0]+" / "+r.forward[1]+" 次上涨。":"");
+ if(r.ref==="eq100")hint+=" 这条规则会重新分配老仓。单独月调等权的年化 "+pct(d.eq100.cagr)+"，回撤 "+abs(d.eq100.dd)+"。";
+ $("interpret").textContent=hint;
+ $("legend").textContent=title(k);
+ const keys=[...new Set(["hold",k,"down3","down5","loss5","loss8","loss10","loss12","half12","lowhalf12","trail10","eq100","eq70","target15","target12","cashflow"])].filter(q=>d[q]);
+ table("matrix",["规则","年化收益","最大回撤","最差单日","最差月份","平均仓位","年化波动","止损成交"],keys.map(i=>{const q=d[i];return [i===k?"active":"",'<button data-k="'+i+'">'+title(i)+'</button>',pct(q.cagr),abs(q.dd),pct(q.worst_day),pct(q.worst_month),pct(q.invested),pct(q.vol),q.stops||"—"]}));
+ table("year",["年份","不止损","所选规则","差值（百分点）"],Object.entries(r.yr).map(([y,ret])=>["",y,pct(base.yr[y]),pct(ret),pp(ret-base.yr[y])]));
+ $("more").textContent="全期 "+r.tickets+" 笔成交。单一股票最高权重 "+pct(r.largest)+"，夏普比率 "+num(r.sharpe)+"，卡玛比率 "+num(r.calmar)+"。首尾年份可能不完整。";
+ chart()
+}
+$("matrix").onclick=e=>{if(e.target.dataset.k)selectKey(e.target.dataset.k)};
+for(const id of ["book","sample"])$(id).onchange=rebuild;
+$("policy").onchange=render;
+function chart(){
+ const svg=$("curve"),r=data()[val("policy")],a=data().hold,months=get().months;
+ const W=Math.max(235,Math.round(svg.getBoundingClientRect().width)),H=W<520?205:253,left=43,right=W-12,top=12,bot=H-32;
+ const l=months.length,m=Math.max(10,Math.ceil(-Math.min(...a.low,...r.low)/10)*10);
+ const X=i=>left+i/(l-1)*(right-left),Y=v=>top-v/m*(bot-top);
+ let el="";
+ for(let i=0;i<=m;i+=m>50?20:10)el+='<line x1="'+left+'" y1="'+Y(-i)+'" x2="'+right+'" y2="'+Y(-i)+'" stroke="#dce5e9"/><text text-anchor="end" x="'+(left-7)+'" y="'+(Y(-i)+4)+'">'+i+'%</text>';
+ const marks=Math.max(2,Math.floor(W/114));
+ for(let i=0;i<=marks;i++){
+  const t=Math.round(i/marks*(l-1));
+  el+='<text x="'+X(t)+'" y="'+(H-7)+'" text-anchor="'+(i===0?"start":i===marks?"end":"middle")+'">'+months[t]+'</text>'
+ }
+ const points=arr=>arr.map((v,i)=>X(i).toFixed(2)+","+Y(v).toFixed(2)).join(" ");
+ el+='<polygon points="'+left+','+top+" "+points(r.low)+" "+right+','+top+'" fill="#d9efea" opacity=".65"/>';
+ el+='<polyline points="'+points(a.low)+'" fill="none" stroke="#748698" stroke-dasharray="5 3" stroke-width="1.8"/>';
+ el+='<polyline points="'+points(r.low)+'" fill="none" stroke="#007668" stroke-width="2.2" stroke-linejoin="round"/>';
+ el+='<g id="cross"><line y1="'+top+'" y2="'+bot+'" stroke="#839ea7" stroke-dasharray="3 3"/><circle r="4.5" fill="#748698"/><circle r="4" fill="#006c62" stroke="#fff" stroke-width="1.5"/></g>';
+ svg.setAttribute("viewBox","0 0 "+W+" "+H);svg.setAttribute("height",H);svg.innerHTML=el;
+ let current=0;
+ const pick=i=>{
+    current=Math.max(0,Math.min(l-1,i));
+    const cross=$("cross");cross.setAttribute("transform","translate("+X(current)+" 0)");
+    cross.children[1].setAttribute("cy",Y(a.low[current]));cross.children[2].setAttribute("cy",Y(r.low[current]));
+    $("hover").textContent=months[current]+"　不止损回撤 "+abs(a.low[current])+"　所选规则回撤 "+abs(r.low[current])+"　｜　各取当月最深值，日期可能不同。"
+ };
+ pick(r.low.indexOf(Math.min(...r.low)));
+ svg.onpointermove=e=>pick(Math.round((e.clientX-svg.getBoundingClientRect().left-left)/(right-left)*(l-1)));
+ svg.onkeydown=e=>{if(e.key==="ArrowRight"||e.key==="ArrowLeft"){e.preventDefault();pick(current+(e.key==="ArrowRight"?1:-1))}}
+}
+window.addEventListener("resize",chart);
+function streak(){
+ const s=val("sg"),part=val("part"),n=val("n");
+ const items=D.runs.filter(z=>z.group===s&&(z.minimum==="0"||(z.half===part&&z.minimum===n)));
+ table("streak",["连跌期间累计跌幅","年化","最大回撤","止损次数","卖后 5 日上涨次数","卖后 5 日平均涨跌"],items.map(z=>[z.minimum==="0"?"active":"",z.minimum==="0"?"不止损":z.cum_loss==="0"?"只看天数":"至少 "+z.cum_loss+"%",pct(z.cagr),abs(z.dd),z.stops,z.stops==="0"?"—":z.after5_gain+" / "+z.after5_n,z.after5_mean?pct(z.after5_mean):"—"]));
+}
+function nearby(){
+ const rows=D.nearby.filter(z=>z.group===val("tg")&&z.book===val("tb"));
+ const index=rows.filter(z=>z.half==="False").map(z=>{
+  const half=rows.find(x=>x.threshold===z.threshold&&x.half==="True")||z;
+  return [z.threshold==="12"?"active":"",z.threshold==="0"?"不止损":"亏 "+z.threshold+"%",pct(z.cagr),abs(z.dd),pct(half.cagr),abs(half.dd),half.stops]
+ });
+ table("threshold",["成本线","清仓年化","清仓回撤","减半年化","减半回撤","减半次数"],index)
+}
+function combined(){
+ const rows=D.combos.filter(z=>z.group===val("cg")&&z.variant===val("cv"));
+ $("cp").disabled=val("cv")!=="base";
+ if($("cp").disabled)$("cp").value="close";
+ const suffix=val("cp")==="low"?"_lowhalf12":"_half12";
+ const out=rows.filter(z=>!z.key.includes("_")&&rows.some(x=>x.key===z.key+suffix)).map(z=>{
+  let q=rows.find(x=>x.key===z.key+suffix);
+  return [z.key==="target15"?"active":"",z.key==="eq75"?"月调等权 75%":escName(z.key),pct(z.invested),pct(z.cagr),abs(z.dd),pct(q.cagr),abs(q.dd),q.stops]
+ });
+ table("combined",["组合规则","单独控仓平均仓位","年化","回撤","加减半后的年化","加减半后的回撤","减半次数"],out)
+}
+for(const [ids,fn] of [[["sg","part","n"],streak],[["tg","tb"],nearby],[["cg","cv","cp"],combined]]){
+ ids.forEach(i=>$(i).onchange=fn);fn()
+}
+for(const action of ["half","loss"])for(const line of [5,8,10,12,15]){
+ $("ik").add(opt(action+line,"亏 "+line+"% "+(action==="half"?"减半一次":"清仓")))
+}
+$("ik").value="half12";
+function timing(){
+ const g=val("ig"),k=val("ik"),base=D.samples[g].strict.hold;
+ const rows=D.timing.filter(z=>z.group===g&&z.key===k);
+ const labels=["不止损","收盘跌到线，次日卖","最低价触线，次日卖","假设盘中卖","假设盘中卖，另加 0.2% 滑点","假设盘中卖，另加 0.5% 滑点"];
+ table("timingTable",["何时判断和卖出","年化","回撤","信号数","收回线上","独立止损成交"],[["",labels[0],pct(base.cagr),abs(base.dd),"—","—","—"],...rows.map((z,i)=>[i===1?"active":"",labels[i+1],pct(z.cagr),abs(z.dd),z.signals,z.mode==="close"?"—":z.recovered,z.executed])])
+}
+$("ik").onchange=timing;$("ig").onchange=timing;timing();
+const interval=(z,field)=>pp(z[field+"_lo"])+" 至 "+pp(z[field+"_hi"]);
+table("rolling",["规则","年化更高","回撤更小","两者都改善","年化变化范围","回撤改善范围"],["down3","down5","loss5","loss12","half12","lowhalf12","eq70","target15"].map(k=>{
+ const z=D.rolling[k],u=D.paired[k];return [k==="half12"?"active":"",title(k),z.ann_better,z.dd_better,z.both,interval(u,"ann"),interval(u,"dd")]}));
+table("events",["股票","触发日","收盘盈亏","成交日","实卖部分净盈亏","卖后 5 日","原调出日","卖后至原调出"],D.events.slice().reverse().map(([code,signal,loss,day,exit,five,rank,until])=>["",code,signal,pct(loss),day,pct(exit),pct(five),rank,pct(until)]));
+function calculate(){
+ const answer=$("answer"),inputs=Array.from(document.querySelectorAll("#inputs input"));
+ const [spent,n,paid,price,cut,next]=inputs.map(e=>e.valueAsNumber);
+ if(inputs.some(e=>!Number.isFinite(e.valueAsNumber)||!e.checkValidity()||e.valueAsNumber>1e13)||!Number.isSafeInteger(n)){
+    answer.textContent="请填写有效金额、正整数股数，以及 0 到 100 之间的亏损线。";return
+ }
+ const line=(spent*(1-cut/100)-paid)/n,ret=100*((n*price+paid)/spent-1);
+ const sell=Math.floor(n/200)*100||n,amount=sell*next*.999,net=amount*(1-.001)-Math.max(5,amount*.00025);
+ const soldRet=100*((net+paid*sell/n)/(spent*sell/n)-1);
+ const triggered=price<=line+1e-10;
+ answer.innerHTML='<span class="small">按当前股数折算的收盘触发价</span><b>'+(line<=0?"无正价触发线":num(line,4)+" 元")+'</b><p>含息盈亏 '+pct(ret)+'，'+(triggered?"已达到假设亏损线。":"未达到假设亏损线。")+'</p><hr><p>'+(triggered?'若下一交易日可成交，按回测规则模拟卖出 '+sell.toLocaleString("zh-CN")+' 股，剩余 '+(n-sell).toLocaleString("zh-CN")+' 股。按所填开盘价，卖出部分扣费后盈亏约为 <strong>'+pct(soldRet)+'</strong>。':'本次模拟不触发减仓。下个交易日继续按收盘判断。')+'</p><p class="small" style="margin-top:10px">减半取整到 100 股。持有不足 200 股时，本回测将其一次卖完。实际成交取决于可交易状态和价格。</p>'
+}
+$("inputs").oninput=calculate;
+function riskExample(){
+ const w=$("weight").valueAsNumber,g=$("further").valueAsNumber;
+ if(!Number.isFinite(w+g)||!$("weight").checkValidity()||!$("further").checkValidity()){
+  $("riskanswer").textContent="请输入 1% 到 100% 的仓位和 −100% 到 300% 的后续涨跌。";return
+ }
+ const lost=w*.12,move=w*.88*g/100;
+ $("riskanswer").textContent="触线时，账户已损失 "+num(lost)+"%。算上接下来的涨跌，继续持有的账户收益 "+pct(move-lost)+"，减半为 "+pct(move/2-lost)+"，全部卖出为 "+pct(-lost)+"。减半比继续持有"+(move<=0?"多":"少")+" "+num(Math.abs(move/2))+" 个百分点。";
+}
+for(const id of ["weight","further"])$(id).oninput=riskExample;
+for(const [id,v] of [["fall",-20],["bounce",20]])$(id).onclick=()=>{$("further").value=v;riskExample()};
+$("reset").onclick=()=>{document.querySelectorAll("#calc input").forEach(x=>x.value=x.defaultValue);calculate();riskExample()};
+riskExample();
+$("verified").textContent=D.counts.windows+" 个区间共 "+D.counts.runs+" 组主对照，逐日复核 "+D.counts.values.toLocaleString("zh-CN")+" 个净值。另用 QuantRadar 原生引擎核对五种止损方式的 "+D.counts.native.toLocaleString("zh-CN")+" 笔成交。";
+if(location.protocol==="file:")$("zip").hidden=true;
+rebuild();calculate();
+</script>
+</body></html>
