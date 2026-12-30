@@ -215,6 +215,35 @@ def regime(closes, prior):
     return "warm" if max(closes[-60:]) / low > 1.20 else prior
 
 
+class FinancialGap(DataGap):
+    """A missing filing can only be fixed by new source data."""
+
+    def __init__(self, data, missing, total):
+        self.files = data.get("source_spec", {}).get("files", {})
+        self.missing = missing
+        examples = "、".join(s.split(".")[0] for s in missing[:5])
+        super().__init__(f"沪深 300 主板候选中，{total-len(missing)}/{total} 只的财务及估值指标齐全且按时公告。"
+                         f"待核验代码 {examples}")
+
+    def inputs_changed(self):
+        from ..data_health import qmt_roots
+        from ..dynamic_prepared import qmt
+
+        if not self.files:
+            return True
+        root = qmt_roots()[0]
+        for symbol in self.missing:
+            code, market = qmt(symbol).split(".")
+            for table in (7001, 7002, 7003, 7004, 7008):
+                path = root / "Finance" / market / "86400" / f"{code}_{table}.DAT"
+                if str(path) not in self.files:
+                    return True
+                stat = path.stat() if path.exists() else None
+                if self.files[str(path)] != ([stat.st_size, stat.st_mtime_ns] if stat else None):
+                    return True
+        return False
+
+
 def checked_facts(provider, pool, day):
     cutoff = int(day.replace("-", ""))
     year, mmdd = divmod(cutoff, 10000)
@@ -233,8 +262,9 @@ def checked_facts(provider, pool, day):
         period, publication = values["report_period"], values["publication_date"]
         if all(isfinite(n) for n in values.values()) and minimum <= period <= publication <= cutoff:
             facts[symbol] = values
-    require(bool(pool) and len(facts) == len(pool),
-            f"沪深 300 主板候选中，{len(facts)}/{len(pool)} 只的财务及估值指标齐全且按时公告")
+    require(bool(pool), "沪深 300 主板候选为空")
+    if len(facts) != len(pool):
+        raise FinancialGap(data, sorted(set(pool) - facts.keys()), len(pool))
     return facts
 
 
@@ -357,6 +387,36 @@ def calculate(runtime, run_id, day, title, previous_runs=()):
     return dict(run_id=run_id, kind=kind, market_regime=state, title=title, body="\n".join(lines), items=items)
 
 
+def read_close_quotes(runtime, day):
+    """Ask only the local data-only feed for today's bars before freezing QMT files."""
+    from ..data_service import connect
+
+    provider = connect(runtime)
+    try:
+        raw = provider._connection.request("admin.health", {}, timeout=15)
+        health = raw.get("value", raw)
+        require(health.get("features") == ["data"] and health.get("backend_type") == "big_qmt",
+                "行情服务不是指定的只读大 QMT 服务")
+        sessions = provider.get_trade_days(day, day)
+        require(len(sessions) == 1 and str(sessions[0])[:10] == day, "行情日历未覆盖当日")
+        members = set(provider.get_index_stocks(INDEX, date=day))
+        require(len(members) == 300, "沪深 300 成分不完整")
+        symbols = sorted({s for s in members if s.startswith(("60", "00"))} | {INDEX, BENCHMARK})
+        for offset in range(0, len(symbols), 40):
+            batch = symbols[offset:offset + 40]
+            frame = provider.get_price(
+                batch, start_date=day, end_date=day + " 15:00:00", frequency="daily",
+                fields=["open", "high", "low", "close", "volume"], fq="none", panel=False, fill_paused=False,
+            )
+            require(len(frame) == len(batch) and set(frame.code) == set(batch)
+                    and all(str(stamp)[:10] == day for stamp in frame.time),
+                    "行情服务的日线未覆盖当日候选或指数")
+        # Never use these values to construct advice. calculate() verifies the
+        # native run, closes, holdings, and the point-in-time financial snapshot.
+    finally:
+        provider._connection.close()
+
+
 class AdvisoryEngine:
     def __init__(self, store, runtime, research_store=None):
         self.store = store
@@ -382,6 +442,8 @@ class AdvisoryEngine:
         require(revision["strategy_id"] == STRATEGY_ID and sha256(source.encode()).hexdigest() == SOURCE_SHA,
                 "策略版本与已确认修订不符")
         plan, origin = resolve_requirements(source, None, {}, BENCHMARK)
+        if self.runtime.data_config.is_file() and day not in calendar.index_days():
+            read_close_quotes(self.runtime, day)
         request = RUN_INPUTS | dict(end_date=day, reference_date=day, refresh_data=True,
                                    strategy_name=research.strategy(STRATEGY_ID)["name"],
                                    data_requirements=plan, data_requirements_origin=origin)
@@ -390,7 +452,7 @@ class AdvisoryEngine:
 
     def _report(self, portfolio, status, refresh, automatic):
         day = status["today"]
-        title = f"{portfolio['strategy_name']} · {day} 盘后建议"
+        title = f"{portfolio['strategy_name']} · 模拟仓 · {day} 盘后建议"
         run_id = None
         try:
             require(status["can_push_now"], status["reason"])
@@ -423,13 +485,17 @@ class AdvisoryEngine:
                 run_id = latest["id"]
                 require(latest["status"] == "SUCCEEDED", "当日盘后模拟运行失败，请核对本地 QMT 数据并刷新")
             # Verify continuity through the most recent previously accepted formal close.
-            previous = next((s for s in self.store.signals(portfolio["id"], 200)
-                             if BASE_DATE < s["trade_date"] < day and s["run_id"] and
-                             s["kind"] in {"plan", "hold"} and s["feishu_status"] == "accepted"), None)
-            checkpoints = [(previous["trade_date"], previous["run_id"])] if previous else []
+            previous = self.store.previous_close(portfolio["id"], BASE_DATE, day)
+            checkpoints = [previous] if previous else []
             return calculate(self.runtime, run_id, day, title, checkpoints)
         except DataGap as error:
             reason = str(error)
+            if automatic and isinstance(error, FinancialGap):
+                try:
+                    # Skip expensive full replays while the missing filings are unchanged.
+                    automatic = error.inputs_changed()
+                except (OSError, ValueError, IndexError):
+                    pass
         except Exception:
             # I/O, parser and provider errors can contain paths or connection details.
             reason = "本地 QMT 行情、财务或模拟仓文件缺失，或未通过校验"
@@ -466,7 +532,9 @@ class AdvisoryEngine:
                         revision_id=portfolio["revision_id"], feishu_status="pending_run",
                         feishu_sent_at=None, feishu_code=None, feishu_error=None,
                         linked_execution_count=0, **report)
-        signal = self.store.add_signal(portfolio, status["today"], status["now"], report)
+        if is_pending:
+            report["pending_run"] = True
+        signal = self.store.add_signal(portfolio, status["today"], status["now"], report, automatic=automatic)
         if send_feishu and not is_pending:
             try:
                 return self.push(signal["id"], now=now, strict=False)
@@ -481,12 +549,14 @@ class AdvisoryEngine:
         if not status["can_push_now"]:
             raise Conflict(calendar.BLOCKED)
         signal = self.store.signal(signal_id)
+        if signal.get("pending_run") or (signal["kind"] == "warning" and PENDING in signal["body"]):
+            raise Conflict(PENDING)
         if signal["trade_date"] != status["today"]:
             raise Conflict("仅允许在收盘后推送当日投资建议")
         attempt, owner, body = self.store.claim_delivery(signal, current.isoformat(), retry=strict)
         if attempt is None:
             if strict:
-                raise Conflict("相同建议已推送、正在推送或回执待核实")
+                raise Conflict("当日同类消息已推送、正在推送或回执待核实")
             return self.store.signal(owner)
         try:
             binding = feishu.load_binding()

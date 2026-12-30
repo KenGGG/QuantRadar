@@ -39,6 +39,7 @@ type Detail = {
   fills: { date: string; time: string; quantity: number; price: number; fee: number }[];
 };
 type View = {
+  missing_evidence?: string[];
   status: string;
   accepted: boolean;
   accounts: Account[];
@@ -163,6 +164,8 @@ export default function EtfVolumeResearch() {
         </Button>
       </Space>
       {error && <Alert type="error" message={error} />}
+      {!!view?.missing_evidence?.length && <Alert type="warning" message="当前工作区缺少专题证据"
+        description={view.missing_evidence.join('、')} />}
       <Alert
         showIcon
         type={view?.accepted ? 'success' : 'warning'}

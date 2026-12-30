@@ -29,6 +29,7 @@ CREATE TABLE IF NOT EXISTS advisory_deliveries (
     UNIQUE(attempt_id, status)
 );
 CREATE INDEX IF NOT EXISTS advisory_delivery_signal ON advisory_deliveries(signal_id, seq);
+CREATE INDEX IF NOT EXISTS advisory_delivery_attempt ON advisory_deliveries(attempt_id, seq);
 CREATE TABLE IF NOT EXISTS advisory_executions (
     id TEXT PRIMARY KEY, portfolio_id TEXT NOT NULL REFERENCES advisory_portfolios(id),
     signal_id TEXT REFERENCES advisory_signals(id), executed_at TEXT NOT NULL, created_at TEXT NOT NULL,
@@ -44,6 +45,10 @@ CREATE TABLE IF NOT EXISTS advisory_migrations (name TEXT PRIMARY KEY);
 
 SIGNAL_SELECT = """
 SELECT s.data, d.status, d.recorded_at, d.code, d.error,
+       EXISTS(SELECT 1 FROM advisory_signals earlier JOIN advisory_deliveries receipt
+           ON receipt.signal_id=earlier.id AND receipt.status='accepted'
+           WHERE earlier.portfolio_id=s.portfolio_id AND earlier.trade_date=s.trade_date
+           AND earlier.rowid<s.rowid AND (s.kind='warning' OR earlier.kind IN ('hold','plan'))) AS covered,
        (SELECT COUNT(*) FROM advisory_executions e WHERE e.signal_id=s.id AND e.deleted=0) AS linked
 FROM advisory_signals s LEFT JOIN advisory_deliveries d ON d.seq=(
     SELECT MAX(seq) FROM advisory_deliveries WHERE signal_id=s.id
@@ -125,17 +130,30 @@ class AdvisoryStore:
                    (signal["id"], signal["portfolio_id"], signal["trade_date"], signal["generated_at"],
                     signal["kind"], digest, encode(signal)))
 
-    def add_signal(self, portfolio, day, stamp, report):
+    def add_signal(self, portfolio, day, stamp, report, *, automatic=False):
         signal = dict(id=uuid4().hex, portfolio_id=portfolio["id"], trade_date=day, generated_at=stamp,
                       strategy_name=portfolio["strategy_name"], revision_id=portfolio["revision_id"], **report)
         with self.connection(write=True) as db:
+            if automatic:
+                # A check runs every minute. Reuse an unchanged observation instead
+                # of burying its delivery receipt under identical unsent signals.
+                row = db.execute(SIGNAL_SELECT + """WHERE s.portfolio_id=? AND s.trade_date=?
+                    ORDER BY s.rowid DESC LIMIT 1""", (portfolio["id"], day)).fetchone()
+                if row:
+                    previous = self._signal(row)
+                    if all(previous.get(k) == v for k, v in report.items()):
+                        return previous
             self._insert_signal(db, signal)
         return self.signal(signal["id"])
 
     @staticmethod
     def _signal(row):
-        return json.loads(row["data"]) | dict(
-            feishu_status=row["status"] or "not_sent", feishu_sent_at=row["recorded_at"],
+        signal = json.loads(row["data"])
+        unsent = "suppressed" if row["covered"] else "not_sent"
+        if signal.get("pending_run"):
+            unsent = "pending_run"
+        return signal | dict(
+            feishu_status=row["status"] or unsent, feishu_sent_at=row["recorded_at"],
             feishu_code=row["code"], feishu_error=row["error"], linked_execution_count=row["linked"])
 
     def signals(self, portfolio_id, limit=50):
@@ -151,6 +169,17 @@ class AdvisoryStore:
                 raise KeyError(signal_id)
             return self._signal(row)
 
+    def previous_close(self, portfolio_id, baseline, day):
+        # History can contain many intraday previews and warnings.
+        with self.connection() as db:
+            row = db.execute("""SELECT s.trade_date, json_extract(s.data, '$.run_id')
+                FROM advisory_signals s JOIN advisory_deliveries d ON d.signal_id=s.id
+                WHERE s.portfolio_id=? AND s.trade_date>? AND s.trade_date<?
+                AND s.kind IN ('hold','plan') AND d.status='accepted'
+                AND COALESCE(json_extract(s.data, '$.run_id'), '') != ''
+                ORDER BY s.trade_date DESC, d.seq DESC LIMIT 1""", (portfolio_id, baseline, day)).fetchone()
+            return tuple(row) if row else None
+
     def accepted_formal(self, portfolio_id, day):
         with self.connection() as db:
             return db.execute("""SELECT 1 FROM advisory_signals s JOIN advisory_deliveries d ON d.signal_id=s.id
@@ -159,11 +188,14 @@ class AdvisoryStore:
 
     def claim_delivery(self, signal, stamp, *, retry=False):
         with self.connection(write=True) as db:
-            key = db.execute("SELECT digest FROM advisory_signals WHERE id=?", (signal["id"],)).fetchone()[0]
-            existing = db.execute("""SELECT d.status,d.signal_id FROM advisory_signals s JOIN advisory_deliveries d
-                ON d.signal_id=s.id WHERE s.portfolio_id=? AND s.trade_date=? AND s.kind=? AND s.digest=?
+            # There are two daily slots: one warning and one formal report.
+            # A changed message or a second process must not create a third post.
+            # A warning must never supersede an already delivered recommendation.
+            existing = db.execute("""SELECT d.status,d.signal_id FROM advisory_signals s
+                JOIN advisory_deliveries d ON d.signal_id=s.id
+                WHERE s.portfolio_id=? AND s.trade_date=? AND (?='warning' OR s.kind IN ('hold','plan'))
                 AND d.seq=(SELECT MAX(seq) FROM advisory_deliveries WHERE attempt_id=d.attempt_id)
-                ORDER BY d.seq DESC""", (signal["portfolio_id"], signal["trade_date"], signal["kind"], key)).fetchall()
+                ORDER BY d.seq DESC""", (signal["portfolio_id"], signal["trade_date"], signal["kind"])).fetchall()
             for row in existing:
                 if row["status"] in {"accepted", "sending", "unknown"} or not retry:
                     return None, row["signal_id"], None

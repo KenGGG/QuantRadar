@@ -1,0 +1,29 @@
+@media (max-width: 760px) {
+  .app-shell .global-header, .global-header {
+    height: auto;
+    flex-wrap: wrap;
+    gap: 0;
+    padding: 8px 12px 0;
+  }
+  .global-header .app-logo { font-size: 19px }
+  .global-header .ant-menu { flex: 0 0 100%; justify-content: flex-start; line-height: 44px }
+  .global-header .ant-menu-horizontal > .ant-menu-item { padding-inline: 10px }
+  .workspace-header, .strategy-list-actions, .workspace-title {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .workspace-header { padding: 10px 12px }
+  .workspace-title { min-width: 0; overflow-wrap: anywhere }
+  .library-nav, .workspace-tabs, .ant-table-content, .ant-table-body {
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+  .library-nav button, .workspace-tabs button { flex-shrink: 0; min-height: 42px }
+  .strategy-list-main .strategy-list { margin: 8px auto; padding-inline: 0 }
+  .strategy-list-actions .ant-btn, .ant-table-cell .ant-btn { min-height: 38px }
+  .ant-table-wrapper { min-width: 0; max-width: 100% }
+  .ant-table-content > table { min-width: max-content }
+  .ant-modal .ant-modal-content { padding: 16px }
+  .ant-input, .ant-picker input, .ant-select input { font-size: 16px }
+}

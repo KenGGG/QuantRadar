@@ -24,6 +24,8 @@ const labels: Record<string, string> = {
   failed: '推送失败',
   pending: '待推送',
   not_sent: '未推送',
+  suppressed: '当日已通知，本次未重发',
+  pending_run: '等待模拟回测',
   accepted: '已送达',
   rejected: '飞书拒绝',
   unreachable: '连接失败',

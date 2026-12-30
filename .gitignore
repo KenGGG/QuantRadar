@@ -17,3 +17,10 @@ docs/*
 !docs/QUANTRADAR2_RUNBOOK.md
 research/
 native/qmt-reader/target/
+/logs/
+# Machine-local access and bot credentials
+admin-password.pbkdf2
+auth-secret.key
+*.dpapi
+data-service.token
+advisory.sqlite3*

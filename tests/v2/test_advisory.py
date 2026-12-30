@@ -98,6 +98,7 @@ def test_warning_recovery_and_duplicate_claim(app, monkeypatch):
     assert first["kind"] == "warning"
     assert first["feishu_status"] == "accepted"
     assert "本地尚无白马策略" in first["body"]
+    assert "模拟仓" in first["body"]
     duplicate = app.client.post(run, json={"send_feishu": True}).json()
     assert duplicate["id"] == first["id"]
     assert len(app.sends) == 1
@@ -273,7 +274,8 @@ def test_import_legacy_receipt_once(tmp_path, monkeypatch):
 
 def test_feishu_receipt_and_binding_are_sanitized(tmp_path, monkeypatch):
     secret = "private-signature"
-    url = "https://open.feishu.cn/open-apis/bot/v2/hook/00000000-0000-0000-0000-000000000000"
+    from uuid import UUID
+    url = f"https://open.feishu.cn/open-apis/bot/v2/hook/{UUID(int=0)}"
     path = tmp_path / "binding"
     path.write_bytes(b"sealed")
     monkeypatch.setattr(feishu, "legacy_path", lambda name: path)
@@ -369,3 +371,86 @@ def test_verified_run_renders_typed_items(app, monkeypatch, tmp_path, day, kind)
     (path / "daily_records.csv").write_bytes(b"tampered")
     with pytest.raises(engine.DataGap, match="文件校验失败"):
         engine.calculate(runtime, run_id, day, "盘后建议")
+
+
+def test_auto_checks_reuse_receipts_and_changes_do_not_post_twice(app, monkeypatch):
+    monkeypatch.setattr(app.engine, "_report", lambda *_: report("warning"))
+    app.scheduler.tick(NOW)
+    app.scheduler.tick(NOW)
+    rows = app.store.signals(PORTFOLIO_ID)
+    assert len(rows) == 1 and rows[0]["feishu_status"] == "accepted"
+    monkeypatch.setattr(app.engine, "_report", lambda *_: report("warning") | {"body": "第二个数据缺口"})
+    app.scheduler.tick(NOW)
+    rows = app.store.signals(PORTFOLIO_ID)
+    assert len(rows) == 2 and rows[0]["body"] == "第二个数据缺口"
+    assert rows[0]["feishu_status"] == "suppressed" and rows[0]["feishu_sent_at"] is None
+    assert rows[1]["feishu_status"] == "accepted"
+    assert len(app.sends) == 1
+    assert app.client.post(f"{URL}/signals/{rows[0]['id']}/push").status_code == 409
+    monkeypatch.setattr(app.engine, "_report", lambda *_: report("plan"))
+    assert app.scheduler.tick(NOW) == "plan · accepted"
+    assert len(app.sends) == 2 and app.sends[-1].startswith("【数据补齐更新】")
+    monkeypatch.setattr(app.engine, "_report", lambda *_: report("hold"))
+    app.engine.run(send_feishu=True)
+    assert len(app.sends) == 2
+
+
+def test_pending_backtest_cannot_be_pushed_manually_or_by_scheduler(app, monkeypatch):
+    monkeypatch.setattr(app.engine, "_report", lambda *_: report("warning") | {"body": engine.PENDING})
+    assert app.scheduler.tick(NOW) == "warning · pending_run"
+    assert app.store.signals(PORTFOLIO_ID) == []
+    pending = app.engine.run(send_feishu=True)
+    assert pending["pending_run"]
+    assert app.client.post(f"{URL}/signals/{pending['id']}/push").status_code == 409
+    assert not app.sends
+
+
+def test_previous_delivered_close_survives_many_unsent_previews(app):
+    pf = app.store.portfolio()
+    previous = app.store.add_signal(pf, "2026-12-29", "2026-12-29T17:15:00+08:00",
+                                    report("plan") | {"run_id": "previous"})
+    with app.store.connection(write=True) as db:
+        db.execute("""INSERT INTO advisory_deliveries(attempt_id,signal_id,status,recorded_at,code)
+                      VALUES ('old',?,'accepted',?,0)""", (previous["id"], previous["generated_at"]))
+        for i in range(205):
+            app.store._insert_signal(db, previous | {"id": str(i), "kind": "warning"})
+    assert app.store.previous_close(PORTFOLIO_ID, "2026-12-28", "2026-12-30") == ("2026-12-29", "previous")
+    assert app.store.previous_close(PORTFOLIO_ID, "2026-12-29", "2026-12-30") is None
+
+
+def test_missing_filing_is_retried_when_the_source_changes(tmp_path, monkeypatch):
+    from quantradar2 import data_health
+    monkeypatch.setattr(data_health, "qmt_roots", lambda: [tmp_path])
+    folder = tmp_path / "Finance" / "SZ" / "86400"
+    folder.mkdir(parents=True)
+    files = {str(folder / f"001248_{table}.DAT"): None for table in (7001, 7002, 7003, 7004, 7008)}
+    gap = engine.FinancialGap({"source_spec": {"files": files}}, ["001248.XSHE"], 242)
+    assert "241/242" in str(gap) and "001248" in str(gap)
+    assert not gap.inputs_changed()
+    (folder / "001248_7002.DAT").write_bytes(b"updated")
+    assert gap.inputs_changed()
+
+
+def test_close_read_uses_data_only_batches_and_rejects_outdated_day(app, monkeypatch):
+    from unittest.mock import Mock
+    from quantradar2 import data_service
+    import pandas as pd
+    p = Mock()
+    monkeypatch.setattr(data_service, "connect", lambda runtime: p)
+    day = "2026-12-30"
+    p._connection.request.return_value = {"features": ["data", "other"], "backend_type": "big_qmt"}
+    with pytest.raises(engine.DataGap, match="只读"):
+        engine.read_close_quotes(app.engine.runtime, day)
+    p.get_price.assert_not_called()
+    p._connection.close.assert_called_once()
+    p._connection.request.return_value = {"features": ["data"], "backend_type": "big_qmt"}
+    p.get_trade_days.return_value = [day]
+    p.get_index_stocks.return_value = [f"60{i:04d}.XSHG" for i in range(300)]
+    p.get_price.side_effect = lambda batch, **kw: pd.DataFrame({"code": batch, "time": day})
+    engine.read_close_quotes(app.engine.runtime, day)
+    assert len(p.get_price.call_args_list) == 8
+    assert all(len(c.args[0]) <= 40 and c.kwargs["fq"] == "none" for c in p.get_price.call_args_list)
+    p.get_price.side_effect = lambda batch, **kw: pd.DataFrame({"code": batch, "time": "2026-12-29"})
+    with pytest.raises(engine.DataGap, match="日线"):
+        engine.read_close_quotes(app.engine.runtime, day)
+    assert p._connection.close.call_count == 3

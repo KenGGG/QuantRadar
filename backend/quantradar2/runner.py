@@ -23,27 +23,9 @@ def write_json(path,value):
 
 
 def previous_capital_reader_snapshot(prior, environment):
-    """The pre-1990 DAT tail fix changes ingestion only, not frozen execution.
-
-    Allow only the known preceding build, with its numerical modules intact.
-    The provider still verifies the full task identity and snapshot manifest.
-    This compatibility check is never used when preparing new data.
-    """
-    if prior.get("adapter_fingerprint") != "a9d39a6fa042b7764ddb2e305ffe37768cf004c51a232b5ab2c7491ff6836596":
-        return False
-    if any(prior.get(k) != environment.get(k) for k in (
-        "source_fingerprint", "native_config_fingerprint", "dependency_versions", "engine_sha256"
-    )):
-        return False
-    digest = hashlib.sha256()
-    for name in ("runtime.py", "data_service.py", "provider.py", "frozen.py", "prepared.py",
-                 "compat_engine.py", "dynamic_prepared.py", "dynamic_plan.py", "fundamental_query.py",
-                 "qmt_history.py", "qmt_files.py", "qmt_session_archive.py", "hub_history.py", "hub_sources.py"):
-        digest.update(name.encode())
-        digest.update((Path(__file__).parent / name).read_bytes())
-    return (digest.hexdigest() == "988c0619dbfea48c31721efea37bce58dafc2c9138e18705b9a89e3ee15a85b0"
-            and hashlib.sha256(Path(__file__).with_name("qmt_quarterly.py").read_bytes()).hexdigest()
-            == "6cfa07748f591150e2a78346efeb6422edc9f134cd03c7147ecf0fd0e3bad274")
+    """Read compatibility only. Never changes cache or preparation identities."""
+    from .replay_compat import matches_audited_build
+    return matches_audited_build(prior, environment, dynamic=True)
 
 
 def execute(run_dir:Path,runtime:Runtime):
@@ -76,17 +58,12 @@ def execute(run_dir:Path,runtime:Runtime):
         original=runtime.run_dir(request["frozen_source_run_id"])
         # Audited compatibility for non-numerical changes to older snapshots.
         prior=json.loads((original/'environment.json').read_text(encoding='utf-8'))
-        baseline='43f0bae77c0da2848da4196caf6827929556b931148f0315b7a81fa85270dd75'
-        numerical=hashlib.sha256()
-        for name in ['provider.py','prepared.py','compat_engine.py','frozen.py']:
-            numerical.update(name.encode());numerical.update((Path(__file__).parent/name).read_bytes())
-        if (prior.get('adapter_fingerprint')==baseline and
-            numerical.hexdigest()=='c0df5476e0907a7b22c0bd498d412992386c2588aeaee1ba645a3eac1b6febc7' and all(prior.get(k)==environment.get(k) for k in
-            ['source_fingerprint','native_config_fingerprint','dependency_versions','engine_sha256'])):
-            identity['adapter_fingerprint']=baseline
-        if previous_capital_reader_snapshot(prior, environment):
-            identity['adapter_fingerprint']=prior['adapter_fingerprint']
-        if (original/'prepared'/'dynamic-manifest.json').exists():
+        from .replay_compat import matches_audited_build
+        dynamic = (original/'prepared'/'dynamic-manifest.json').is_file()
+        static = (original/'prepared'/'dataset-manifest.json').is_file()
+        if dynamic != static and matches_audited_build(prior, environment, dynamic=dynamic):
+            identity['adapter_fingerprint'] = prior['adapter_fingerprint']
+        if dynamic:
             from .dynamic_prepared import DynamicProvider
             provider=DynamicProvider(original/'prepared',identity)
         elif (original/'prepared'/'dataset-manifest.json').exists():

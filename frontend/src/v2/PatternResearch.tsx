@@ -1,12 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Alert, AutoComplete, Button, Input, InputNumber, Select } from 'antd';
 import {
-  AppstoreOutlined,
-  ExperimentOutlined,
-  LineChartOutlined,
-  DatabaseOutlined,
   FileTextOutlined,
-  SettingOutlined,
   PlayCircleFilled,
   ArrowLeftOutlined,
 } from '@ant-design/icons';
@@ -437,61 +432,7 @@ export default function PatternResearch({ onExit }: { onExit: (page?: string) =>
     actualEnd = String(session?.config.seed_end ?? end);
   return (
     <div className="pr-shell">
-      <aside className="pr-sidebar">
-        <a className="pr-brand" onClick={() => onExit()}>
-          <span>↗</span>QuantRadar2
-        </a>
-        <nav>
-          {[
-            [AppstoreOutlined, '工作台'],
-            [LineChartOutlined, '回测管理'],
-            [ExperimentOutlined, '自动研究'],
-            [AppstoreOutlined, '策略库'],
-            [DatabaseOutlined, '行情数据'],
-            [LineChartOutlined, '模型与特征'],
-            [FileTextOutlined, '研究记录'],
-            [SettingOutlined, '系统设置'],
-          ].map(([Icon, label]) => {
-            const I = Icon as typeof AppstoreOutlined;
-            return (
-              <button
-                key={String(label)}
-                className={label === '自动研究' ? 'active' : ''}
-                onClick={() => {
-                  if (label === '研究记录') document.getElementById('pr-history')?.scrollIntoView();
-                  else if (label === '模型与特征') setTab('特征分析');
-                  else if (label === '系统设置') setAdvanced(true);
-                  else if (label !== '自动研究')
-                    onExit(
-                      label === '行情数据'
-                        ? 'data'
-                        : label === '回测管理'
-                          ? 'records'
-                          : label === '工作台'
-                            ? 'workbench'
-                            : 'strategies',
-                    );
-                }}
-              >
-                <I />
-                {String(label)}
-              </button>
-            );
-          })}
-        </nav>
-        <div className="pr-side-status">
-          <span className="pr-dot" />
-          BulletTrade · 研究回测<p>行情来源：现有只读数据服务</p>
-          <small>本地研究 · v2</small>
-        </div>
-      </aside>
       <main className="pr-main">
-        <header className="pr-top">
-          <span>自动研究　›　{session ? '研究详情' : '新建研究'}</span>
-          <div>
-            源码复用研究　 /　 本地工作区　　<span className="pr-avatar">研</span>
-          </div>
-        </header>
         <div className="pr-title">
           <div>
             <h1>

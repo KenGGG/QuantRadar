@@ -27,6 +27,11 @@ describe('advisory display and ledger rules', () => {
     expect(formatMinute('2026-12-30T07:26:12Z')).toBe('2026-12-30 15:26');
     expect(formatMinute('2026-12-30T15:26:12')).toBe('2026-12-30 15:26');
   });
+  it('distinguishes pending and suppressed signals from actual receipts', () => {
+    expect(advisoryLabel('pending_run')).toBe('等待模拟回测');
+    expect(advisoryLabel('suppressed')).toBe('当日已通知，本次未重发');
+    expect(advisoryLabel('accepted')).toBe('已送达');
+  });
   it('maps known statuses and keeps unknown server values visible', () => {
     expect(advisoryLabel('PROTECTED')).toBe('保护持仓');
     expect(advisoryLabel('PARTIAL')).toBe('部分成交');

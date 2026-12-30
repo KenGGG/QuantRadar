@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Alert, Button, Card, Space, Table, Tag, Typography } from 'antd';
+import DataReliability from './DataReliability';
 
 type Detail = {
   security: string;
@@ -34,7 +35,8 @@ export default function DataSources() {
     [busy, setBusy] = useState(false),
     [error, setError] = useState(''),
     [connection, setConnection] = useState('正在检查'),
-    [connectedAt, setConnectedAt] = useState('');
+    [connectedAt, setConnectedAt] = useState(''),
+    [quote, setQuote] = useState('');
   async function refresh() {
     setBusy(true);
     setError('');
@@ -54,11 +56,16 @@ export default function DataSources() {
     }
   }
   async function health() {
+    setConnection('正在实测行情');
+    setQuote('');
     try {
-      const response = await fetch('/api/v2/data/health');
-      setConnection(response.ok ? '连接正常' : '连接不可用');
+      const response = await fetch('/api/v2/data/quote-health', { cache: 'no-store' });
+      if (!response.ok) throw Error();
+      const bar = await response.json();
+      setQuote(`510300 · ${bar.date} · 收盘 ${bar.close}`);
+      setConnection('日线行情正常');
     } catch {
-      setConnection('连接不可用');
+      setConnection('日线行情不可用');
     } finally {
       setConnectedAt(new Date().toLocaleString());
     }
@@ -108,6 +115,7 @@ export default function DataSources() {
   );
   return (
     <div className="data-sources">
+      <DataReliability />
       <Space wrap style={{ width: '100%', justifyContent: 'space-between' }}>
         <div>
           <Typography.Title level={3}>数据与连接</Typography.Title>
@@ -162,16 +170,18 @@ export default function DataSources() {
       <Card
         style={{ marginTop: 20 }}
         title="BulletTrade · 原生大 QMT 连接路径"
-        extra={<Tag color={connection === '连接正常' ? 'green' : 'orange'}>{connection}</Tag>}
+        extra={
+          <Tag color={connection === '日线行情正常' ? 'green' : 'orange'}>{connection}</Tag>
+        }
       >
         <Typography.Paragraph type="secondary">
-          连接检查：{connectedAt || '检查中'}。连接正常仅表示服务可达。
+          实测最近已收盘交易日的 510300 在线日线。{quote} {connectedAt && `检查时间：${connectedAt}`}
         </Typography.Paragraph>
         <Alert
           type="info"
           showIcon
           message="以下为最近成功实验已保存的接口读取结果，不是全量数据目录"
-          description={`获取时间：${data?.acquired_at ?? '暂无'}。实验：${data?.archive_run ?? '暂无'}。保留现有 ETF 复权适配；刷新仅检查连接、读取附件，不请求行情下载。`}
+          description={`获取时间：${data?.acquired_at ?? '暂无'}。实验：${data?.archive_run ?? '暂无'}。`}
         />
         <Table
           rowKey="type"

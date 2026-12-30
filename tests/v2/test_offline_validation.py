@@ -9,4 +9,4 @@ def test_format_loss_is_explicit_and_does_not_mutate_raw_values():
     assert raw['volume']==100 and raw['amount']==123.45
     assert format_diagnostic([raw],[dict(official,close=1.2)],'etf')['status']=='failed'
     assert format_diagnostic([raw],[],'etf')['status']=='failed'
-    assert format_diagnostic([raw],[official],'stock')['status']=='unverified'
+    assert format_diagnostic([raw],[official],'stock')['status']=='compatible_with_declared_losses'

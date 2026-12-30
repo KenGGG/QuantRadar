@@ -4,6 +4,14 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/"backend"))
 if __name__=="__main__":
+    if (ROOT / ".git").is_file() and "QUANTRADAR2_BULLETTRADE_SOURCE" not in os.environ:
+        import subprocess
+        common = subprocess.check_output(
+            ["git", "-C", str(ROOT), "rev-parse", "--path-format=absolute", "--git-common-dir"],
+            text=True,
+        )
+        project = Path(common.strip()).parent
+        os.environ["QUANTRADAR2_BULLETTRADE_SOURCE"] = str(project.parents[1] / "BulletTrade")
     host=os.environ.get("QUANTRADAR2_HOST","0.0.0.0")
     port=int(os.environ.get("QUANTRADAR2_PORT","7242"))
     sock=socket.socket(socket.AF_INET,socket.SOCK_STREAM)

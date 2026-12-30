@@ -1,25 +1,12 @@
-﻿# QuantRadar2 Windows 运行说明
+# QuantRadar2 Windows 运行说明
 
-## 隔离预览投资决策工作台
+## Orca 工作树与本地依赖
 
-在项目根目录使用现有环境。下面的构建目录只供预览。7258 被占用时可以用 --port 指定其他空闲端口。
+本地 `main` 是正式开发基准。新增工作树后，在该目录构建 QMT 读取器。读取器会校验分红数据库副本的位置，因此各工作树应使用自己构建的 `var/bin/qmt-reader.exe`。
 
-```powershell
-npm.cmd --prefix frontend run build -- --outDir ../var/decision-preview/web
-& .venv-v2/Scripts/python.exe -B scripts/v2_decision_preview.py
-```
+使用项目 Python 3.12 环境和锁定的前端依赖。在链接工作树中，`scripts/v2_api.py` 从主检出的位置定位已审核的 BulletTrade 安装。单独调用回测执行器时，可用 `QUANTRADAR2_BULLETTRADE_SOURCE` 指定该安装。隔离验证通过 `QUANTRADAR2_RUNTIME` 选择独立的元数据库及任务目录，通过 `QUANTRADAR2_DATA_CONFIG` 指向本机数据服务配置。
 
-访问 http://127.0.0.1:7258/ 。前台预览用 Ctrl+C 停止。var/decision-preview/runtime 下的数据库、运行结果和日志独立于原工作台。预览不复制原任务和数据服务凭据，不重启 7242。需要专用数据服务的旧回测仍按下文使用正常工作台。
-
-1. 投资驾驶舱可以从调仓日回看原因、收盘持仓与净份额，主动展开下一交易日的模拟回执。当天没有新信号时保持份额，数据校验失败时先核对输入。
-2. 策略组合中三项预算合计不超过 100%。轮动及趋势子策略最高使用自身预算的八成，未用部分留现金。保存会从同一笔十万元初始资金重新计算，重复保存不会增加账户资金。按日收盘计算回撤，20% 只作历史研究筛选。不能生成当前实盘指令。
-3. 在量化研究院导入整理后的索引 var/quantradar2/research/focus-20261213/library.json，重复导入保留个人笔记和阶段。原有九个功能和带 section、report、run 的链接继续使用。
-
-只读本机 var/quantradar2/research/focus-20261213/inputs 下的 prices.csv.gz、actions.json 和 var/kit/2026-11-19-qmt/qmt-calendar.csv。只接受 decision_market.py 登记的输入版本，缺少快照时暂停模拟。更新时需要重新验证原始价、日历、单位、分红及份额变化，另存版本。
-
-GET /api/v2/decision 按当前预算重算。POST 只接受 budgets 下的 rotation、trend、bond 小数。GET /api/v2/decision/runs 及其下的标识路径可核对已保存的模拟。GET /api/v2/decision/archive、POST /api/v2/decision/archive/import 和 PATCH /api/v2/decision/archive/{id} 管理本地档案。新模块不接收委托或账户号。
-
-在有冻结输入的开发机运行 `.venv-v2/Scripts/python.exe -B scripts/v2_decision_acceptance.py`，在临时库从现金、分红、成交和份额独立重建每日权益，检查截断重算、保存重开和缺失输入。
+全量后端验收需要 HJ 冻结研究样本。在新检出中，按原相对路径从本地研究备份提供 `docs/research/hj-etf-ml-01`，并补齐其中 `CONFIG.json` 的 `sources` 所列输入。测试读取训练成员、预测、标签和配置，并复核源文件哈希。QMT 原始行情、模型权重和第三方原始研究数据单独配置。KiT 页面使用随代码提交的汇总、预测和账户表。
 
 ## QMT数据可靠性
 
@@ -47,6 +34,28 @@ operation支持daily、minute和finance（7001—7008）。网页“数据与连
 
 既有模拟回测数据服务仍与离线文件检查分开。V2专用服务禁用broker，QMT Gateway本身可能有交易能力；本次没有新增交易调用或数据服务。
 
+## 家庭网络与盘后工作台
+
+本机访问 [QuantRadar2](http://127.0.0.1:7242/)，其他设备通过主机的局域网 IPv4 地址访问同一 HTTP 端口。本机环回直连，家庭网络登录后具有相同的编辑和回测能力。旧书签 `/after-close` 跳转到投资建议与实盘。复现项目和数据与连接位于量化研究院，原来的 `?section=projects` 和 `?section=data` 链接仍可使用。
+
+在主机设置或更换密码。命令只在本机交互输入密码，重新启动 API 后生效。
+
+```powershell
+& '.\.venv-v2\Scripts\python.exe' -B scripts/ops/v2_set_admin.py
+```
+
+默认用户名为 `admin`。未配置密码时局域网登录关闭。环境变量 `QUANTRADAR2_ADMIN_USER` 和 `QUANTRADAR2_ADMIN_PASSWORD` 可覆盖本机配置。密码校验值和会话签名密钥保存在运行目录，登录有效期最长 30 天，换密码并重启后旧会话失效。
+
+只在可信家庭网络内开放 TCP 7242。HTTP 不加密传输，勿将端口映射到公网。防火墙地址范围需与主机实际看到的来源一致。通过旁路由的 Tailscale 子网路由访问时，如旁路由保留了客户端的 Tailscale 源地址，还需单独核对防火墙范围和 `QUANTRADAR2_ALLOW_TAILSCALE`。仅限本机时将 `QUANTRADAR2_HOST` 设为 `127.0.0.1`。
+
+### 白马冷热切换
+
+使用配置机器人的 Windows 用户运行主 API。已有绑定会自动读取。更换群机器人时在该账户下执行 `& '.\.venv-v2\Scripts\python.exe' -B scripts/after_close/binding.py`，只输入“投资建议”群机器人的信息。工具使用 Windows DPAPI 加密，不发送测试消息。请勿同时运行旧的独立盘后发送器。
+
+推送开关和时间保存在 `advisory.sqlite3`。调度器与主 API 同进程运行，依赖本机已核准的策略修订、基准模拟仓和行情。仅在已核实的正常交易日 15:00 后核验，默认推送时间为北京时间 17:15。排队中不发消息。每个组合每天最多一条数据预警和一条正式模拟仓建议，先发过预警时，补齐数据后正式建议标为“数据补齐更新”。回执不明时不自动重发。若补录了原始报表，可勾选“刷新核验数据”重新核验。月初调仓日前给出条件预案，其他交易日说明持仓状态。
+
+实盘账本只记录手工输入的成交、费用、资金和分红。编辑历史保存在 `advisory_execution_edits`。账本不驱动模拟仓，也不连接券商。备份时同时保留元数据、账本和历史运行文件。飞书密钥、登录校验值和 SQLite 文件不提交 Git。
+
 ## 启动
 
 仅离线检查/预览不要求QMT在线，可直接启动V2 API。下面原数据服务启动步骤仅供沿用既有回测路径时使用。主API若由高权限启动，需要原权限运行`powershell -ExecutionPolicy Bypass -File scripts/v2_restart_api.ps1`；脚本在无排队/运行回测时核验PID身份，只重启该API，不停止QMT或数据服务。
@@ -63,7 +72,7 @@ operation支持daily、minute和finance（7001—7008）。网页“数据与连
 & '.\.venv-v2\Scripts\python.exe' -B scripts/v2_api.py
 ```
 
-访问 http://127.0.0.1:7242/ 。服务只绑定环回地址；端口占用直接报错，不关闭其他进程。应用元数据为 `var/quantradar2/metadata.sqlite3`，独立回测产物在 `var/quantradar2/runs/<任务ID>`。不启动旧版数据库或 DataHub。
+服务默认监听 `0.0.0.0:7242`，端口占用时直接报错，不关闭其他进程。应用元数据为 `var/quantradar2/metadata.sqlite3`，独立回测产物在 `var/quantradar2/runs/<任务ID>`。
 
 数据服务配置和 token 在 `var/quantradar2`，不提交或复制到报告；不要公开整个运行目录。
 
@@ -175,3 +184,53 @@ BulletTrade 栏读取最近成功实验的校验通过数据附件，显示原�
 
 - Kronos 证据目录默认为运行目录同级的 `kronos`，可通过 `QUANTRADAR2_KRONOS_ROOT` 单独指定。
 - 新的预准备回测保存逐文件摘要。下载 `frozen_data.zip` 时按需构建并核对内容，响应完成后删除临时包。已有任务继续下载原归档。
+## 复现项目工作区
+
+首页按复现项目组织。打开项目可以查看原文、数据检查和证据，或关联已有研究实验及其策略修订。新建项目先登记来源和复现目标。原有 `?section=`、`?report=` 和回测详情链接继续可用。
+
+日频样板使用 `maisie-etf-rotation`。准备本地 QMT 日线、分红库和已构建的 qmt-reader，将作者仓库检出至 `var/third-party/maisie-etf-rotation`，或用 `QUANTRADAR2_MAISIE_SOURCE` 指定本地检出。锁定修订为 `a8ea35603927d76f64c713d81928397f77a15305`，上游地址和必需文件在项目页可见。
+
+点击“运行周度轮动复现”时，平台在运行时目录的 `project-inputs` 下首次冻结 38 份日线和公司行为快照。随后复算读取同一快照。每次运行写入独立的 `project-runs/<运行 ID>`，项目页可下载原文对照、净值、订单、信号及 SHA-256 校验结果。恢复工作区时应一并备份 SQLite 元数据和这两个目录。
+
+全市场 ETF 项目列出历史证券主表、份额与跟踪指数、公告时点持仓及分钟执行的缺口。原版预检受阻时保留接入报告，直接提交运行也会返回缺口。数据中心可从项目跳转查看该项目的需求。
+
+## 固定池日线采集和离线恢复
+
+数据中心可显式归档官方交易日历，再按标的和日期检查本地覆盖。日历标注获取时间、已收市区间及 SHA-256。当前行情文件中缺一日且缺少上市或停牌证据时，页面保留缺口。首次在线操作使用运行目录中的数据服务配置，亦可通过 `QUANTRADAR2_DATA_CONFIG` 指向现有配置。
+
+在“历史数据准备与核验”中填写与回测相同的证券池、起止日期、预热天数、基准和复权基准日。采集任务复用校验通过的原始日线分片和逐日证券信息，按固定请求重新读取整段复权序列。连接中断时保留进度，可按原参数续传。重叠行情变化时旧分片失效。各标的完成日期覆盖和原生窗口核验后发布到原有 `data-cache`，同配置的固定池回测可直接命中。分钟频率和历史动态池沿用其原有准备路径。
+
+“对照归档行情”比较指定原生回测运行的价格、量额单位及公司行为。核对值和容差只适用于显示的标的与区间。“扫描周度项目源文件”按复现截止日区分尾部新增、历史修订、截止日后的变更和缺失损坏。扫描结果记录在运行目录的 `data-health` 下。
+
+在已完成周度运行的“输入身份与运行证据”中导出离线复现包并保存页面显示的 SHA-256。包内含固定行情、公司行为、锁定上游代码与结果清单。恢复机须安装同版项目和依赖、Git 和同哈希的 qmt-reader。在仓库根目录运行以下 PowerShell 命令，替换包路径、空目标目录和哈希。
+
+```powershell
+$env:PYTHONPATH = 'backend'
+.\.venv-v2\Scripts\python.exe -m quantradar2.snapshot_bundle restore D:\backup\weekly.zip D:\QuantRadar-restore --sha256 <下载时记录的SHA256>
+$env:QUANTRADAR2_RUNTIME = 'D:\QuantRadar-restore'
+$env:QUANTRADAR2_PORT = '17845'
+.\.venv-v2\Scripts\python.exe -B scripts\v2_api.py
+```
+
+在恢复工作区的周度项目页重新运行，核对七份产物及原文对照。包中的历史证据位于 `restored-evidence/results`。运行环境、上游修订或输入哈希不符合要求时，恢复会报告具体错误。
+
+## 隔离预览投资决策工作台
+
+在项目根目录使用现有环境。下面的构建目录只供预览。7258 被占用时可以用 --port 指定其他空闲端口。
+
+```powershell
+npm.cmd --prefix frontend run build -- --outDir ../var/decision-preview/web
+& .venv-v2/Scripts/python.exe -B scripts/v2_decision_preview.py
+```
+
+访问 http://127.0.0.1:7258/ 。前台预览用 Ctrl+C 停止。var/decision-preview/runtime 下的数据库、运行结果和日志独立于原工作台。预览不复制原任务和数据服务凭据，不重启 7242。需要专用数据服务的旧回测仍按下文使用正常工作台。
+
+1. 投资驾驶舱可以从调仓日回看原因、收盘持仓与净份额，主动展开下一交易日的模拟回执。当天没有新信号时保持份额，数据校验失败时先核对输入。
+2. 策略组合中三项预算合计不超过 100%。轮动及趋势子策略最高使用自身预算的八成，未用部分留现金。保存会从同一笔十万元初始资金重新计算，重复保存不会增加账户资金。按日收盘计算回撤，20% 只作历史研究筛选。不能生成当前实盘指令。
+3. 在量化研究院导入整理后的索引 var/quantradar2/research/focus-20261213/library.json，重复导入保留个人笔记和阶段。原有九个功能和带 section、report、run 的链接继续使用。
+
+只读本机 var/quantradar2/research/focus-20261213/inputs 下的 prices.csv.gz、actions.json 和 var/kit/2026-11-19-qmt/qmt-calendar.csv。只接受 decision_market.py 登记的输入版本，缺少快照时暂停模拟。更新时需要重新验证原始价、日历、单位、分红及份额变化，另存版本。
+
+GET /api/v2/decision 按当前预算重算。POST 只接受 budgets 下的 rotation、trend、bond 小数。GET /api/v2/decision/runs 及其下的标识路径可核对已保存的模拟。GET /api/v2/decision/archive、POST /api/v2/decision/archive/import 和 PATCH /api/v2/decision/archive/{id} 管理本地档案。新模块不接收委托或账户号。
+
+在有冻结输入的开发机运行 `.venv-v2/Scripts/python.exe -B scripts/v2_decision_acceptance.py`，在临时库从现金、分红、成交和份额独立重建每日权益，检查截断重算、保存重开和缺失输入。

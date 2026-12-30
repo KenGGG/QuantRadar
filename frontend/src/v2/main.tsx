@@ -23,6 +23,8 @@ import { CodeOutlined, BarChartOutlined, HistoryOutlined } from '@ant-design/ico
 import 'antd/dist/reset.css';
 import './style.css';
 import './decision.css';
+import './mobile.css';
+import Projects, { ProjectData, ProjectRuns } from './Projects';
 
 import AuthGate from './AuthGate';
 import HistoricalDatePicker from './HistoricalDatePicker';
@@ -112,6 +114,7 @@ const strategySections = [
   { key: 'records', label: '记录与报告' },
 ];
 const librarySections = [
+  { key: 'projects', label: '复现项目' },
   { key: 'cockpit', label: '投资驾驶舱' },
   { key: 'portfolio', label: '策略组合' },
   { key: 'archive', label: '研究档案' },
@@ -167,13 +170,17 @@ function App({ authStatus }: { authStatus: React.ReactNode }) {
     [referenceDate, setReferenceDate] = useState(dayjs().format('YYYY-MM-DD')),
     [error, setError] = useState<string | null>(null);
   const [historyId, setHistoryId] = useState<string | null>(null);
+  const [routeSearch, setRouteSearch] = useState(location.search);
   function navigateSection(next: string) {
     setPage(next);
     const url = new URL(window.location.href);
     url.searchParams.delete('run');
+    url.searchParams.delete('project');
+    url.searchParams.delete('study');
     url.searchParams.set('section', next);
     if (next !== 'reproduction') url.searchParams.delete('report');
-    window.history.replaceState(null, '', url);
+    if (url.search !== location.search) window.history.pushState(null, '', url);
+    setRouteSearch(url.search);
   }
   function openDetail(run: Run) {
     setActive(run);
@@ -182,10 +189,11 @@ function App({ authStatus }: { authStatus: React.ReactNode }) {
     url.searchParams.delete('report');
     url.searchParams.set('section', 'records');
     url.searchParams.set('run', run.id);
-    history.replaceState(null, '', url);
+    if (url.search !== location.search) history.pushState(null, '', url);
+    setRouteSearch(url.search);
   }
   useEffect(() => {
-    const id = new URLSearchParams(window.location.search).get('run');
+    const id = new URLSearchParams(routeSearch).get('run');
     if (!id || !/^[0-9a-f]{32}$/.test(id)) return;
     let cancelled = false;
     api<Run>('/runs/' + id)
@@ -201,9 +209,10 @@ function App({ authStatus }: { authStatus: React.ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [routeSearch]);
   useEffect(() => {
     const changed = () => {
+      setRouteSearch(location.search);
       if (!new URLSearchParams(location.search).has('run')) setPage(currentSection());
     };
     window.addEventListener('popstate', changed);
@@ -538,7 +547,7 @@ function App({ authStatus }: { authStatus: React.ReactNode }) {
           <nav className="library-nav" aria-label="策略工作台">
             {strategySections.map((item) => (
               <button key={item.key} className={page === item.key || (page === 'detail' && item.key === 'records') ? 'active' : ''}
-                onClick={() => navigateSection(item.key)}>
+                onClick={() => { if (item.key === 'records') setHistoryId(null); navigateSection(item.key); }}>
                 {item.label}
               </button>
             ))}
@@ -597,6 +606,8 @@ function App({ authStatus }: { authStatus: React.ReactNode }) {
         >
           {error && <Alert type="error" message={error} closable onClose={() => setError(null)} />}
           {page === 'advisory' && <AdvisoryCenter />}
+          {page === 'projects' && <Projects request={api} />}
+          {page === 'records' && !historyId && <ProjectRuns request={api} />}
           {page === 'cockpit' && <DecisionCockpit />}
           {page === 'portfolio' && <DecisionPortfolio />}
           {page === 'hub' && <DataHub />}
@@ -897,7 +908,14 @@ function App({ authStatus }: { authStatus: React.ReactNode }) {
             />
           )}{' '}
           {page === 'etf-volume' && <EtfVolumeResearch />}
-          {page === 'data' && <DataSources />}
+          {page === 'data' && (
+            <>
+              {new URLSearchParams(routeSearch).get('project') && (
+                <ProjectData id={new URLSearchParams(routeSearch).get('project')!} request={api} />
+              )}
+              <DataSources />
+            </>
+          )}
         </main>
       </div>
     </>
@@ -910,7 +928,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
       theme={{
         token: {
           colorPrimary: '#285fa8',
-          borderRadius: 2,
+          borderRadius: 6,
           fontSize: 13,
           colorBorder: '#d6dce3',
           colorText: '#24354b',

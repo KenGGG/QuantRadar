@@ -2,12 +2,13 @@ from fastapi.testclient import TestClient
 import pytest
 
 from quantradar2.api import create_app
+from quantradar2.auth import set_admin_password
 from quantradar2.runtime import Runtime
 
 LAN_URL = "http://192.168.8.118:7242"
 AUTH = "/api/v2/auth"
 STRATEGIES = "/api/v2/strategies"
-ADMIN = {"username": "admin", "password": "123qwe"}
+ADMIN = {"username": "admin", "password": "only-for-temporary-test-runtime"}
 
 
 @pytest.fixture
@@ -19,6 +20,7 @@ def runtime(tmp_path, monkeypatch):
 
 @pytest.fixture
 def app(runtime):
+    set_admin_password(runtime, ADMIN["password"])
     return create_app(runtime, worker=False)
 
 
@@ -120,3 +122,35 @@ def test_spa_and_after_close_redirect_are_public_on_lan(runtime, tmp_path):
         response = client.get("/after-close", follow_redirects=False)
         assert response.status_code == 302
         assert response.headers["location"] == "/?section=advisory"
+
+
+def test_unconfigured_lan_fails_closed_and_password_rotation_revokes_session(runtime):
+    with TestClient(create_app(runtime, worker=False), base_url=LAN_URL) as client:
+        assert client.post(f"{AUTH}/login", json=ADMIN).status_code == 401
+    with pytest.raises(ValueError):
+        set_admin_password(runtime, " ")
+    set_admin_password(runtime, ADMIN["password"])
+    assert ADMIN["password"].encode() not in (runtime.root / "admin-password.pbkdf2").read_bytes()
+    with TestClient(create_app(runtime, worker=False), base_url=LAN_URL) as client:
+        assert client.post(f"{AUTH}/login", json=ADMIN).status_code == 200
+        cookies = {"Cookie": f"qr2_session={client.cookies['qr2_session']}"}
+    with TestClient(create_app(runtime, worker=False), base_url=LAN_URL) as client:
+        assert client.get(STRATEGIES, headers=cookies).status_code == 200
+    set_admin_password(runtime, "another-test-password")
+    with TestClient(create_app(runtime, worker=False), base_url=LAN_URL) as client:
+        assert client.get(STRATEGIES, headers=cookies).status_code == 401
+        assert client.post(f"{AUTH}/login", json=ADMIN).status_code == 401
+
+
+@pytest.mark.parametrize("path", ["projects", "data/reliability", "advisory/overview"])
+def test_merged_routes_require_login(app, path):
+    with TestClient(app, base_url=LAN_URL) as client:
+        assert client.get(f"/api/v2/{path}").status_code == 401
+
+
+def test_lan_origin_is_checked_for_reads_as_well_as_writes(app):
+    with TestClient(app, base_url=LAN_URL) as client:
+        assert client.post(f"{AUTH}/login", json=ADMIN).status_code == 200
+        assert client.get(STRATEGIES, headers={"Origin": LAN_URL}).status_code == 200
+        for other in ("https://unrelated.example", LAN_URL.replace("http:", "https:"), "null"):
+            assert client.get(STRATEGIES, headers={"Origin": other}).status_code == 403

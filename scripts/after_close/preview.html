@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>白马冷热切换 · 盘后模拟仓 | QuantRadar</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#162d42;background:#f3f6f8;font:15px/1.7 "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+header{background:#142c42;color:white}
+header div,main{max-width:1024px;margin:auto;padding:0 28px}
+header div{height:56px;display:flex;align-items:center;justify-content:space-between}
+header strong{font-size:19px;letter-spacing:-.5px}
+header span{font-size:13px;color:#c8dbe6}
+header i{display:inline-block;width:4px;height:12px;background:#67d9bc;box-shadow:6px -6px #67d9bc,12px -2px #67d9bc;margin-right:20px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(26px,4vw,36px);letter-spacing:-1px;line-height:1.3;margin:4px 0 10px}
+h2{font-size:19px;margin-bottom:14px}
+h3{font-size:17px;line-height:1.5}
+main{padding-top:32px;padding-bottom:32px}
+.eyebrow{font-size:12px;font-weight:700;color:#096d65;letter-spacing:1.2px}
+.dim,small,footer{color:#526a7c}
+.live{padding:20px 22px;margin:18px 0 30px;border-radius:12px;background:#fff;border:1px solid #d3e0e7;border-left:4px solid #00806f;box-shadow:0 3px 14px #122d420a}
+.live .stamp{font-size:13px;color:#526a7c}
+.live h2{margin:6px 0;line-height:1.5}
+.live p{white-space:pre-line;overflow-wrap:anywhere;color:#344f62}
+.actions{display:flex;gap:20px;align-items:center;margin-top:12px;flex-wrap:wrap}
+.actions button,.actions a{line-height:1.4;display:inline-flex;min-height:44px;align-items:center}
+.actions button{font-family:inherit;font-size:15px;font-weight:600;background:#006c61;color:white;padding:10px 18px;border-radius:8px;border:0;cursor:pointer}
+.actions a{font-weight:600;font-size:14px;color:#006c61}
+.history{margin:0 0 5px;font-size:21px}
+.flow{margin:24px 0;display:grid;grid-template-columns:1fr 1fr 1fr;border-block:1px solid #cbd7de;padding:16px 0}
+.flow div{padding:0 20px;border-left:1px solid #cbd7de}
+.flow div:first-child{border:0;padding-left:0}
+.flow strong,.flow span{display:block}
+.flow span{font-size:13px;color:#526a7c}
+.columns{display:grid;grid-template-columns:1.2fr 1fr;gap:36px}
+.pick{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:#e2e9ef;padding:4px;border-radius:9px}
+input{position:absolute;opacity:0;width:1px;height:1px}
+label{cursor:pointer;text-align:center;font-size:14px;padding:10px 0;border-radius:6px;white-space:nowrap;color:#425770}
+input:focus-visible+label{outline:3px solid #076862}
+input:checked+label{color:white;background:#1b4866;font-weight:600}
+article{display:none;background:white;border-radius:12px;box-shadow:0 3px 14px #122d420c;overflow:hidden;margin:16px 0 10px;border:1px solid #dce5eb}
+.preview:has(#alert:checked) .alert,.preview:has(#idle:checked) .idle,.preview:has(#plan:checked) .plan,.preview:has(#check:checked) .check{display:block}
+article h3{background:#ddf4ee;color:#005b51;padding:16px 18px}
+article h3 span{display:block;font-size:12px;font-weight:500;margin-bottom:4px}
+.alert h3{background:#fff0d8;color:#8a4406}
+.plan h3{background:#e4efff;color:#204f98}
+.check h3{background:#ebe8fa;color:#4e4081}
+article p{padding:14px 18px 0}
+article p:last-child{padding-bottom:16px;color:#486074}
+article b{margin-right:7px}
+.preview small{display:block;line-height:1.7;font-size:13px}
+.delivery{display:flex;align-items:baseline;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.delivery h2{margin:0}
+.delivery span{font-size:12px;color:#526a7c}
+.holdings{display:grid;grid-template-columns:1fr auto;gap:4px 12px;margin:12px 18px 0;border-top:1px solid #e4ebef;padding-top:10px;font-size:14px}
+.holdings dd{margin:0;text-align:right}
+.holdings dt,.holdings dd{font-variant-numeric:tabular-nums}
+.holdings .new{color:#006c61;font-weight:600}
+aside{border-left:1px solid #d3dfe6;padding-left:28px}
+aside p{margin-bottom:12px}
+.number{font-size:23px;font-weight:700;color:#006c61;display:block;line-height:1.4}
+.evidence{margin:28px 0 16px;padding-top:18px;border-top:1px solid #cbd7de}
+details{background:white;border:1px solid #dce5eb;border-radius:8px;margin-top:10px;padding:0 14px}
+summary{font-weight:600;cursor:pointer;padding:12px 0}
+details p{padding-bottom:14px;font-size:14px;color:#41596b}
+a{color:#145f99;text-underline-offset:3px}
+footer{font-size:13px;padding-top:6px}
+@media(max-width:740px){
+ header div,main{padding-inline:16px}main{padding-top:21px}
+ .live{padding:14px;margin:14px 0 24px}.live h2{font-size:17px}.live p{font-size:14px}.live .stamp{font-size:12px}
+ .columns{display:block}aside{padding:20px 0 0;border:none}
+ .flow{margin:18px 0;padding:12px 0;grid-template-columns:1fr 1fr 1fr}
+ .flow div{padding:0 8px}.flow div:last-child{padding-right:0}
+ .flow strong{font-size:14px}.flow span{font-size:12px}
+ label{font-size:13px}article{margin-top:12px}
+ aside p{font-size:14px}.number{font-size:21px}
+ .evidence{margin-top:18px}h2{margin-bottom:10px}
+}
+@media(max-width:360px){.flow strong{font-size:12px}.flow div{padding:0 5px}label{font-size:12px}}
+@media print{article{display:block;break-inside:avoid}.pick{display:none}.columns{display:block}aside{border:0;padding:0}}
+</style>
+</head>
+<body>
+<header><div><strong><i></i>QuantRadar</strong><span>模拟仓 · 盘后核验</span></div></header>
+<main>
+<p class="eyebrow">大 QMT 复现 · r1 · 月初调仓</p>
+<h1>白马冷热切换</h1>
+<p class="dim">仅模拟仓，未连接券商。未启用定时推送。</p>
+<!--paper-status-->
+<h2 class="history">历史换仓示例</h2>
+<p class="dim">以下样例来自历史模拟仓，切换选项不会发送消息。组合从 <span style="white-space:nowrap">100 万元</span>起步，每月首个交易日调仓。</p>
+<section class="flow" aria-label="2026 年月末换仓示例，时间均为北京时间">
+<div><strong>5 月 28 日</strong><span>持仓不变</span></div>
+<div><strong>5 月 29 日</strong><span>盘后预选</span></div>
+<div><strong>6 月 1 日</strong><span>模拟成交</span></div>
+</section>
+<div class="columns">
+<section class="preview">
+<div class="delivery"><h2>飞书群消息预览</h2><span>历史样例 · 仅供回看</span></div>
+<div class="pick" role="radiogroup" aria-label="选择示例">
+<input id="idle" type="radio" name="case"><label for="idle">不调仓</label>
+<input id="plan" type="radio" name="case" checked><label for="plan">换仓预案</label>
+<input id="check" type="radio" name="case"><label for="check">模拟成交</label>
+<input id="alert" type="radio" name="case"><label for="alert">数据预警</label>
+</div>
+<article class="alert">
+<h3><span>白马冷热切换 · 模拟仓 · 2026-12-29 盘后</span>财务指标缺项，暂停输出操作建议</h3>
+<p><b>核验范围</b>沪深 300 里初筛的 242 只主板股票都有当天收盘价。</p>
+<p><b>缺什么</b>241 只的财务及估值指标齐全，另有 1 只缺少计算单季利润同比所需的数据。</p>
+<p>本次只发预警，不沿用旧名单。</p>
+</article>
+<article class="idle">
+<h3><span>白马冷热切换 · 历史模拟仓 · 2026-05-28 盘后</span>5 月 29 日不调仓，继续持有 5 只</h3>
+<p>下一交易日尚未跨月，模拟仓没有新增买卖计划。</p>
+<dl class="holdings" aria-label="5 月 28 日模拟持仓">
+<dt>000792.SZ</dt><dd>13,900 股</dd>
+<dt>000807.SZ</dt><dd>17,200 股</dd>
+<dt>000975.SZ</dt><dd>21,200 股</dd>
+<dt>002027.SZ</dt><dd>88,700 股</dd>
+<dt>603986.SH</dt><dd>1,600 股</dd>
+</dl>
+<p>5 月 29 日收盘后，准备 6 月 1 日的月初调仓预案。</p>
+</article>
+<article class="plan">
+<h3><span>白马冷热切换 · 历史模拟仓 · 2026-05-29 盘后</span>6 月 1 日预案 · 热市，拟换一只</h3>
+<p><b>拟调出</b>000807.SZ 跌出前六，拟卖出模拟仓中的全部 17,200 股。</p>
+<p><b>候选调入</b>603893.SH 排名第五。只有原仓卖出、空出一个位置且候选可交易，才计算模拟买入数量。</p>
+<p><b>保留</b>000792.SZ、000975.SZ、002027.SZ、603986.SH。</p>
+<p>盘后不预填成交价或买入股数。下一交易日按开盘价模拟，结果见“模拟成交”。</p>
+</article>
+<article class="check">
+<h3><span>白马冷热切换 · 历史模拟仓 · 2026-06-01 09:31</span>模拟换仓完成，持仓仍为 5 只</h3>
+<p><b>模拟卖出</b>000807.SZ，17,200 股，成交价 28.5714 元。</p>
+<p><b>模拟买入</b>603893.SH，3,000 股，成交价 178.1780 元。</p>
+<dl class="holdings" aria-label="6 月 1 日模拟换仓后持仓">
+<dt>000792.SZ</dt><dd>13,900 股</dd>
+<dt>000975.SZ</dt><dd>21,200 股</dd>
+<dt>002027.SZ</dt><dd>88,700 股</dd>
+<dt class="new">603893.SH · 新增</dt><dd class="new">3,000 股</dd>
+<dt>603986.SH</dt><dd>1,600 股</dd>
+</dl>
+<p>成交价按日线开盘价和模拟滑点计算。未产生真实委托。</p>
+</article>
+<small>前三项是连续的模拟仓回放。数据预警来自另一天的检查快照。时间均为北京时间，页面不自动更新。模拟数量仅用于复盘。</small>
+</section>
+<aside>
+<h2>回放告诉我们什么</h2>
+<p><span class="number">63 / 63</span>盘后预选前六名及顺序与次日模拟一致。两次股票池发生变化，但没影响前六名。</p>
+<p><span class="number">15 次</span>若每次都把市场温度重置为“温”，有 20 次状态不同，其中 15 次前六名或顺序会变。</p>
+<p><span class="number">10 次</span>模拟调仓后持有六只。原版允许第六名旧仓留存，提醒不能承诺严格五只。</p>
+<small>2021-10-15 至 2026-12-28，1,264 个交易日。含一次初始建仓和 62 次月度检查。结果只针对该冻结快照。</small>
+</aside>
+</div>
+<section class="evidence">
+<h2>怎样读懂群里的提醒</h2>
+<details><summary>如果候选涨停，模拟仓会买入吗？</summary>
+<p>不会。另一次历史回放中，2024-10-08 的 000001.SZ 开盘价为 13.43 元，达到模型估算的涨停价。五只候选中模拟买入四只，未买入的那只也没有用第六名替补。</p></details>
+<details><summary>为什么财报齐了还需要预警？</summary>
+<p>242 只股票都有 2026 年三季报四类记录，241 只能计算所需单季指标。001248.SZ 的本地利润表缺少 2025 年三季报，无法按原口径计算单季同比。ST 文件修改日期为 11 月 8 日，后续变更尚未确认。以上是 12 月 29 日 16:18 的本地状态。</p></details>
+<details><summary>模拟仓的股数怎么来？</summary>
+<p>盘后拟卖股数取自当日模拟仓。开盘模拟卖出后，用模拟可用现金的 99% 除以空缺数，按价格、滑点、费用和整手约束计算可买股数。卖不出就不预支回款。交易记录不使用任何群成员的账户数据。</p></details>
+<details><summary>如何避免发错或重复发？</summary>
+<p>仅使用主机配置的「投资建议」群机器人。每个交易日最多一条数据预警。数据补齐且核验通过后，可再发一条正式模拟仓建议。飞书已接收或结果不明确时不会重发。只有明确拒绝或未建立连接时，才可在主机排查后手动重试。</p></details>
+<details><summary>依据与可复查的实现</summary>
+<p><a href="https://www.sse.com.cn/disclosure/dealinstruc/closed/c/c_20261224_10842072.shtml">上交所 2027 年休市安排</a> · <a href="https://github.com/ricequant/rqalpha/blob/master/rqalpha/mod/rqalpha_mod_sys_scheduler/scheduler.py">RQAlpha 交易日调度</a> · <a href="https://github.com/microsoft/qlib/blob/main/qlib/workflow/online/manager.py">Qlib 持续更新</a> · <a href="https://github.com/ZhuLinsen/daily_stock_analysis/blob/main/docs/notifications.md">飞书通知实现</a></p>
+</details>
+</section>
+<footer>QuantRadar 研究记录 · 2026-12-29 · 模拟结果不代表真实成交或未来表现</footer>
+</main>
+</body>
+</html>

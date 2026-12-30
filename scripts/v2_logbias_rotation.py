@@ -54,10 +54,13 @@ def upstream(repo):
     return pipeline, repair_price_series_with_pct_chg, p
 
 
-def capture(symbols, end, out):
-    root = qmt_roots()[0]
+def capture(symbols, end, out, snapshot=None):
+    root = snapshot if snapshot else qmt_roots()[0]
     physical = [ALIASES.get(s, s) for s in symbols]
-    _events(physical, root.parent, out)
+    if snapshot:
+        (out / "corporate-actions.json").write_bytes((snapshot / "corporate-actions.json").read_bytes())
+    else:
+        _events(physical, root.parent, out)
     snapshot = json.loads((out / "corporate-actions.json").read_text(encoding="utf-8"))
     events = {r["symbol"]: r["events"] for r in snapshot["rows"]}
     if set(events) != set(physical) or snapshot["qmt_parser_revision"] != PARSER_REVISION:
@@ -272,10 +275,10 @@ def plot(nav, out):
     plt.close(fig)
 
 
-def run(repo, out, asof, next_session):
+def run(repo, out, asof, next_session, snapshot=None):
     out.mkdir(parents=True, exist_ok=True)
     pipeline, repair, params = upstream(repo)
-    frames, actions = capture([*pipeline.THREE_CLASS_MAP, BENCH], asof, out)
+    frames, actions = capture([*pipeline.THREE_CLASS_MAP, BENCH], asof, out, snapshot)
     end = frames[BENCH].index[-1]
     if end <= RELEASE_BASE:
         raise ValueError("The full study needs data after the May 2 release")
@@ -358,5 +361,6 @@ if __name__ == "__main__":
     parser.add_argument("--out", type=Path, default=OUT)
     parser.add_argument("--as-of", type=pd.Timestamp, default=pd.Timestamp("2026-12-03"))
     parser.add_argument("--next-session", type=pd.Timestamp, help="Confirmed next exchange session for the final plan")
+    parser.add_argument("--snapshot", type=Path, help="Frozen daily files and corporate-actions.json")
     args = parser.parse_args()
-    run(args.upstream, args.out, args.as_of, args.next_session)
+    run(args.upstream, args.out, args.as_of, args.next_session, args.snapshot)

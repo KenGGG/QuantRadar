@@ -113,8 +113,12 @@ def create_app(runtime=None,worker=True,*,decision_data=None,ui_build=None,hub_r
     app.include_router(strategies_routes.build_router(store))
     app.include_router(runs_routes.build_router(store, runtime, manager, prepare_request))
     app.include_router(reproduction_routes.build_router(runtime, ROOT))
+    from .routes.projects import build_router as project_routes
+    app.include_router(project_routes(store, runtime, research))
     app.include_router(pattern_routes.build_router(pattern_automation))
     app.include_router(data_routes.build_router(store, runtime))
+    from .routes.reliability import router as reliability_router
+    app.include_router(reliability_router(runtime))
     from .routes import hub as data_hub
     app.include_router(data_hub.build_router(hub_runtime or runtime))
     from .routes import decision as decision_routes
