@@ -9,7 +9,7 @@ from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from ..advisory import PORTFOLIO_ID, Conflict
-from ..advisory import calendar_rules as calendar, feishu
+from ..advisory import calendar_rules as calendar, cards, feishu, tracking
 from ..advisory.engine import AdvisoryEngine, performance
 from ..advisory.store import AdvisoryStore
 
@@ -23,6 +23,13 @@ Symbol = Annotated[str, Field(pattern=r"^[0-9]{6}\.(SH|SZ|BJ)$")]
 
 class Input(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+
+class PortfolioCreate(Input):
+    strategy_id: Annotated[str, Field(min_length=1, max_length=64)]
+    revision_id: Annotated[str, Field(min_length=1, max_length=64)]
+    name: Annotated[str, Field(min_length=1, max_length=120)] | None = None
+    initial_cash: Money = 1_000_000.0
 
 
 class PortfolioPatch(Input):
@@ -83,7 +90,8 @@ def estimate_fee(row):
     turnover = Decimal(str(row["price"])) * row["shares"]
     commission = max(Decimal("5"), turnover * Decimal("0.0003"))
     stamp = Decimal("0")
-    if row["side"] == "SELL":
+    fund = re.fullmatch(r"(?:5\d{5}\.SH|1[568]\d{4}\.SZ)", row.get("symbol") or "")
+    if row["side"] == "SELL" and not fund:
         stamp = turnover * Decimal("0.0005" if row["executed_at"][:10] >= "2023-08-28" else "0.001")
     return float((commission + stamp).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
 
@@ -151,6 +159,29 @@ def build_router(store, runtime, scheduler=None):
         return row | dict(reference_price=reference, price_difference=delta,
                           price_difference_pct=100 * delta / reference if delta is not None else None)
 
+    @router.get("/portfolios")
+    def portfolios():
+        return advisory.summaries()
+
+    @router.get("/strategy-options")
+    def strategy_options():
+        research = checked(engine.research)
+        return [{key: row[key] for key in ("id", "name", "revision", "revision_id", "run_count")}
+                for row in research.strategies()]
+
+    @router.post("/portfolios", status_code=201)
+    def add_portfolio(body: PortfolioCreate):
+        return checked(tracking.connect_strategy, advisory, checked(engine.research), **body.model_dump())
+
+    @router.get("/portfolios/{portfolio_id}/history")
+    def portfolio_history(portfolio_id: str):
+        portfolio = checked(advisory.portfolio, portfolio_id)
+        try:
+            runs = tracking.watch_runs(engine.research(), portfolio)
+        except (ValueError, KeyError):
+            runs = []
+        return dict(changes=advisory.portfolio_history(portfolio_id), runs=runs)
+
     @router.get("/overview")
     def overview(portfolio_id: str = PORTFOLIO_ID):
         portfolio = checked(advisory.portfolio, portfolio_id)
@@ -164,6 +195,8 @@ def build_router(store, runtime, scheduler=None):
 
     @router.patch("/portfolio")
     def patch_portfolio(body: PortfolioPatch, portfolio_id: str | None = None):
+        if portfolio_id and "portfolio_id" in body.model_fields_set and body.portfolio_id != portfolio_id:
+            raise HTTPException(409, "跟踪组合不一致")
         return checked(advisory.update_portfolio, portfolio_id or body.portfolio_id,
                        body.model_dump(exclude={"portfolio_id"}, exclude_none=True))
 
@@ -176,16 +209,22 @@ def build_router(store, runtime, scheduler=None):
     def run_signal(body: RunInput):
         return checked(engine.run, body.portfolio_id, send_feishu=body.send_feishu, refresh_data=body.refresh_data)
 
+    @router.get("/signals/{signal_id}/card")
+    def card_preview(signal_id: str, portfolio_id: str = PORTFOLIO_ID):
+        body = checked(advisory.preview_body, signal_id, portfolio_id)
+        checked(feishu.validate_card, body)
+        return cards.layout(body)
+
     @router.post("/signals/{signal_id}/push")
-    def push_signal(signal_id: str):
-        return checked(engine.push, signal_id)
+    def push_signal(signal_id: str, portfolio_id: str = PORTFOLIO_ID):
+        return checked(engine.push, signal_id, portfolio_id=portfolio_id)
 
     @router.get("/executions")
     def executions(portfolio_id: str = PORTFOLIO_ID):
         checked(advisory.portfolio, portfolio_id)
         return [compare(row) for row in advisory.executions(portfolio_id)]
 
-    def write_execution(body=None, execution_id=None):
+    def write_execution(body=None, execution_id=None, portfolio_id=PORTFOLIO_ID):
         normalize = None
         if body is not None:
             changes = body.model_dump(exclude={"portfolio_id"}, exclude_unset=True)
@@ -194,7 +233,7 @@ def build_router(store, runtime, scheduler=None):
                 return normalize_execution(changes, before)
 
         execution, portfolio_id, rows = checked(advisory.write_execution,
-            portfolio_id=getattr(body, "portfolio_id", None), execution_id=execution_id, normalize=normalize)
+            portfolio_id=getattr(body, "portfolio_id", None) or portfolio_id, execution_id=execution_id, normalize=normalize)
         result = performance(advisory.portfolio(portfolio_id), rows)
         if execution is None:
             return dict(deleted=True, performance=result)
@@ -209,11 +248,11 @@ def build_router(store, runtime, scheduler=None):
         return write_execution(body, execution_id)
 
     @router.delete("/executions/{execution_id}")
-    def delete_execution(execution_id: str):
-        return write_execution(execution_id=execution_id)
+    def delete_execution(execution_id: str, portfolio_id: str = PORTFOLIO_ID):
+        return write_execution(execution_id=execution_id, portfolio_id=portfolio_id)
 
     @router.get("/executions/{execution_id}/history")
-    def history(execution_id: str):
-        return checked(advisory.history, execution_id)
+    def history(execution_id: str, portfolio_id: str = PORTFOLIO_ID):
+        return checked(advisory.history, execution_id, portfolio_id)
 
     return router

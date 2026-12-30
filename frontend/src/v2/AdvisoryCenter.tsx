@@ -37,6 +37,8 @@ import {
   type ExecutionDraft,
   type Side,
 } from './advisoryLogic';
+import { advisoryRequest, scoped, type Portfolio } from './advisoryApi';
+import { MarketPanel, FeishuPreview, type Diagnostics } from './AdvisoryMarket';
 import './advisory.css';
 
 type ID = string | number;
@@ -45,6 +47,7 @@ type SignalItem = {
   name: string;
   action: string;
   suggested_shares: number | null;
+  position_shares?: number;
   reference_price: number | null;
   reason: string;
 };
@@ -53,7 +56,8 @@ type Signal = {
   trade_date: string;
   generated_at: string;
   kind: string;
-  market_regime: string;
+  market_regime: string | null;
+  diagnostics?: Diagnostics | null;
   title: string;
   body: string;
   items: SignalItem[];
@@ -106,7 +110,7 @@ type Performance = {
   equity_curve: EquityPoint[];
   realized_trades: RealizedTrade[];
 };
-type Portfolio = { id: ID; initial_cash: number; auto_push_enabled: boolean; push_time: string };
+
 type Overview = {
   portfolio: Portfolio;
   market_status: {
@@ -137,33 +141,6 @@ type ModalState =
   | { type: 'capital' }
   | { type: 'signal'; signal: Signal }
   | { type: 'audit'; id: ID };
-
-async function advisoryRequest<T>(
-  path: string,
-  method = 'GET',
-  body?: unknown,
-  signal?: AbortSignal,
-): Promise<T> {
-  const response = await fetch('/api/v2/advisory' + path, {
-    method,
-    signal,
-    credentials: 'same-origin',
-    cache: 'no-store',
-    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  const result = await response.json().catch(() => null);
-  if (!response.ok || result === null) {
-    throw new Error(
-      typeof result?.detail === 'string'
-        ? result.detail
-        : result?.detail
-          ? JSON.stringify(result.detail)
-          : `请求失败（${response.status}），请重试`,
-    );
-  }
-  return result as T;
-}
 
 function signed(value: number | null | undefined, percent = false) {
   const tone = !value ? '' : value > 0 ? 'adv-up' : 'adv-down';
@@ -441,7 +418,7 @@ function ExecutionEditor({
           label="税费（元）"
           extra={
             trade && !skipped && values.fee == null && values.price && values.shares
-              ? `留空自动计算 · 预估 ¥${formatNumber(estimateFee(values.side, values.price, values.shares, values.executed_at))}`
+              ? `留空自动计算 · 预估 ¥${formatNumber(estimateFee(values.side, values.price, values.shares, values.executed_at, values.symbol))}`
               : '留空由系统计算'
           }
         >
@@ -470,13 +447,13 @@ function ExecutionEditor({
   );
 }
 
-function ExecutionAudit({ id }: { id: ID }) {
+function ExecutionAudit({ id, portfolioId }: { id: ID; portfolioId: string }) {
   const [entries, setEntries] = useState<Audit[]>();
   const [error, setError] = useState('');
   useEffect(() => {
     const controller = new AbortController();
     advisoryRequest<Audit[]>(
-      `/executions/${encodeURIComponent(id)}/history`,
+      scoped(`/executions/${encodeURIComponent(id)}/history`, portfolioId),
       'GET',
       undefined,
       controller.signal,
@@ -486,7 +463,7 @@ function ExecutionAudit({ id }: { id: ID }) {
         if (!controller.signal.aborted) setError(failure.message);
       });
     return () => controller.abort();
-  }, [id]);
+  }, [id, portfolioId]);
   if (error) return <Alert type="error" message={error} showIcon />;
   if (!entries) return <Spin />;
   if (!entries.length)
@@ -550,7 +527,13 @@ function ExecutionAudit({ id }: { id: ID }) {
   );
 }
 
-export default function AdvisoryCenter() {
+export default function AdvisoryCenter({
+  portfolioId,
+  onChange,
+}: {
+  portfolioId: string;
+  onChange: () => void;
+}) {
   const [overview, setOverview] = useState<Overview>();
   const [signals, setSignals] = useState<Signal[]>([]);
   const [executions, setExecutions] = useState<Execution[]>([]);
@@ -566,9 +549,9 @@ export default function AdvisoryCenter() {
 
   async function load(signal?: AbortSignal) {
     const [overview, signals, executions] = await Promise.all([
-      advisoryRequest<Overview>('/overview', 'GET', undefined, signal),
-      advisoryRequest<Signal[]>('/signals?limit=50', 'GET', undefined, signal),
-      advisoryRequest<Execution[]>('/executions', 'GET', undefined, signal),
+      advisoryRequest<Overview>(scoped('/overview', portfolioId), 'GET', undefined, signal),
+      advisoryRequest<Signal[]>(scoped('/signals?limit=50', portfolioId), 'GET', undefined, signal),
+      advisoryRequest<Execution[]>(scoped('/executions', portfolioId), 'GET', undefined, signal),
     ]);
     if (!signal?.aborted) {
       setOverview(overview);
@@ -596,6 +579,7 @@ export default function AdvisoryCenter() {
     setError('');
     try {
       await operation();
+      onChange();
     } catch (failure) {
       const detail = failure instanceof Error ? failure.message : String(failure);
       setError(detail);
@@ -609,7 +593,7 @@ export default function AdvisoryCenter() {
   if (!overview) {
     return (
       <section className="adv-center">
-        <h1>白马冷热切换 · 投资建议跟踪</h1>
+        <h1>正在读取策略跟踪记录</h1>
         {loading ? (
           <Spin tip="正在加载投资建议与实盘数据">
             <div className="adv-loading" />
@@ -631,6 +615,8 @@ export default function AdvisoryCenter() {
   }
 
   const { portfolio, performance, market_status: market, feishu, latest_signal: latest } = overview;
+  const isSnapshot = portfolio.tracking_mode === 'snapshot';
+  const observation = latest?.diagnostics ? latest : signals.find((s) => s.diagnostics);
   const marketReason = market.can_push_now
     ? undefined
     : market.reason || marketLabel(market.is_trading_day, market.is_after_close);
@@ -638,7 +624,10 @@ export default function AdvisoryCenter() {
 
   const changePortfolio = (patch: Partial<Portfolio>) =>
     act(async () => {
-      const updated = await advisoryRequest<Portfolio>('/portfolio', 'PATCH', patch);
+      const updated = await advisoryRequest<Portfolio>('/portfolio', 'PATCH', {
+        ...patch,
+        portfolio_id: portfolioId,
+      });
       setOverview((current) => current && { ...current, portfolio: updated });
       if (patch.push_time) setPushTimeDraft(undefined);
       setModal(undefined);
@@ -662,7 +651,7 @@ export default function AdvisoryCenter() {
   const push = (signal: Signal) =>
     act(async () => {
       const updated = await advisoryRequest<Signal>(
-        `/signals/${encodeURIComponent(signal.id)}/push`,
+        scoped(`/signals/${encodeURIComponent(signal.id)}/push`, portfolioId),
         'POST',
       );
       setModal({ type: 'signal', signal: updated });
@@ -724,7 +713,7 @@ export default function AdvisoryCenter() {
       const trade = isTrade(draft.side);
       const skipped = draft.execution_status === 'SKIPPED';
       const body = {
-        ...(id == null ? { portfolio_id: portfolio.id } : {}),
+        portfolio_id: portfolioId,
         signal_id: draft.signal_id
           ? (signals.find((signal) => String(signal.id) === draft.signal_id)?.id ??
             executions.find((execution) => String(execution.signal_id) === draft.signal_id)
@@ -763,7 +752,7 @@ export default function AdvisoryCenter() {
   function deleteExecution(id: ID) {
     return act(async () => {
       const result = await advisoryRequest<{ deleted: boolean; performance: Performance }>(
-        '/executions/' + encodeURIComponent(id),
+        scoped('/executions/' + encodeURIComponent(id), portfolioId),
         'DELETE',
       );
       setOverview((current) => current && { ...current, performance: result.performance });
@@ -832,16 +821,21 @@ export default function AdvisoryCenter() {
         </Tag>
       ),
     },
-    numberColumn('建议股数', 'suggested_shares', (value) => formatNumber(value, 0)),
+    isSnapshot
+      ? numberColumn('持仓股数', 'position_shares', (value) => formatNumber(value, 0))
+      : numberColumn('建议股数', 'suggested_shares', (value) => formatNumber(value, 0)),
     numberColumn('参考价', 'reference_price'),
     { title: '依据', dataIndex: 'reason' },
     {
       title: '操作',
-      render: (_, item) => (
-        <Button size="small" disabled={busy} onClick={() => latest && openEditor(latest, item)}>
-          补录成交
-        </Button>
-      ),
+      render: (_, item) =>
+        item.action === 'POSITION' ? (
+          '—'
+        ) : (
+          <Button size="small" disabled={busy} onClick={() => latest && openEditor(latest, item)}>
+            补录成交
+          </Button>
+        ),
     },
   ];
   const executionColumns: TableColumnsType<Execution> = [
@@ -934,8 +928,20 @@ export default function AdvisoryCenter() {
     <section className="adv-center">
       <div className="adv-heading">
         <div>
-          <h1>白马冷热切换 · 投资建议跟踪</h1>
-          <Tag color="blue">仅提供投资建议 · 是否实盘由您自行决定</Tag>
+          <h1>{portfolio.name}</h1>
+          <Space size={4} wrap>
+            <Tag color="blue">模拟仓 · 未接入券商</Tag>
+            <Tag>跟踪 v{portfolio.revision_number}</Tag>
+            {latest && (
+              <Button
+                type="link"
+                size="small"
+                onClick={() => setModal({ type: 'signal', signal: latest })}
+              >
+                飞书卡片预览
+              </Button>
+            )}
+          </Space>
         </div>
         <Space wrap>
           <Button icon={<ReloadOutlined />} loading={busy} onClick={() => void act(() => load())}>
@@ -953,6 +959,20 @@ export default function AdvisoryCenter() {
       </div>
       {error && (
         <Alert showIcon type="error" message={error} closable onClose={() => setError('')} />
+      )}
+      {observation?.diagnostics && !isSnapshot && (
+        <MarketPanel
+          data={observation.diagnostics}
+          historical={observation.id !== latest?.id || observation.trade_date !== market.today}
+        />
+      )}
+      {isSnapshot && (
+        <Alert
+          type="info"
+          showIcon
+          message="持仓快照模式"
+          description="独立记录成交与资金。刷新时只读取跟踪版本当天盘后核验的日频回测，展示收盘持仓，不推断买卖。需要运行时请前往策略工作台。"
+        />
       )}
       <Card size="small" className="adv-rules">
         <div className="adv-rules-status">
@@ -1008,15 +1028,17 @@ export default function AdvisoryCenter() {
               保存时间
             </Button>
           )}
-          <Checkbox
-            disabled={busy}
-            checked={refreshData}
-            onChange={(event) => setRefreshData(event.target.checked)}
-          >
-            刷新核验数据
-          </Checkbox>
+          {!isSnapshot && (
+            <Checkbox
+              disabled={busy}
+              checked={refreshData}
+              onChange={(event) => setRefreshData(event.target.checked)}
+            >
+              刷新核验数据
+            </Checkbox>
+          )}
           <Button disabled={busy} onClick={() => void run(false)}>
-            盘后核验预览
+            {isSnapshot ? '读取模拟快照' : '盘后核验预览'}
           </Button>
           <DisabledReason reason={pushReason}>
             <Button disabled={busy || !!pushReason} onClick={() => void run(true)}>
@@ -1028,12 +1050,13 @@ export default function AdvisoryCenter() {
           </Button>
         </div>
         <Typography.Text type="secondary">
-          初始资金 ¥{formatNumber(portfolio.initial_cash)} · 调度器
+          手工账本初始资金 ¥{formatNumber(portfolio.initial_cash)} · 调度器
           {overview.scheduler.running ? '运行中' : '未运行'}
           {overview.scheduler.last_checked_at &&
             ` · 最近检查 ${formatMinute(overview.scheduler.last_checked_at)}`}
         </Typography.Text>
       </Card>
+      <h2>手工实盘账本</h2>
       <div className="adv-kpis">
         {kpis.map(([label, value]) => (
           <div className="adv-kpi" key={label}>
@@ -1067,29 +1090,42 @@ export default function AdvisoryCenter() {
                           </span>
                         </div>
                         <Space wrap>
-                          <Tag color="geekblue">市场温度 {advisoryLabel(latest.market_regime)}</Tag>
+                          {latest.market_regime && (
+                            <Tag color="geekblue">
+                              市场温度 {advisoryLabel(latest.market_regime)}
+                            </Tag>
+                          )}
                           <Tag>{signalKind(latest.kind)}</Tag>
                           {receipt(latest)}
                           <Button
                             size="small"
                             onClick={() => setModal({ type: 'signal', signal: latest })}
                           >
-                            查看原文
+                            预览与详情
                           </Button>
                         </Space>
                       </div>
                       {latest.feishu_error && (
                         <Alert showIcon type="warning" message={latest.feishu_error} />
                       )}
-                      <Table
-                        rowKey={(item) => item.symbol + ':' + item.action}
-                        size="small"
-                        scroll={{ x: 760 }}
-                        dataSource={latest.items}
-                        columns={itemColumns}
-                        pagination={false}
-                        locale={{ emptyText: '本次建议没有标的明细' }}
-                      />
+                      {latest.kind === 'warning' ? (
+                        <Alert
+                          type="warning"
+                          showIcon
+                          message={latest.pending_run ? '核验中' : '暂无正式操作建议'}
+                          description={<div style={{ whiteSpace: 'pre-line' }}>{latest.body}</div>}
+                        />
+                      ) : (
+                        <Table
+                          rowKey={(item) => item.symbol + ':' + item.action}
+                          size="small"
+                          scroll={{ x: 760 }}
+                          dataSource={latest.items}
+                          columns={itemColumns}
+                          pagination={false}
+                          locale={{ emptyText: isSnapshot ? '收盘空仓' : '本次建议没有标的明细' }}
+                        />
+                      )}
                     </div>
                   ) : (
                     <Empty
@@ -1238,7 +1274,24 @@ export default function AdvisoryCenter() {
           {modal.signal.feishu_error && (
             <Alert type="warning" showIcon message={modal.signal.feishu_error} />
           )}
-          <pre className="adv-raw">{modal.signal.body}</pre>
+          <FeishuPreview
+            key={modal.signal.id}
+            signalId={modal.signal.id}
+            portfolioId={portfolioId}
+          />
+          <details className="adv-source">
+            <summary>查看原始正文</summary>
+            <pre className="adv-raw">{modal.signal.body}</pre>
+          </details>
+          {modal.signal.diagnostics && (
+            <details className="adv-source">
+              <summary>当日指数、持仓与排名</summary>
+              <MarketPanel
+                data={modal.signal.diagnostics}
+                historical={modal.signal.trade_date !== market.today}
+              />
+            </details>
+          )}
         </Modal>
       )}
       {modal?.type === 'audit' && (
@@ -1249,7 +1302,7 @@ export default function AdvisoryCenter() {
           footer={null}
           width={760}
         >
-          <ExecutionAudit key={modal.id} id={modal.id} />
+          <ExecutionAudit key={modal.id} id={modal.id} portfolioId={portfolioId} />
         </Modal>
       )}
     </section>

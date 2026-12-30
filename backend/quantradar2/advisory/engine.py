@@ -12,7 +12,7 @@ from threading import Lock
 from .. import qmt_files
 from ..storage import Store
 from . import BASELINE_ID, PORTFOLIO_ID, REVISION_ID, STRATEGY_ID, Conflict
-from . import calendar_rules as calendar, feishu
+from . import calendar_rules as calendar, feishu, market
 
 BASE_DATE = "2026-12-28"
 SOURCE_SHA = "4fafd1aeb9ff7290c19fdd0bb0bbbec1610db40677ef0ee535173b7ecf521f88"
@@ -166,7 +166,7 @@ def performance(portfolio, executions, now=None):
                 realized_pnl=sum(row["pnl"] for row in realized) + dividends, total_fees=fees,
                 trade_count=trade_count, closed_trade_count=len(realized),
                 win_rate_pct=percent(sum(row["pnl"] > 0 for row in realized), len(realized), None),
-                valuation_date=today, price_source="cost_fallback" if fallback or not holdings else "qmt_local",
+                valuation_date=close_cutoff, price_source="cost_fallback" if fallback or not holdings else "qmt_local",
                 holdings=holdings, equity_curve=curve, realized_trades=list(reversed(realized)))
 
 
@@ -182,7 +182,7 @@ def verified_files(run, names):
     return result
 
 
-def checkpoint(files, day):
+def account(files, day):
     rows = csv.DictReader(files["daily_positions.csv"].decode("utf-8-sig").splitlines())
     positions = {}
     for row in rows:
@@ -199,6 +199,11 @@ def checkpoint(files, day):
     cash = float(record["cash"])
     require(isfinite(cash) and cash >= 0 and isclose(value, float(record["positions_value"]), abs_tol=0.01)
             and isclose(cash + value, float(record["total_value"]), abs_tol=0.01), "模拟仓资产无法对账")
+    return positions, cash
+
+
+def checkpoint(files, day):
+    positions, cash = account(files, day)
     audits = [row for row in json.loads(files["selection_audit.json"]) if row["date"] <= day]
     require(bool(audits), "缺少模拟仓调仓记录")
     return positions, cash, audits[-1]
@@ -206,13 +211,7 @@ def checkpoint(files, day):
 
 def regime(closes, prior):
     require(len(closes) == 220 and all(isfinite(v) and v > 0 for v in closes), "沪深 300 近期收盘数据不完整")
-    low, high = min(closes), max(closes)
-    height = (sum(closes[-5:]) / 5 - low) / (high - low) if high != low else 0.5
-    if height < 0.20:
-        return "cold"
-    if height > 0.90:
-        return "hot"
-    return "warm" if max(closes[-60:]) / low > 1.20 else prior
+    return market.temperature(closes, prior)["regime"]
 
 
 class FinancialGap(DataGap):
@@ -244,7 +243,7 @@ class FinancialGap(DataGap):
         return False
 
 
-def checked_facts(provider, pool, day):
+def current_facts(provider, pool, day):
     cutoff = int(day.replace("-", ""))
     year, mmdd = divmod(cutoff, 10000)
     minimum = (year - 1) * 10000 + 930
@@ -263,23 +262,38 @@ def checked_facts(provider, pool, day):
         if all(isfinite(n) for n in values.values()) and minimum <= period <= publication <= cutoff:
             facts[symbol] = values
     require(bool(pool), "沪深 300 主板候选为空")
-    if len(facts) != len(pool):
-        raise FinancialGap(data, sorted(set(pool) - facts.keys()), len(pool))
     return facts
 
 
-def shortlist(facts, state):
+def checked_facts(provider, pool, day):
+    facts = current_facts(provider, pool, day)
+    if len(facts) != len(pool):
+        raise FinancialGap(provider.dataset, sorted(set(pool) - facts.keys()), len(pool))
+    return facts
+
+
+def rankings(facts, state):
+    import numpy as np
+
     cash, roe, growth = THRESHOLDS[state]
-    scores = {}
+    scores = []
     for symbol, row in facts.items():
-        pb = round(row["pb_mrq"], 2) if state == "cold" else row["pb_mrq"]
+        # Match the pinned strategy's pandas Series.round(2), including binary half cases.
+        pb = float(np.round(row["pb_mrq"], 2)) if state == "cold" else row["pb_mrq"]
         valid_pb = pb > 3 if state == "hot" else 0 < pb < 1
         profit = row["quarterly_adjusted_profit"]
         inflow = row["quarterly_operating_inflow"]
         if (valid_pb and profit > 0 and inflow > 0 and inflow / profit > cash and
                 row["quarterly_roe"] > roe and row["quarterly_profit_growth"] > growth):
-            scores[symbol] = row["quarterly_roa"] if state == "hot" else row["quarterly_roa"] / pb
-    return sorted(scores, key=lambda symbol: (-scores[symbol], symbol))[:6]
+            roa = row["quarterly_roa"]
+            score = roa if state == "hot" else roa / pb
+            require(isfinite(score), "候选评分异常")
+            scores.append(dict(symbol=symbol, pb=pb, roa=roa, score=score))
+    return sorted(scores, key=lambda row: (-row["score"], row["symbol"]))
+
+
+def shortlist(facts, state):
+    return [r["symbol"] for r in rankings(facts, state)[:6]]
 
 
 def calculate(runtime, run_id, day, title, previous_runs=()):
@@ -327,8 +341,8 @@ def calculate(runtime, run_id, day, title, previous_runs=()):
     members = provider.get_index_stocks(INDEX, day)
     require(len(set(members)) == 300, "沪深 300 成分不完整")
     pool = [s for s in members if s.startswith(("60", "00")) and not provider.st.is_st(qmt(s), day)]
-    facts = checked_facts(provider, pool, day)
-    require(audit["pool"] == audit["complete"], "最近一次模拟调仓的财务数据不完整")
+    facts = current_facts(provider, pool, day)
+    missing = sorted(set(pool) - facts.keys())
     prior = audit["temperature"]
     require(prior in THRESHOLDS, "缺少上一次市场温度")
 
@@ -341,21 +355,41 @@ def calculate(runtime, run_id, day, title, previous_runs=()):
         if symbol in held:
             require(isclose(held[symbol][1], price, abs_tol=0.0051), "模拟持仓估值与收盘价不一致")
         quotes[symbol] = price
-    state = regime(provider._frame(INDEX).close.tail(220).tolist(), prior)
+    closes = provider._frame(INDEX).close.tail(220).tolist()
+    state = regime(closes, prior)
+    stats = market.temperature(closes, prior)
     next_day = calendar.next_session(date.fromisoformat(day), observed)
-    require(next_day is not None, "下一交易日尚未核验")
+    ranking = rankings(facts, state)
+    diagnostics = market.describe(runtime, day, stats, data["calendar"][-220:], ranking, held, quotes,
+                                  missing, audit, len(pool), next_day)
+    # Partial data are useful on the local dashboard only. Never create action items from them.
+    if missing or audit["pool"] != audit["complete"] or not next_day:
+        if missing:
+            gap = FinancialGap(data, missing, len(pool))
+        elif not next_day:
+            gap = DataGap("下一交易日尚未核验")
+        else:
+            gap = DataGap("最近一次模拟调仓的财务数据不完整")
+        gap.diagnostics = diagnostics
+        raise gap
     kind = "hold" if next_day[:7] == day[:7] else "plan"
     items = []
 
+    labels = {r["symbol"]: r["name"] for r in diagnostics["ranking"] + diagnostics["holdings"]}
+
     def add(symbol, action, shares, reason):
-        info = provider.get_security_info(symbol, day)
-        items.append(dict(symbol=qmt(symbol), name=info.get("display_name") or qmt(symbol),
+        items.append(dict(symbol=qmt(symbol), name=labels.get(qmt(symbol), qmt(symbol)),
                           action=action, suggested_shares=shares, reference_price=quotes[symbol], reason=reason))
 
     lines = [title, f"{next_day} {'非调仓日，模拟仓不新增买卖' if kind == 'hold' else '月初条件预案'}",
-             f"市场温度：{REGIME_LABELS[state]}"]
+             market.index_line(diagnostics)]
+    if ranking:
+        lines.append("评分前五 · " + "、".join(r["name"] for r in diagnostics["ranking"][:5]))
+        next_five = diagnostics["ranking"][5:10]
+        if next_five:
+            lines.append("第 6 至 10 名 · " + "、".join(r["name"] for r in next_five))
     if kind == "plan":
-        ranked = shortlist(facts, state)
+        ranked = [r["symbol"] for r in ranking[:6]]
         require(bool(ranked), "没有可核验的候选名单")
         retained = set()
         for symbol, (qty, _) in sorted(held.items()):
@@ -382,9 +416,11 @@ def calculate(runtime, run_id, day, title, previous_runs=()):
             add(symbol, "HOLD", qty, "非调仓日")
     for item in items:
         qty = f" {item['suggested_shares']:,} 股" if item["suggested_shares"] is not None else ""
-        lines.append(f"{item['symbol']} {item['name']}{qty} ¥{item['reference_price']:.2f} · {item['reason']}")
+        verb = {"HOLD": "持有", "PROTECTED": "保护", "SELL": "拟调出", "WATCH": "观察"}[item["action"]]
+        lines.append(f"{item['symbol']} {item['name']} · {verb}{qty} · ¥{item['reference_price']:.2f}")
     lines.append("仅作策略模拟，未接入券商。")
-    return dict(run_id=run_id, kind=kind, market_regime=state, title=title, body="\n".join(lines), items=items)
+    return dict(run_id=run_id, kind=kind, market_regime=state, title=title, body="\n".join(lines),
+                items=items, diagnostics=diagnostics)
 
 
 def read_close_quotes(runtime, day):
@@ -424,14 +460,16 @@ class AdvisoryEngine:
         self.research_store = research_store
         self._refresh_lock = Lock()
 
-    def _runs(self):
+    def research(self):
         if self.research_store is not None:
-            research = self.research_store
-        else:
-            path = self.runtime.root / "metadata.sqlite3"
-            require(path.is_file(), "本地尚无白马策略运行记录")
-            research = Store(path)
-        return research, research.runs(limit=100, strategy_id=STRATEGY_ID)
+            return self.research_store
+        path = self.runtime.root / "metadata.sqlite3"
+        require(path.is_file(), "本地尚无白马策略或其他策略运行记录")
+        return Store(path)
+
+    def _runs(self, day):
+        research = self.research()
+        return research, research.revision_runs(REVISION_ID, day)
 
     def _queue_refresh(self, research, day):
         from ..auto_plan import resolve_requirements
@@ -452,13 +490,17 @@ class AdvisoryEngine:
 
     def _report(self, portfolio, status, refresh, automatic):
         day = status["today"]
-        title = f"{portfolio['strategy_name']} · 模拟仓 · {day} 盘后建议"
-        run_id = None
+        name = " ".join(portfolio["strategy_name"].split())[:64]
+        title = f"{name} · 模拟仓 · {day} 盘后建议 · v{portfolio['revision_number']}"
+        run_id = diagnostics = None
         try:
             require(status["can_push_now"], status["reason"])
+            if portfolio["tracking_mode"] == "snapshot":
+                from .tracking import snapshot
+                return snapshot(self.store, self.research(), self.runtime, portfolio, day)
             require(day > BASE_DATE, "该日未晚于已确认模拟基准")
             with self._refresh_lock:
-                research, runs = self._runs()
+                research, runs = self._runs(day)
                 candidates = []
                 for run in runs:
                     request = run["request"]
@@ -490,6 +532,7 @@ class AdvisoryEngine:
             return calculate(self.runtime, run_id, day, title, checkpoints)
         except DataGap as error:
             reason = str(error)
+            diagnostics = getattr(error, "diagnostics", None)
             if automatic and isinstance(error, FinancialGap):
                 try:
                     # Skip expensive full replays while the missing filings are unchanged.
@@ -501,13 +544,21 @@ class AdvisoryEngine:
             reason = "本地 QMT 行情、财务或模拟仓文件缺失，或未通过校验"
         if automatic and run_id and reason != PENDING:
             self._retry_stale_run(day, status["now"], run_id)
-        return dict(run_id=run_id, kind="warning", market_regime=None, title=title, items=[],
-                    body=f"【数据预警】{title}\n{reason}。\n本次暂停输出操作建议，不沿用旧名单。")
+        details, state = [], None
+        if diagnostics:
+            state = diagnostics["index"]["regime"]
+            details.append(market.index_line(diagnostics))
+            audit = diagnostics["last_rebalance"]
+            if audit["complete"] != audit["pool"]:
+                details.append(f"{audit['date']} 调仓数据覆盖 {audit['complete']}/{audit['pool']}。")
+        lines = [f"【数据预警】{title}", *details, f"{reason}。", "本次暂停输出操作建议，不沿用旧名单。"]
+        return dict(run_id=run_id, kind="warning", market_regime=state, title=title, items=[],
+                    diagnostics=diagnostics, body="\n".join(lines))
 
     def _retry_stale_run(self, day, now, run_id):
         try:
             with self._refresh_lock:
-                research, runs = self._runs()
+                research, runs = self._runs(day)
                 latest = next((r for r in runs if r["revision_id"] == REVISION_ID and
                                r["request"].get("end_date") == day), None)
                 if latest is None or latest["id"] != run_id:
@@ -521,6 +572,8 @@ class AdvisoryEngine:
 
     def run(self, portfolio_id=PORTFOLIO_ID, *, send_feishu=False, refresh_data=False, now=None, automatic=False):
         portfolio = self.store.portfolio(portfolio_id)
+        if portfolio["tracking_mode"] == "snapshot" and refresh_data:
+            raise Conflict("请在策略工作台运行已接入版本，再生成收盘持仓快照")
         status = calendar.market_status(now)
         if send_feishu and not status["can_push_now"]:
             raise Conflict(calendar.BLOCKED)
@@ -537,23 +590,29 @@ class AdvisoryEngine:
         signal = self.store.add_signal(portfolio, status["today"], status["now"], report, automatic=automatic)
         if send_feishu and not is_pending:
             try:
-                return self.push(signal["id"], now=now, strict=False)
+                return self.push(signal["id"], now=now, strict=False, portfolio_id=portfolio_id)
             except Conflict:
                 # A long verification can cross midnight. Keep the generated advice.
                 return signal
         return signal
 
-    def push(self, signal_id, *, now=None, strict=True):
+    def push(self, signal_id, *, now=None, strict=True, portfolio_id=PORTFOLIO_ID):
         current = calendar.local_time(now)
         status = calendar.market_status(current)
         if not status["can_push_now"]:
             raise Conflict(calendar.BLOCKED)
         signal = self.store.signal(signal_id)
+        if signal["portfolio_id"] != portfolio_id:
+            raise KeyError(signal_id)
+        if signal.get("diagnostics") and signal["diagnostics"].get("partial") and signal["kind"] != "warning":
+            raise Conflict("未通过数据核验，禁止发送正式建议")
+        if not strict and self.store.portfolio(portfolio_id)["revision_id"] != signal["revision_id"]:
+            raise Conflict("策略版本已变更，暂停推送")
         if signal.get("pending_run") or (signal["kind"] == "warning" and PENDING in signal["body"]):
             raise Conflict(PENDING)
         if signal["trade_date"] != status["today"]:
             raise Conflict("仅允许在收盘后推送当日投资建议")
-        attempt, owner, body = self.store.claim_delivery(signal, current.isoformat(), retry=strict)
+        attempt, owner, body = self.store.claim_delivery(signal, current.isoformat(), retry=strict, validate=feishu.validate_card)
         if attempt is None:
             if strict:
                 raise Conflict("当日同类消息已推送、正在推送或回执待核实")

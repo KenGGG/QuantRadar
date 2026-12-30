@@ -28,7 +28,7 @@ import Projects, { ProjectData, ProjectRuns } from './Projects';
 
 import AuthGate from './AuthGate';
 import HistoricalDatePicker from './HistoricalDatePicker';
-const AdvisoryCenter = React.lazy(() => import('./AdvisoryCenter'));
+const AdvisoryWorkspace = React.lazy(() => import('./AdvisoryWorkspace'));
 const ResearchArchive = React.lazy(() => import('./ResearchArchive'));
 const DecisionCockpit = React.lazy(() => import('./Decision').then((m) => ({ default: m.DecisionCockpit })));
 const DecisionPortfolio = React.lazy(() => import('./Decision').then((m) => ({ default: m.DecisionPortfolio })));
@@ -605,7 +605,7 @@ function App({ authStatus }: { authStatus: React.ReactNode }) {
           }
         >
           {error && <Alert type="error" message={error} closable onClose={() => setError(null)} />}
-          {page === 'advisory' && <AdvisoryCenter />}
+          {page === 'advisory' && <AdvisoryWorkspace onOpenStrategy={choose} />}
           {page === 'projects' && <Projects request={api} />}
           {page === 'records' && !historyId && <ProjectRuns request={api} />}
           {page === 'cockpit' && <DecisionCockpit />}

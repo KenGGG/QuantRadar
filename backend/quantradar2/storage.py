@@ -216,6 +216,21 @@ class Store:
                 return [self._run(row) for row in db.execute("SELECT "+columns+" FROM runs x JOIN revisions v ON x.revision_id=v.id WHERE v.strategy_id=? ORDER BY x.created_at DESC LIMIT ?",(strategy_id,limit))]
             return [self._run(row) for row in db.execute("SELECT "+columns+" FROM runs x ORDER BY x.created_at DESC LIMIT ?",(limit,))]
 
+    def revision_runs(self, revision_id, day=None, *, limit=None):
+        """Filter before limiting so older runs of a pinned revision remain discoverable."""
+        sql = "SELECT * FROM runs WHERE revision_id=?"
+        params = [revision_id]
+        if day is not None:
+            sql += """ AND COALESCE(json_extract(request_json, '$.end_date'),
+                                    json_extract(request_json, '$[0].end_date'))=?"""
+            params.append(day)
+        sql += " ORDER BY created_at DESC, rowid DESC"
+        if limit is not None:
+            sql += " LIMIT ?"
+            params.append(limit)
+        with self.connection() as db:
+            return [self._run(row) for row in db.execute(sql, params)]
+
     def active_runs(self):
         with self.connection() as db:
             return [self._run(row) for row in db.execute("SELECT * FROM runs WHERE status='RUNNING'")]
