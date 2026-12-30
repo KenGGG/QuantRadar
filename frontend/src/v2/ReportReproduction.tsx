@@ -7,6 +7,7 @@ import {
   Descriptions,
   Empty,
   Input,
+  Select,
   Space,
   Spin,
   Table,
@@ -89,6 +90,87 @@ function PaperMetrics({ study }: { study: NonNullable<ReportSummary['study']> })
         </div>
       ))}
     </div>
+  );
+}
+type KitRow = {
+  model: string;
+  pairs: string;
+  mae: string;
+  direction: string;
+  rank_ic: string;
+  gross: string;
+  net: string;
+  trades: string;
+};
+function KitComparison() {
+  const [period, setPeriod] = useState(
+    new URLSearchParams(window.location.search).get('period') === '2026' ? 'comparison' : '2021',
+  );
+  const kitUrl =
+    '/assets/kit-seven-indices-v1' + (period === '2021' ? '' : '/2026-11-19-qmt/' + period);
+  const { data, error, loading, retry } = useReportData<KitRow[]>(kitUrl + '/summary.json');
+  const names: Record<string, string> = {
+    kit: 'KiT-L',
+    base: 'Kronos-base',
+    trained: 'Kronos 本地微调',
+  };
+  return (
+    <section>
+      <Select
+        aria-label="七指数评估区间"
+        value={period}
+        onChange={setPeriod}
+        options={[
+          { value: 'comparison', label: '2026 年 · 训练截止后' },
+          { value: 'weights-available', label: '2026 年 · 三套权重均可取得后' },
+          { value: '2021', label: '2021 年 · 历史回放' },
+        ]}
+      />
+      <p>
+        {period === '2021'
+          ? '七指数共同区间 2021-01-12 至 2021-07-21，与训练期重叠。'
+          : period === 'comparison'
+            ? '预测日 2026-01-05 至 11-12，第五日实绩截至 11-19。全年结果为训练截止后的回放。'
+            : '预测日 2026-10-27 至 11-12，第五日实绩截至 11-19。三个模型使用相同预测日期，各账户从空仓开始。'}{' '}
+        每个交易日以 250 根日线预测未来五日，采样 10 条路径。
+      </p>
+      <p>
+        预测涨幅超过 0.5% 时，次日收盘入场，第五日收盘退出。区间收益取七个独立指数账户的算术平均。
+      </p>
+      {error && (
+        <Alert type="error" message={error} action={<Button onClick={retry}>重试</Button>} />
+      )}
+      <Table<KitRow>
+        loading={loading && !data}
+        rowKey="model"
+        dataSource={data ?? []}
+        pagination={false}
+        scroll={{ x: 820 }}
+        columns={[
+          { title: '模型', dataIndex: 'model', render: (v: string) => names[v] ?? v },
+          { title: '配对样本', dataIndex: 'pairs' },
+          { title: '五日收益 MAE', dataIndex: 'mae', render: (v) => pct(Number(v)) },
+          { title: '方向命中', dataIndex: 'direction', render: (v) => pct(Number(v)) },
+          { title: '日均 RankIC', dataIndex: 'rank_ic', render: (v) => Number(v).toFixed(4) },
+          { title: '零成本收益', dataIndex: 'gross', render: (v) => pct(Number(v)) },
+          { title: '单边 20 bp 收益', dataIndex: 'net', render: (v) => pct(Number(v)) },
+          { title: '交易笔数', dataIndex: 'trades' },
+        ]}
+      />
+      {data && (
+        <Space wrap>
+          <Button download href={kitUrl + '/paired.csv'}>
+            五日预测明细
+          </Button>
+          <Button download href={kitUrl + '/accounts.csv'}>
+            分指数回测
+          </Button>
+          <Button download href={kitUrl + '/ledgers.csv'}>
+            逐日账户
+          </Button>
+        </Space>
+      )}
+    </section>
   );
 }
 function ReportDetailPage({ identity, onBack }: { identity: string; onBack: () => void }) {
@@ -211,7 +293,14 @@ function ReportDetailPage({ identity, onBack }: { identity: string; onBack: () =
             />
           )}
           <Tabs
-            defaultActiveKey={report.hmm_paper ? 'hmm-results' : 'comparison'}
+            defaultActiveKey={
+              report.hmm_paper
+                ? 'hmm-results'
+                : report.adapter === 'kronos' &&
+                    new URLSearchParams(window.location.search).get('comparison') === 'kit'
+                  ? 'kit'
+                  : 'comparison'
+            }
             items={[
               ...(report.hmm_paper
                 ? [
@@ -227,6 +316,9 @@ function ReportDetailPage({ identity, onBack }: { identity: string; onBack: () =
                 label: '逐步对照：原报告与本地',
                 children: <ReportMethodComparison report={report} />,
               },
+              ...(report.adapter === 'kronos'
+                ? [{ key: 'kit', label: 'KiT 与 Kronos 七指数对照', children: <KitComparison /> }]
+                : []),
               ...(report.inference_repair
                 ? [
                     {
