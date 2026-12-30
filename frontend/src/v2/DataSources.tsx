@@ -35,7 +35,8 @@ export default function DataSources() {
     [busy, setBusy] = useState(false),
     [error, setError] = useState(''),
     [connection, setConnection] = useState('正在检查'),
-    [connectedAt, setConnectedAt] = useState('');
+    [connectedAt, setConnectedAt] = useState(''),
+    [quote, setQuote] = useState('');
   async function refresh() {
     setBusy(true);
     setError('');
@@ -55,16 +56,16 @@ export default function DataSources() {
     }
   }
   async function health() {
+    setConnection('正在实测行情');
+    setQuote('');
     try {
-      const response = await fetch('/api/v2/data/health');
-      const health = response.ok ? await response.json() : null;
-      setConnection(
-        health?.backend_type === 'big_qmt' && health.features?.join() === 'data'
-          ? '只读数据服务已连接'
-          : '连接不可用',
-      );
+      const response = await fetch('/api/v2/data/quote-health', { cache: 'no-store' });
+      if (!response.ok) throw Error();
+      const bar = await response.json();
+      setQuote(`510300 · ${bar.date} · 收盘 ${bar.close}`);
+      setConnection('日线行情正常');
     } catch {
-      setConnection('连接不可用');
+      setConnection('日线行情不可用');
     } finally {
       setConnectedAt(new Date().toLocaleString());
     }
@@ -170,17 +171,17 @@ export default function DataSources() {
         style={{ marginTop: 20 }}
         title="BulletTrade · 原生大 QMT 连接路径"
         extra={
-          <Tag color={connection === '只读数据服务已连接' ? 'green' : 'orange'}>{connection}</Tag>
+          <Tag color={connection === '日线行情正常' ? 'green' : 'orange'}>{connection}</Tag>
         }
       >
         <Typography.Paragraph type="secondary">
-          连接检查：{connectedAt || '检查中'}。连接正常仅表示服务可达。
+          实测最近已收盘交易日的 510300 在线日线。{quote} {connectedAt && `检查时间：${connectedAt}`}
         </Typography.Paragraph>
         <Alert
           type="info"
           showIcon
           message="以下为最近成功实验已保存的接口读取结果，不是全量数据目录"
-          description={`获取时间：${data?.acquired_at ?? '暂无'}。实验：${data?.archive_run ?? '暂无'}。保留现有 ETF 复权适配；刷新仅检查连接、读取附件，不请求行情下载。`}
+          description={`获取时间：${data?.acquired_at ?? '暂无'}。实验：${data?.archive_run ?? '暂无'}。`}
         />
         <Table
           rowKey="type"

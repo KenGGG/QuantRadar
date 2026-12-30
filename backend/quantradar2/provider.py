@@ -1,11 +1,24 @@
 """Small explicit QMT compatibility layer, without modifying native engine."""
-from bullet_trade.data.providers.remote_qmt import RemoteQmtProvider
+from bullet_trade.data.providers.remote_qmt import RemoteQmtProvider, _dataframe_from_payload
 from datetime import date, timedelta
 import numpy as np
 import pandas as pd
 
 class ResearchQmtProvider(RemoteQmtProvider):
     consistent_fund_reference = True
+
+    def get_all_securities(self, types="stock", date=None):
+        payload = self._connection.request("data.get_all_securities", {"types": types, "date": date})
+        columns = payload.get("columns") or []
+        records = payload.get("records") or []
+        # The Big QMT directory prepends the security index without declaring it.
+        if (payload.get("dtype") == "dataframe" and not payload.get("index_columns")
+                and "qmt_code" in columns and records and len(records[0]) == len(columns) + 1):
+            if not all(len(row) == len(columns) + 1 for row in records):
+                raise ValueError("Inconsistent QMT security directory row widths")
+            payload = {**payload, "columns": ["security", *columns],
+                       "index_columns": ["security"], "index_names": ["security"]}
+        return _dataframe_from_payload(payload)
 
     def _fund_actions(self, security, reference):
         cache=self.__dict__.setdefault('_fund_adjustment_cache',{})
