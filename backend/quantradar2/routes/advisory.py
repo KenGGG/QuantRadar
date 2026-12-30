@@ -9,7 +9,7 @@ from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from ..advisory import PORTFOLIO_ID, Conflict
-from ..advisory import calendar_rules as calendar, cards, feishu, tracking
+from ..advisory import calendar_rules as calendar, feishu, tracking
 from ..advisory.engine import AdvisoryEngine, performance
 from ..advisory.store import AdvisoryStore
 
@@ -212,8 +212,7 @@ def build_router(store, runtime, scheduler=None):
     @router.get("/signals/{signal_id}/card")
     def card_preview(signal_id: str, portfolio_id: str = PORTFOLIO_ID):
         body = checked(advisory.preview_body, signal_id, portfolio_id)
-        checked(feishu.validate_card, body)
-        return cards.layout(body)
+        return checked(feishu.validate_card, body, checked(advisory.signal, signal_id)).preview
 
     @router.post("/signals/{signal_id}/push")
     def push_signal(signal_id: str, portfolio_id: str = PORTFOLIO_ID):

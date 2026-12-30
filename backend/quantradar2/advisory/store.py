@@ -65,6 +65,12 @@ SELECT s.data, d.status, d.recorded_at, d.code, d.error,
            ON receipt.signal_id=earlier.id AND receipt.status='accepted'
            WHERE earlier.portfolio_id=s.portfolio_id AND earlier.trade_date=s.trade_date
            AND earlier.rowid<s.rowid AND (s.kind='warning' OR earlier.kind IN ('hold','plan','snapshot'))) AS covered,
+       (SELECT r.status FROM advisory_signals earlier JOIN advisory_deliveries r ON r.signal_id=earlier.id
+         WHERE earlier.portfolio_id=s.portfolio_id AND earlier.trade_date=s.trade_date AND earlier.rowid<s.rowid
+           AND (s.kind='warning' OR earlier.kind IN ('hold','plan','snapshot'))
+           AND r.status IN ('sending','unknown')
+           AND r.seq=(SELECT MAX(final.seq) FROM advisory_deliveries final WHERE final.attempt_id=r.attempt_id)
+         ORDER BY r.seq DESC LIMIT 1) AS unresolved,
        (SELECT COUNT(*) FROM advisory_executions e WHERE e.signal_id=s.id AND e.deleted=0) AS linked
 FROM advisory_signals s LEFT JOIN advisory_deliveries d ON d.seq=(
     SELECT MAX(seq) FROM advisory_deliveries WHERE signal_id=s.id
@@ -228,7 +234,7 @@ class AdvisoryStore:
     @staticmethod
     def _signal(row):
         signal = json.loads(row["data"])
-        unsent = "suppressed" if row["covered"] else "not_sent"
+        unsent = "suppressed" if row["covered"] else (row["unresolved"] or "not_sent")
         if signal.get("pending_run"):
             unsent = "pending_run"
         return signal | dict(
@@ -259,6 +265,14 @@ class AdvisoryStore:
                 ORDER BY s.trade_date DESC, d.seq DESC LIMIT 1""", (portfolio_id, baseline, day)).fetchone()
             return tuple(row) if row else None
 
+    def last_snapshot_key(self, portfolio_id, day):
+        with self.connection() as db:
+            row = db.execute("""SELECT json_extract(s.data, '$.snapshot.parameter_key')
+                FROM advisory_signals s JOIN advisory_deliveries d ON d.signal_id=s.id
+                WHERE s.portfolio_id=? AND s.trade_date<? AND s.kind='snapshot' AND d.status='accepted'
+                ORDER BY s.trade_date DESC, d.seq DESC LIMIT 1""", (portfolio_id, day)).fetchone()
+            return (row[0] or "") if row else None
+
     def accepted_formal(self, portfolio_id, day):
         with self.connection() as db:
             return db.execute("""SELECT 1 FROM advisory_signals s JOIN advisory_deliveries d ON d.signal_id=s.id
@@ -282,6 +296,11 @@ class AdvisoryStore:
 
     def claim_delivery(self, signal, stamp, *, retry=False, validate=None):
         with self.connection(write=True) as db:
+            latest = db.execute("""SELECT id FROM advisory_signals WHERE portfolio_id=? AND trade_date=?
+                                   ORDER BY generated_at DESC, rowid DESC LIMIT 1""",
+                                (signal["portfolio_id"], signal["trade_date"])).fetchone()
+            if not latest or latest["id"] != signal["id"]:
+                raise Conflict("当天已有更新的核验记录，请从最新记录推送")
             # There are two daily slots: one warning and one formal report.
             # A changed message or a second process must not create a third post.
             # A warning must never supersede an already delivered recommendation.
@@ -299,12 +318,12 @@ class AdvisoryStore:
             body = signal["body"]
             if warning_sent and signal["kind"] in {"plan", "hold", "snapshot"}:
                 body = "【数据补齐更新】\n" + body
-            if validate is not None:
-                validate(body)  # Avoid reserving a slot if the local card cannot be rendered.
+            # Build the exact payload before reserving a slot and keep the text receipt.
+            message = validate(body, signal) if validate is not None else body
             attempt = uuid4().hex
             db.execute("""INSERT INTO advisory_deliveries(attempt_id,signal_id,status,recorded_at,body)
                 VALUES (?,?,'sending',?,?)""", (attempt, signal["id"], stamp, body))
-            return attempt, signal["id"], body
+            return attempt, signal["id"], message
 
     def receipt(self, attempt, signal_id, stamp, status, code, error):
         with self.connection(write=True) as db:

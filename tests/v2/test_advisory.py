@@ -30,7 +30,8 @@ def app(tmp_path, monkeypatch):
     sends = []
 
     def post(binding, body, now):
-        sends.append(body)
+        assert isinstance(body, feishu.PreparedCard)
+        sends.append(body.text)
         return "accepted", 0
 
     monkeypatch.setattr(feishu, "post", post)
@@ -372,6 +373,7 @@ def test_verified_run_renders_typed_items(app, monkeypatch, tmp_path, day, kind)
     assert len(result["diagnostics"]["ranking"]) == 242
     assert result["diagnostics"]["index"]["position_pct"] == 50
     assert not result["diagnostics"]["partial"]
+    assert result["diagnostics"]["next_rebalance_date"] == "2027-01-04"
     provider.financial[(0, 0)][1] = 20270101
     with pytest.raises(engine.FinancialGap) as info:
         engine.calculate(runtime, run_id, day, "盘后建议")

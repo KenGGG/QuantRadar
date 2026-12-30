@@ -76,19 +76,30 @@ def binding_status():
     return dict(bound=False, group_name=GROUP, error=error)
 
 
+@dataclass(frozen=True)
+class PreparedCard:
+    text: str
+    preview: dict
+    content: dict
+
+
 def payload(text, secret, timestamp):
-    data = {"msg_type": "interactive", "card": cards.interactive(text)}
+    data = {"msg_type": "interactive",
+            "card": text.content if isinstance(text, PreparedCard) else cards.interactive(text)}
     if secret:
         key = f"{timestamp}\n{secret}".encode()
         data.update(timestamp=str(timestamp), sign=base64.b64encode(hmac.digest(key, b"", "sha256")).decode())
     return json.dumps(data, ensure_ascii=False).encode()
 
 
-def validate_card(body):
+def validate_card(body, signal=None):
     try:
+        preview = cards.layout(body, signal)
+        card = PreparedCard(body, preview, cards.interactive(preview))
         # Reserve room for the signature before a delivery attempt exists.
-        if len(payload(body, "", 0)) > 19_000:
+        if len(payload(card, "", 0)) > 19_000:
             raise Conflict("飞书卡片过长，请缩短策略名或内容")
+        return card
     except Conflict:
         raise
     except Exception:

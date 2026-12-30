@@ -118,9 +118,12 @@ def create_snapshot(research, runtime, strategy, empty=False):
     (path / "prepared").mkdir(parents=True)
     archive = {}
     frozen = {k: v for k, v in request.items() if k not in {"data_mode", "data_check"}}
-    identity = dict(strategy_sha256=tracking.digest(SRC), reference_date=DAY,
+    identity = dict(strategy_sha256=tracking.digest(SRC), reference_date=DAY, engine_policy=dict(strict_data=True),
                     request_sha256=sha256(canonical(frozen)).hexdigest())
-    for name, value in (("prepared/dynamic-manifest.json", {}), ("prepared/task-identity.json", identity)):
+    dataset = dict(run_start=request["start_date"], run_end=DAY, reference_date=DAY,
+                   calendar=[DAY, "2026-12-31"])
+    static = dict(version=1, sha256=sha256(json.dumps(dataset).encode()).hexdigest(), identity=identity)
+    for name, value in (("prepared/dataset-manifest.json", static), ("prepared/dataset.json", dataset)):
         raw = json.dumps(value).encode()
         (path / name).write_bytes(raw)
         archive[name] = sha256(raw).hexdigest()
@@ -163,6 +166,12 @@ def test_snapshot_strict_date_and_immutable_revision(tracking_app, empty):
         assert formal["items"][0]["action"] == "POSITION" and formal["items"][0]["suggested_shares"] is None
     preview = client.get("signals/" + formal["id"] + "/card", params=q).json()
     assert "数据补齐更新" in preview["title"] and preview["template"] == "turquoise"
+    assert scheduler.store.last_snapshot_key(p["id"], "2026-12-31") == tracking.parameters(req)
+    assert tracking.parameters(req) != tracking.parameters(dict(req, initial_cash=99))
+    contents = (path / "prepared/dataset.json").read_bytes()
+    (path / "prepared/dataset.json").write_bytes(b"{}")
+    assert client.post("signals/run", json=q).json()["kind"] == "warning"
+    (path / "prepared/dataset.json").write_bytes(contents)
     (path / "daily_records.csv").write_bytes(b"changed")
     assert client.post("signals/run", json=q).json()["kind"] == "warning"
     research.create_run(strategy["revision_id"], req)
@@ -226,3 +235,67 @@ def test_in_place_upgrade_preserves_rows_and_offline_receipts(tracking_app):
     assert len(second.portfolios()) == 1
     assert len(second.signals(PORTFOLIO_ID)) == 1
     assert second.signal(legacy["id"])["feishu_status"] == "accepted"
+
+
+def test_refuse_stale_preview_and_preclose_signal(tracking_app):
+    client, strategy, _, scheduler = tracking_app
+    p = connect(client, strategy).json()
+    params = dict(portfolio_id=p["id"])
+    earlier = scheduler.engine.run(p["id"], now=AT.replace(hour=14))
+    before = "signals/" + earlier["id"] + "/push"
+    assert client.post(before, params=params).status_code == 409
+    first = scheduler.engine.run(p["id"], now=AT.replace(hour=16))
+    latest = scheduler.engine.run(p["id"], now=AT)
+    assert client.post("signals/" + first["id"] + "/push", params=params).status_code == 409
+    assert client.post("signals/" + latest["id"] + "/push", params=params).status_code == 200
+
+
+def test_card_metadata_not_controlled_by_strategy_title():
+    signal = dict(portfolio_name="家用小账户", strategy_name="某策略 · 模拟仓 · 持仓快照",
+                  kind="plan", trade_date=DAY, revision_number=3)
+    body = "【数据补齐更新】\n某策略 · 模拟仓 · 持仓快照\n今日复核"
+    card = feishu.validate_card(body, signal)
+    assert card.preview["template"] == "purple"
+    assert "家用小账户" in card.preview["title"] and "月初调仓预案" in card.preview["title"]
+    assert "数据补齐更新" in card.preview["title"] and "v3" in card.preview["subtitle"]
+    assert json.loads(feishu.payload(card, "", 0))["card"]["header"]["title"]["content"] == card.preview["title"]
+
+
+def test_unknown_receipt_also_blocks_later_previews(tracking_app, monkeypatch):
+    client, strategy, _, scheduler = tracking_app
+    p = connect(client, strategy).json()
+    monkeypatch.setattr(feishu, "post", lambda *_: ("unknown", None))
+    q = {"portfolio_id": p["id"]}
+    first = client.post("signals/run", json={**q, "send_feishu": True}).json()
+    later = client.post("signals/run", json=q).json()
+    assert first["id"] != later["id"]
+    assert first["feishu_status"] == later["feishu_status"] == "unknown"
+    assert client.post("signals/" + later["id"] + "/push", params=q).status_code == 409
+    with scheduler.store.connection() as db:
+        assert db.execute("SELECT COUNT(*) FROM advisory_deliveries WHERE status='sending'").fetchone()[0] == 1
+
+
+def test_partial_quote_name_failure_is_not_cached(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from quantradar2 import data_service
+    from quantradar2.advisory.market import quote_names
+
+    runtime = Runtime(tmp_path, tmp_path / "fake.env")
+    runtime.data_config.touch()
+    calls = []
+
+    def connect(rt):
+        calls.append(rt)
+        if len(calls) == 1:
+            raise OSError("offline")
+        connection = SimpleNamespace(request=lambda *args, **kwargs: dict(features=["data"], backend_type="big_qmt"),
+                                     close=lambda: None)
+        return SimpleNamespace(_connection=connection, get_security_info=lambda *a, **k: {
+            "InstrumentID": "600000", "InstrumentName": "测试标的"})
+
+    monkeypatch.setattr(data_service, "connect", connect)
+    assert not quote_names(runtime, DAY, ["600000.XSHG"])
+    assert quote_names(runtime, DAY, ["600000.XSHG"])["600000.XSHG"] == "测试标的"
+    assert quote_names(runtime, DAY, ["600000.XSHG"])["600000.XSHG"] == "测试标的"
+    assert len(calls) == 2

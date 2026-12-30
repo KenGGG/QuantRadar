@@ -14,6 +14,21 @@ from quantradar2.advisory.store import AdvisoryStore
 from scripts.ops import v2_api
 
 
+def test_abandoned_or_recycled_login_never_closes_boot(tmp_path):
+    import psutil
+
+    request = tmp_path / "api-login.request"
+    proc = psutil.Process()
+    for record in (dict(pid=proc.pid, process_created=proc.create_time() - 1, target="boot"),
+                   dict(pid=proc.pid, process_created=proc.create_time(), target="old"),
+                   dict(target="boot")):
+        request.write_text(json.dumps(record), encoding="ascii")
+        assert not v2_api.pending_login(tmp_path, "boot")
+    request.write_text(json.dumps(dict(pid=proc.pid, process_created=proc.create_time(), target="boot")))
+    assert v2_api.pending_login(tmp_path, "boot")
+    assert not v2_api.pending_login(tmp_path, "boot")
+
+
 def test_preserve_foreign_listener(tmp_path):
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
