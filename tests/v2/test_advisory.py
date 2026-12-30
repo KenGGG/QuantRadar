@@ -368,6 +368,32 @@ def test_verified_run_renders_typed_items(app, monkeypatch, tmp_path, day, kind)
         assert [item["action"] for item in result["items"]] == ["HOLD", "HOLD"]
     else:
         assert {item["action"] for item in result["items"]} == {"SELL", "PROTECTED", "WATCH"}
+    assert result["diagnostics"]["qualified_count"] == 242
+    assert len(result["diagnostics"]["ranking"]) == 242
+    assert result["diagnostics"]["index"]["position_pct"] == 50
+    assert not result["diagnostics"]["partial"]
+    provider.financial[(0, 0)][1] = 20270101
+    with pytest.raises(engine.FinancialGap) as info:
+        engine.calculate(runtime, run_id, day, "盘后建议")
+    partial = info.value.diagnostics
+    assert partial["partial"] and partial["complete_count"] == 241
+    assert len(partial["ranking"]) == 241 and len(partial["holdings"]) == 2
+    assert partial["missing"][0]["symbol"] == "600000.SH"
+    assert partial["ranking"][0]["symbol"] == "600001.SH"
+    simulated_run = dict(id=run_id, revision_id=engine.REVISION_ID, status="SUCCEEDED",
+                         request=json.loads(artifacts["request.json"]))
+    monkeypatch.setattr(app.engine, "_runs", lambda _: (None, [simulated_run]))
+    stamp = datetime.fromisoformat(day + "T18:00:00+08:00")
+    warning = app.engine.run(send_feishu=True, now=stamp)
+    assert warning["kind"] == "warning" and not warning["items"]
+    assert warning["diagnostics"]["partial"] and warning["market_regime"] == "cold"
+    assert "241/242" in app.sends[0] and "600001" not in app.sends[0] and "评分前五" not in app.sends[0]
+    provider.financial[(0, 0)][1] = 20261030
+    accepted = app.engine.run(send_feishu=True, now=stamp)
+    assert accepted["kind"] == kind and accepted["feishu_status"] == "accepted"
+    assert "数据补齐更新" in app.sends[-1] and "评分前五" in app.sends[-1]
+    app.engine.run(send_feishu=True, now=stamp)
+    assert len(app.sends) == 2
     (path / "daily_records.csv").write_bytes(b"tampered")
     with pytest.raises(engine.DataGap, match="文件校验失败"):
         engine.calculate(runtime, run_id, day, "盘后建议")

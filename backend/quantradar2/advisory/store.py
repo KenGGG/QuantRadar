@@ -41,6 +41,22 @@ CREATE TABLE IF NOT EXISTS advisory_execution_edits (
     action TEXT NOT NULL, edited_at TEXT NOT NULL, before_json TEXT NOT NULL, after_json TEXT
 );
 CREATE TABLE IF NOT EXISTS advisory_migrations (name TEXT PRIMARY KEY);
+CREATE TABLE IF NOT EXISTS advisory_bindings (
+    portfolio_id TEXT PRIMARY KEY REFERENCES advisory_portfolios(id),
+    source_digest TEXT NOT NULL, revision_number INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS advisory_portfolio_edits (
+    seq INTEGER PRIMARY KEY, portfolio_id TEXT NOT NULL REFERENCES advisory_portfolios(id),
+    action TEXT NOT NULL, edited_at TEXT NOT NULL, before_json TEXT, after_json TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS advisory_edits_by_portfolio ON advisory_portfolio_edits(portfolio_id, seq);
+CREATE INDEX IF NOT EXISTS advisory_signals_by_date ON advisory_signals(portfolio_id, generated_at);
+
+"""
+
+PORTFOLIO_SELECT = """
+SELECT p.*, b.revision_number FROM advisory_portfolios p
+LEFT JOIN advisory_bindings b ON b.portfolio_id=p.id
 """
 
 SIGNAL_SELECT = """
@@ -48,7 +64,7 @@ SELECT s.data, d.status, d.recorded_at, d.code, d.error,
        EXISTS(SELECT 1 FROM advisory_signals earlier JOIN advisory_deliveries receipt
            ON receipt.signal_id=earlier.id AND receipt.status='accepted'
            WHERE earlier.portfolio_id=s.portfolio_id AND earlier.trade_date=s.trade_date
-           AND earlier.rowid<s.rowid AND (s.kind='warning' OR earlier.kind IN ('hold','plan'))) AS covered,
+           AND earlier.rowid<s.rowid AND (s.kind='warning' OR earlier.kind IN ('hold','plan','snapshot'))) AS covered,
        (SELECT COUNT(*) FROM advisory_executions e WHERE e.signal_id=s.id AND e.deleted=0) AS linked
 FROM advisory_signals s LEFT JOIN advisory_deliveries d ON d.seq=(
     SELECT MAX(seq) FROM advisory_deliveries WHERE signal_id=s.id
@@ -79,6 +95,10 @@ class AdvisoryStore:
             db.execute("INSERT OR IGNORE INTO advisory_portfolios VALUES (?,?,?,?,?,?,?,?,?,?,?)",
                        (PORTFOLIO_ID, f"{STRATEGY_NAME} · 投资建议跟踪", STRATEGY_ID, REVISION_ID,
                         STRATEGY_NAME, 1_000_000.0, GROUP, 1, "17:15", stamp, stamp))
+            if not db.execute("SELECT 1 FROM advisory_migrations WHERE name='tracking-v1'").fetchone():
+                from .engine import SOURCE_SHA
+                db.execute("INSERT OR IGNORE INTO advisory_bindings VALUES (?,?,?)", (PORTFOLIO_ID, SOURCE_SHA, 1))
+                db.execute("INSERT INTO advisory_migrations VALUES ('tracking-v1')")
             if import_legacy:
                 self._import_legacy(db)
 
@@ -95,32 +115,90 @@ class AdvisoryStore:
     def _portfolio(row):
         result = dict(row)
         result["auto_push_enabled"] = bool(result["auto_push_enabled"])
+        result["tracking_mode"] = "white_horse" if (
+            result["id"] == PORTFOLIO_ID and result["revision_id"] == REVISION_ID and
+            result["strategy_id"] == STRATEGY_ID) else "snapshot"
         return result
 
     def portfolios(self):
         with self.connection() as db:
-            return [self._portfolio(row) for row in db.execute("SELECT * FROM advisory_portfolios ORDER BY id")]
+            return [self._portfolio(row) for row in db.execute(PORTFOLIO_SELECT + " ORDER BY p.created_at, p.id")]
 
     def portfolio(self, portfolio_id=PORTFOLIO_ID):
         with self.connection() as db:
-            row = db.execute("SELECT * FROM advisory_portfolios WHERE id=?", (portfolio_id,)).fetchone()
+            row = db.execute(PORTFOLIO_SELECT + " WHERE p.id=?", (portfolio_id,)).fetchone()
             if row is None:
                 raise KeyError(portfolio_id)
             return self._portfolio(row)
+
+    def summaries(self):
+        with self.connection() as db:
+            rows = db.execute("""
+                SELECT p.*, b.revision_number,
+                    (SELECT COUNT(*) FROM advisory_signals s WHERE s.portfolio_id=p.id) AS signal_count,
+                    (SELECT COUNT(*) FROM advisory_executions e
+                     WHERE e.portfolio_id=p.id AND e.deleted=0) AS execution_count,
+                    (SELECT MAX(generated_at) FROM advisory_signals s WHERE s.portfolio_id=p.id) AS last_signal_at,
+                    (SELECT kind FROM advisory_signals s WHERE s.portfolio_id=p.id
+                     ORDER BY generated_at DESC, rowid DESC LIMIT 1) AS last_kind
+                FROM advisory_portfolios p LEFT JOIN advisory_bindings b ON b.portfolio_id=p.id
+                ORDER BY p.created_at,p.id""")
+            return [self._portfolio(row) for row in rows]
+
+    def source_digest(self, portfolio_id):
+        with self.connection() as db:
+            row = db.execute("SELECT source_digest FROM advisory_bindings WHERE portfolio_id=?", (portfolio_id,)).fetchone()
+            if not row:
+                raise Conflict("缺少跟踪版本，请复核策略绑定")
+            return row[0]
+
+    def add_portfolio(self, strategy, revision, digest, name, initial_cash):
+        # Revision bindings are immutable. Tracking another revision creates a separate ledger.
+        identity = (strategy["id"], revision["id"])
+        stamp = local_time().isoformat()
+        portfolio_id = uuid4().hex
+        with self.connection(write=True) as db:
+            if db.execute("SELECT 1 FROM advisory_portfolios WHERE strategy_id=? AND revision_id=?",
+                          identity).fetchone():
+                raise Conflict("这个策略版本已接入，请打开对应的跟踪记录")
+            db.execute("INSERT INTO advisory_portfolios VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                       (portfolio_id, name or strategy["name"], *identity, strategy["name"],
+                        initial_cash, GROUP, 0, "17:15", stamp, stamp))
+            db.execute("INSERT INTO advisory_bindings VALUES (?,?,?)", (portfolio_id, digest, revision["revision"]))
+            result = self._portfolio(db.execute(PORTFOLIO_SELECT + " WHERE p.id=?", (portfolio_id,)).fetchone())
+            self._log_portfolio(db, None, result)
+            return result
+
+    @staticmethod
+    def _log_portfolio(db, before, after):
+        db.execute("""INSERT INTO advisory_portfolio_edits(portfolio_id,action,edited_at,before_json,after_json)
+                      VALUES (?,?,?,?,?)""", (after["id"], "UPDATE" if before else "CREATE", after["updated_at"],
+                                             encode(before) if before else None, encode(after)))
+
+    def portfolio_history(self, portfolio_id, limit=100):
+        self.portfolio(portfolio_id)
+        with self.connection() as db:
+            rows = db.execute("""SELECT * FROM advisory_portfolio_edits WHERE portfolio_id=?
+                                 ORDER BY seq DESC LIMIT ?""", (portfolio_id, limit))
+            return [dict(id=row["seq"], action=row["action"], edited_at=row["edited_at"],
+                         before=json.loads(row["before_json"]) if row["before_json"] else None,
+                         after=json.loads(row["after_json"])) for row in rows]
 
     def update_portfolio(self, portfolio_id, changes):
         allowed = {"name", "initial_cash", "auto_push_enabled", "push_time"}
         if changes.keys() - allowed:
             raise ValueError("无效的组合设置")
         with self.connection(write=True) as db:
-            row = db.execute("SELECT * FROM advisory_portfolios WHERE id=?", (portfolio_id,)).fetchone()
+            row = db.execute(PORTFOLIO_SELECT + " WHERE p.id=?", (portfolio_id,)).fetchone()
             if row is None:
                 raise KeyError(portfolio_id)
-            result = self._portfolio(row) | changes
-            if changes:
+            before = self._portfolio(row)
+            result = before | changes
+            if result != before:
                 result["updated_at"] = local_time().isoformat()
                 db.execute("""UPDATE advisory_portfolios SET name=:name,initial_cash=:initial_cash,
                     auto_push_enabled=:auto_push_enabled,push_time=:push_time,updated_at=:updated_at WHERE id=:id""", result)
+                self._log_portfolio(db, before, result)
         return result
 
     @staticmethod
@@ -132,7 +210,8 @@ class AdvisoryStore:
 
     def add_signal(self, portfolio, day, stamp, report, *, automatic=False):
         signal = dict(id=uuid4().hex, portfolio_id=portfolio["id"], trade_date=day, generated_at=stamp,
-                      strategy_name=portfolio["strategy_name"], revision_id=portfolio["revision_id"], **report)
+                      strategy_name=portfolio["strategy_name"], revision_id=portfolio["revision_id"],
+                      portfolio_name=portfolio["name"], revision_number=portfolio.get("revision_number"), **report)
         with self.connection(write=True) as db:
             if automatic:
                 # A check runs every minute. Reuse an unchanged observation instead
@@ -175,7 +254,7 @@ class AdvisoryStore:
             row = db.execute("""SELECT s.trade_date, json_extract(s.data, '$.run_id')
                 FROM advisory_signals s JOIN advisory_deliveries d ON d.signal_id=s.id
                 WHERE s.portfolio_id=? AND s.trade_date>? AND s.trade_date<?
-                AND s.kind IN ('hold','plan') AND d.status='accepted'
+                AND s.kind IN ('hold','plan','snapshot') AND d.status='accepted'
                 AND COALESCE(json_extract(s.data, '$.run_id'), '') != ''
                 ORDER BY s.trade_date DESC, d.seq DESC LIMIT 1""", (portfolio_id, baseline, day)).fetchone()
             return tuple(row) if row else None
@@ -183,17 +262,32 @@ class AdvisoryStore:
     def accepted_formal(self, portfolio_id, day):
         with self.connection() as db:
             return db.execute("""SELECT 1 FROM advisory_signals s JOIN advisory_deliveries d ON d.signal_id=s.id
-                WHERE s.portfolio_id=? AND s.trade_date=? AND s.kind IN ('hold','plan') AND d.status='accepted'
+                WHERE s.portfolio_id=? AND s.trade_date=? AND s.kind IN ('hold','plan','snapshot') AND d.status='accepted'
                 LIMIT 1""", (portfolio_id, day)).fetchone() is not None
 
-    def claim_delivery(self, signal, stamp, *, retry=False):
+    def preview_body(self, signal_id, portfolio_id):
+        signal = self.signal(signal_id)
+        if signal["portfolio_id"] != portfolio_id:
+            raise KeyError(signal_id)
+        with self.connection() as db:
+            sent = db.execute("""SELECT body FROM advisory_deliveries WHERE signal_id=? AND body IS NOT NULL
+                                 ORDER BY seq DESC LIMIT 1""", (signal_id,)).fetchone()
+            if sent:
+                return sent[0]
+            warning = db.execute("""SELECT 1 FROM advisory_signals s JOIN advisory_deliveries d ON d.signal_id=s.id
+                WHERE s.portfolio_id=? AND s.trade_date=? AND s.kind='warning' AND d.status='accepted' LIMIT 1""",
+                (portfolio_id, signal["trade_date"])).fetchone()
+        prefix = "【数据补齐更新】\n" if warning and signal["kind"] in {"plan", "hold", "snapshot"} else ""
+        return prefix + signal["body"]
+
+    def claim_delivery(self, signal, stamp, *, retry=False, validate=None):
         with self.connection(write=True) as db:
             # There are two daily slots: one warning and one formal report.
             # A changed message or a second process must not create a third post.
             # A warning must never supersede an already delivered recommendation.
             existing = db.execute("""SELECT d.status,d.signal_id FROM advisory_signals s
                 JOIN advisory_deliveries d ON d.signal_id=s.id
-                WHERE s.portfolio_id=? AND s.trade_date=? AND (?='warning' OR s.kind IN ('hold','plan'))
+                WHERE s.portfolio_id=? AND s.trade_date=? AND (?='warning' OR s.kind IN ('hold','plan','snapshot'))
                 AND d.seq=(SELECT MAX(seq) FROM advisory_deliveries WHERE attempt_id=d.attempt_id)
                 ORDER BY d.seq DESC""", (signal["portfolio_id"], signal["trade_date"], signal["kind"])).fetchall()
             for row in existing:
@@ -203,8 +297,10 @@ class AdvisoryStore:
                 WHERE s.portfolio_id=? AND s.trade_date=? AND s.kind='warning' AND d.status='accepted' LIMIT 1""",
                 (signal["portfolio_id"], signal["trade_date"])).fetchone()
             body = signal["body"]
-            if warning_sent and signal["kind"] in {"plan", "hold"}:
+            if warning_sent and signal["kind"] in {"plan", "hold", "snapshot"}:
                 body = "【数据补齐更新】\n" + body
+            if validate is not None:
+                validate(body)  # Avoid reserving a slot if the local card cannot be rendered.
             attempt = uuid4().hex
             db.execute("""INSERT INTO advisory_deliveries(attempt_id,signal_id,status,recorded_at,body)
                 VALUES (?,?,'sending',?,?)""", (attempt, signal["id"], stamp, body))
@@ -303,9 +399,10 @@ class AdvisoryStore:
                                             encode(before), encode(after) if after else None))
             return after, portfolio_id, rows
 
-    def history(self, execution_id):
+    def history(self, execution_id, portfolio_id=PORTFOLIO_ID):
         with self.connection() as db:
-            if not db.execute("SELECT 1 FROM advisory_executions WHERE id=?", (execution_id,)).fetchone():
+            if not db.execute("SELECT 1 FROM advisory_executions WHERE id=? AND portfolio_id=?",
+                              (execution_id, portfolio_id)).fetchone():
                 raise KeyError(execution_id)
             rows = db.execute("""SELECT * FROM advisory_execution_edits WHERE execution_id=? ORDER BY seq DESC""",
                               (execution_id,))

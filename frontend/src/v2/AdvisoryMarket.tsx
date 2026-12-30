@@ -1,0 +1,295 @@
+import { useEffect, useState } from 'react';
+import { Alert, Button, Spin, Tag } from 'antd';
+import { advisoryRequest, scoped } from './advisoryApi';
+import { formatNumber as num, formatPercent as pct } from './advisoryLogic';
+
+type Security = { symbol: string; name: string };
+type Candidate = Security & {
+  rank: number;
+  price: number;
+  pb: number;
+  roa: number;
+  score: number;
+  held: boolean;
+};
+export type Diagnostics = {
+  index: {
+    name: string;
+    symbol: string;
+    close: number;
+    change_pct: number;
+    low: number;
+    high: number;
+    position_pct: number;
+    close_position_pct: number;
+    mean_5: number;
+    regime: 'cold' | 'warm' | 'hot';
+    reason: string;
+    start: string;
+    end: string;
+  };
+  as_of: string;
+  pool_count: number;
+  complete_count: number;
+  missing: Security[];
+  qualified_count: number;
+  ranking: Candidate[];
+  score_formula: string;
+  target_count: number;
+  retention_limit: number;
+  holdings: (Security & { shares: number; rank: number | null })[];
+  next_session: string | null;
+  next_rebalance: boolean | null;
+  last_rebalance: { date: string; complete: number; pool: number };
+  partial: boolean;
+};
+
+const regimeText = { cold: '冷市', warm: '温市', hot: '热市' };
+
+export function MarketPanel({ data, historical }: { data: Diagnostics; historical: boolean }) {
+  const [expanded, setExpanded] = useState(false);
+  const { index, ranking, holdings, last_rebalance: prior } = data;
+  const top = ranking.slice(0, data.target_count);
+  const overlap = top.filter((r) => r.held);
+  const rows = expanded ? ranking : ranking.slice(0, 10);
+  return (
+    <section className="adv-market" aria-label="白马市场温度与入选排名">
+      <div className="adv-market-head">
+        <div>
+          <strong>{historical ? '历史收盘快照' : '收盘快照'}</strong> <time>{data.as_of}</time>
+        </div>
+        <div>
+          <Tag color={data.partial ? 'orange' : 'green'}>
+            {data.partial ? '仅供观察 · 未生成操作建议' : '通过数据核验'}
+          </Tag>
+          <span>
+            财务覆盖 {data.complete_count}/{data.pool_count}
+          </span>
+        </div>
+      </div>
+      {data.partial && (
+        <div className="adv-gap">
+          {data.missing.length > 0 && (
+            <span>
+              待核验{' '}
+              {data.missing
+                .slice(0, 5)
+                .map((s) => (s.name === s.symbol ? s.symbol : s.name + ' ' + s.symbol))
+                .join('、')}
+              {data.missing.length > 5 ? ' 等 ' + data.missing.length + ' 只' : ''}。
+            </span>
+          )}
+          {prior.pool !== prior.complete && (
+            <span>
+              {prior.date} 调仓时财务覆盖 {prior.complete}/{prior.pool}。
+            </span>
+          )}
+          排名仅含完整样本，飞书只发预警。
+        </div>
+      )}
+      <div className="adv-market-grid">
+        <div className="adv-temperature">
+          <div className="adv-index-top">
+            <div>
+              <span>
+                {index.name} · {index.symbol}
+              </span>
+              <div>
+                <strong>{num(index.close)}</strong>{' '}
+                <b className={index.change_pct >= 0 ? 'adv-up' : 'adv-down'}>
+                  {index.change_pct > 0 ? '+' : ''}
+                  {pct(index.change_pct)}
+                </b>
+              </div>
+            </div>
+            <div className={'adv-climate is-' + index.regime}>{regimeText[index.regime]}</div>
+          </div>
+          <div className="adv-meter">
+            <div>
+              <b>220 日位置　{pct(index.position_pct)}</b>
+              <span>
+                {index.start} 至 {index.end}
+              </span>
+            </div>
+            <div
+              className="adv-range"
+              role="meter"
+              aria-label="五日均值在 220 日区间的位置"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={index.position_pct}
+            >
+              <i style={{ left: index.position_pct + '%' }} />
+            </div>
+            <div className="adv-scale">
+              <span>低 {num(index.low)}</span>
+              <span>高 {num(index.high)}</span>
+            </div>
+            <p>
+              5 日均值 <b>{num(index.mean_5)}</b>　单日收盘位置 {pct(index.close_position_pct)}
+            </p>
+            <small>{index.reason}。高于 90% 判热，中间区间还要看反弹幅度。</small>
+          </div>
+          <div className="adv-compare">
+            <div>
+              <b>模拟仓持有 · {holdings.length} 只</b>
+              <div>
+                {holdings.map((s) => (
+                  <span
+                    key={s.symbol}
+                    title={s.symbol + ' · ' + num(s.shares, 0) + ' 股'}
+                    className={s.rank && s.rank <= 5 ? 'matched' : ''}
+                  >
+                    {s.name}
+                  </span>
+                ))}
+                {!holdings.length && '空仓'}
+              </div>
+            </div>
+            <div>
+              <b>评分前五 · 与持仓重合 {overlap.length} 只</b>
+              <div>
+                {top.map((s) => (
+                  <span key={s.symbol} className={s.held ? 'matched' : ''}>
+                    {s.name}
+                  </span>
+                ))}
+                {!top.length && '暂无候选'}
+              </div>
+            </div>
+          </div>
+          <p className="adv-rebalance">
+            <b>
+              {data.next_session
+                ? data.next_session + (data.next_rebalance ? ' 为月初调仓日' : ' 非调仓日')
+                : '下个交易日待确认'}
+            </b>
+            。月初首个交易日才调仓，目标 {data.target_count} 只。已有持股进入前{' '}
+            {data.retention_limit} 可保留，还需复核涨停保护与开盘条件。
+          </p>
+          <details className="adv-source">
+            <summary>查看模拟仓股数与评分口径</summary>
+            {holdings.map((s) => (
+              <p key={s.symbol}>
+                {s.name} · {s.symbol}　{num(s.shares, 0)} 股{' '}
+                {s.rank ? ' · 第 ' + s.rank + ' 名' : ''}
+              </p>
+            ))}
+            <p>
+              沪深 300 中的沪深主板，剔除 ST。使用当日已公告财报，扣非利润和经营现金流入须为正。
+            </p>
+            <p>
+              {index.regime === 'cold'
+                ? '冷市 PB 保留两位小数后在 0 与 1 之间。现金流入与扣非利润之比大于 2，单季 ROE 大于 1.5%，利润同比大于 −15%。'
+                : index.regime === 'hot'
+                  ? '热市 PB 大于 3，现金流入与扣非利润之比大于 0.5，单季 ROE 大于 3%，利润同比大于 20%。'
+                  : '温市 PB 在 0 与 1 之间，现金流入与扣非利润之比大于 1，单季 ROE 大于 2%，利润同比大于 0%。'}
+            </p>
+            <p>
+              按{data.score_formula}降序，同分按代码升序。中间区间内，近 60
+              日最高收盘价超过区间低点的 1.2 倍判温，否则沿用上次调仓温度。
+            </p>
+          </details>
+        </div>
+        <div className="adv-ranking">
+          <div className="adv-panel-heading">
+            <div>
+              <h2>
+                {expanded ? '全部入选' : '入选前十'} <small>共 {data.qualified_count} 只</small>
+              </h2>
+              <small>评分 = {data.score_formula}　·　前五为候选，第六为保留缓冲</small>
+            </div>
+            {ranking.length > 10 && (
+              <Button type="link" size="small" onClick={() => setExpanded(!expanded)}>
+                {expanded ? '收起' : '全部 ' + ranking.length + ' 只'}
+              </Button>
+            )}
+          </div>
+          <table aria-label="入选股票及评分">
+            <thead>
+              <tr>
+                <th>排名</th>
+                <th>证券</th>
+                <th>收盘</th>
+                <th>PB</th>
+                <th className="adv-roa">ROA (%)</th>
+                <th>评分</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr
+                  key={r.symbol}
+                  className={r.rank <= 5 ? 'is-top' : r.rank === 6 ? 'is-buffer' : ''}
+                >
+                  <td>
+                    <b>{String(r.rank).padStart(2, '0')}</b>
+                  </td>
+                  <td>
+                    {r.name} {r.held && <em>持有</em>}
+                    <small>{r.symbol}</small>
+                  </td>
+                  <td>{num(r.price)}</td>
+                  <td>{num(r.pb)}</td>
+                  <td className="adv-roa">{num(r.roa, 4)}</td>
+                  <td>{num(r.score, 5)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {!rows.length && <p>未筛选出满足条件的候选。</p>}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+type Preview = {
+  title: string;
+  template: string;
+  subtitle: string;
+  groups: { label: string; lines: string[] }[];
+};
+export function FeishuPreview({
+  signalId,
+  portfolioId,
+}: {
+  signalId: string | number;
+  portfolioId: string;
+}) {
+  const [card, setCard] = useState<Preview>();
+  const [error, setError] = useState('');
+  useEffect(() => {
+    const controller = new AbortController();
+    advisoryRequest<Preview>(
+      scoped('/signals/' + encodeURIComponent(signalId) + '/card', portfolioId),
+      'GET',
+      undefined,
+      controller.signal,
+    )
+      .then(setCard)
+      .catch((e: Error) => {
+        if (!controller.signal.aborted) setError(e.message);
+      });
+    return () => controller.abort();
+  }, [portfolioId, signalId]);
+  if (error) return <Alert type="error" message={error} />;
+  if (!card) return <Spin />;
+  return (
+    <div className="adv-card-preview" aria-label="飞书卡片预览">
+      <header className={'is-' + card.template}>
+        <b>{card.title}</b>
+        <div>{card.subtitle}</div>
+      </header>
+      {card.groups.map((group, i) => (
+        <section key={i}>
+          <b>{group.label}</b>
+          {group.lines.map((line, j) => (
+            <div key={j}>{line}</div>
+          ))}
+        </section>
+      ))}
+      <footer>飞书样式预览 · 查看不会发送消息</footer>
+    </div>
+  );
+}

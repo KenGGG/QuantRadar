@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { scoped } from './advisoryApi';
 import {
   advisoryLabel,
   estimateFee,
@@ -55,5 +56,21 @@ describe('advisory display and ledger rules', () => {
     expect(validateExecution({ ...trade, execution_status: 'SKIPPED' })).toBeUndefined();
     expect(validateExecution({ ...trade, side: 'DIVIDEND', amount: 20 })).toBeUndefined();
     expect(validateExecution({ ...trade, side: 'CASH_OUT' })).toBeTruthy();
+  });
+});
+
+describe('策略跟踪', () => {
+  it('独立传递组合并保留查询参数', () => {
+    expect(scoped('/signals?limit=30', 'track A')).toBe('/signals?limit=30&portfolio_id=track%20A');
+    expect(scoped('/overview', 'B')).toBe('/overview?portfolio_id=B');
+  });
+  it('快照只说明持仓，不作为买卖提示', () => {
+    expect(advisoryLabel('POSITION')).toBe('收盘持仓');
+    expect(advisoryLabel('snapshot')).toBe('持仓快照');
+  });
+  it('ETF 卖出预估不含股票印花税', () => {
+    expect(estimateFee('SELL', 10, 1000, '2026-12-30', '510300.SH')).toBe(5);
+    expect(estimateFee('SELL', 10, 1000, '2026-12-30', '159915.SZ')).toBe(5);
+    expect(estimateFee('SELL', 10, 1000, '2026-12-30', '000001.SZ')).toBe(10);
   });
 });

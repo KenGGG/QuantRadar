@@ -17,6 +17,8 @@ const labels: Record<string, string> = {
   rebalance: '调仓预案',
   maintain: '持仓维持',
   watch: '候选观察',
+  snapshot: '持仓快照',
+  position: '收盘持仓',
   warning: '数据预警',
   data_warning: '数据预警',
   no_change: '持仓维持',
@@ -93,12 +95,21 @@ export function formatMinute(value?: string | null) {
   return Number.isFinite(date.getTime()) ? shanghaiMinute.format(date) : '—';
 }
 
-export function estimateFee(side: Side, price: number, shares: number, executedAt: string) {
+export function estimateFee(
+  side: Side,
+  price: number,
+  shares: number,
+  executedAt: string,
+  symbol?: string | null,
+) {
   const amount = price * shares;
   if (!isTrade(side) || !Number.isFinite(amount) || price <= 0 || shares <= 0) return 0;
   const commission = Math.max(5, amount * 0.0003);
+  const fund = /^(?:5\d{5}\.SH|1[568]\d{4}\.SZ)$/i.test(symbol?.trim() ?? '');
   const stampDuty =
-    side === 'SELL' ? amount * (executedAt.slice(0, 10) >= '2023-08-28' ? 0.0005 : 0.001) : 0;
+    side === 'SELL' && !fund
+      ? amount * (executedAt.slice(0, 10) >= '2023-08-28' ? 0.0005 : 0.001)
+      : 0;
   return Math.round((commission + stampDuty) * 100) / 100;
 }
 

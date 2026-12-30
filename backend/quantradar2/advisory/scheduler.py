@@ -24,6 +24,7 @@ class AdvisoryScheduler:
         self._thread = None
         self.last_checked_at = None
         self.last_result = None
+        self._results = {}
 
     def start(self):
         with self._lifecycle:
@@ -43,7 +44,7 @@ class AdvisoryScheduler:
         portfolio = self.store.portfolio(portfolio_id)
         return dict(running=self._thread is not None and self._thread.is_alive() and not self._stop.is_set(),
                     auto_push_enabled=portfolio["auto_push_enabled"], push_time=portfolio["push_time"],
-                    last_checked_at=self.last_checked_at, last_result=self.last_result)
+                    last_checked_at=self.last_checked_at, last_result=self._results.get(portfolio_id))
 
     def _loop(self):
         while not self._stop.is_set():
@@ -55,12 +56,18 @@ class AdvisoryScheduler:
             self.last_checked_at = calendar.local_time(now).isoformat()
             try:
                 status = calendar.market_status(now)
-                if not status["is_trading_day"]:
-                    self.last_result = "非交易日，跳过"
-                else:
-                    results = [self._check_portfolio(p, status, now) for p in self.store.portfolios()]
-                    self.last_result = "；".join(results)
+                results = {}
+                for portfolio in self.store.portfolios():
+                    try:
+                        outcome = (self._check_portfolio(portfolio, status, now) if status["is_trading_day"]
+                                   else "非交易日，跳过")
+                    except Exception:
+                        outcome = "盘后任务核验失败，下次检查重试"
+                    results[portfolio["id"]] = outcome
+                self._results = results
+                self.last_result = "；".join(results.values())
             except Exception:
+                self._results = {}
                 self.last_result = "盘后任务核验失败，下次检查重试"
             return self.last_result
 

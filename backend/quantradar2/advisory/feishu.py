@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from http.client import HTTPException, HTTPSConnection
 from urllib.parse import urlsplit
 
-from . import GROUP
+from . import GROUP, Conflict, cards
 from .store import legacy_path
 
 HOOK = re.compile(r"https://open\.feishu\.cn/open-apis/bot/v2/hook/"
@@ -77,11 +77,22 @@ def binding_status():
 
 
 def payload(text, secret, timestamp):
-    data = {"msg_type": "text", "content": {"text": text}}
+    data = {"msg_type": "interactive", "card": cards.interactive(text)}
     if secret:
         key = f"{timestamp}\n{secret}".encode()
         data.update(timestamp=str(timestamp), sign=base64.b64encode(hmac.digest(key, b"", "sha256")).decode())
     return json.dumps(data, ensure_ascii=False).encode()
+
+
+def validate_card(body):
+    try:
+        # Reserve room for the signature before a delivery attempt exists.
+        if len(payload(body, "", 0)) > 19_000:
+            raise Conflict("飞书卡片过长，请缩短策略名或内容")
+    except Conflict:
+        raise
+    except Exception:
+        raise Conflict("飞书卡片生成失败，未提交发送") from None
 
 
 def read_receipt(http_status, raw):
@@ -102,13 +113,14 @@ def read_receipt(http_status, raw):
 
 
 def post(binding, body, now):
+    raw = payload(body, binding.secret, int(now.timestamp()))
     conn = HTTPSConnection("open.feishu.cn", 443, timeout=12, context=ssl.create_default_context())
     try:
         try:
             conn.connect()
         except (OSError, HTTPException):
             return "unreachable", None
-        conn.request("POST", urlsplit(binding.url).path, payload(body, binding.secret, int(now.timestamp())),
+        conn.request("POST", urlsplit(binding.url).path, raw,
                      {"Content-Type": "application/json; charset=utf-8"})
         response = conn.getresponse()
         return read_receipt(response.status, response.read(32768))
