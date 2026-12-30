@@ -211,7 +211,7 @@ export default function Workbench({
               type="warning"
               showIcon
               message="日线近似回测"
-              description="盘中交易按当日开盘价模拟，并非真实9:35成交。"
+              description="盘中交易按当日开盘价模拟，日终按收盘价估值。"
             />
           )}
           <div className="jq-preview-result">

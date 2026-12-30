@@ -35,6 +35,13 @@ def plan(source, benchmark=None):
     fixed = {node.value for node in ast.walk(tree) if isinstance(node, ast.Constant)
              and isinstance(node.value, str) and CODE.fullmatch(node.value)} - indexes
     if benchmark: fixed.add(benchmark)
+    from .qmt_quarterly import FEATURES, PROFILE
+    requested = {node.value.id + '.' + node.attr for node in ast.walk(tree)
+                 if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name)}
+    if requested.intersection(FEATURES):
+        return {'kind': 'historical_equity', 'version': 2, 'indexes': sorted(indexes),
+                'securities': sorted(fixed | indexes), 'warmup_bars': 220,
+                'financial_profile': PROFILE, 'financial_fields': FEATURES}
     return {'kind': 'historical_equity', 'version': 1, 'indexes': sorted(indexes),
             'securities': sorted(fixed), 'warmup_bars': 60,
             'financial_fields': ['market_cap', 'pb_ratio', 'inc_return', 'ocf_to_revenue']}

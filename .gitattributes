@@ -19,3 +19,7 @@ backend/quantradar2/dynamic_plan.py text eol=lf
 backend/quantradar2/fundamental_query.py text eol=lf
 backend/quantradar2/qmt_history.py text eol=lf
 backend/quantradar2/qmt_files.py text eol=lf
+backend/quantradar2/qmt_quarterly.py text eol=lf
+backend/quantradar2/qmt_session_archive.py text eol=lf
+backend/quantradar2/hub_history.py text eol=crlf
+backend/quantradar2/hub_sources.py text eol=crlf

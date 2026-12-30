@@ -7,6 +7,7 @@ __pycache__/
 htmlcov/
 frontend/node_modules/
 frontend/dist-v2/
+frontend/public/assets/kit-seven-indices-v1/
 var/
 .env
 .env.*
@@ -17,3 +18,9 @@ docs/*
 research/
 native/qmt-reader/target/
 /logs/
+# Machine-local access and bot credentials
+admin-password.pbkdf2
+auth-secret.key
+*.dpapi
+data-service.token
+advisory.sqlite3*

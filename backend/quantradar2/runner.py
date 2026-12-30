@@ -22,6 +22,12 @@ def write_json(path,value):
     pending.replace(path)
 
 
+def previous_capital_reader_snapshot(prior, environment):
+    """Read compatibility only. Never changes cache or preparation identities."""
+    from .replay_compat import matches_audited_build
+    return matches_audited_build(prior, environment, dynamic=True)
+
+
 def execute(run_dir:Path,runtime:Runtime):
     import psutil
     write_json(run_dir/"runner-process.json",{"pid":os.getpid(),"process_created":psutil.Process().create_time()})
@@ -50,18 +56,14 @@ def execute(run_dir:Path,runtime:Runtime):
         "dependencies":environment["dependency_versions"],"reference_date":reference}
     if mode=="replay":
         original=runtime.run_dir(request["frozen_source_run_id"])
-        # One audited compatibility bridge: the previous runner's numerical
-        # paths are unchanged; this revision only adds read-only eligibility.
+        # Audited compatibility for non-numerical changes to older snapshots.
         prior=json.loads((original/'environment.json').read_text(encoding='utf-8'))
-        baseline='43f0bae77c0da2848da4196caf6827929556b931148f0315b7a81fa85270dd75'
-        numerical=hashlib.sha256()
-        for name in ['provider.py','prepared.py','compat_engine.py','frozen.py']:
-            numerical.update(name.encode());numerical.update((Path(__file__).parent/name).read_bytes())
-        if (prior.get('adapter_fingerprint')==baseline and
-            numerical.hexdigest()=='c0df5476e0907a7b22c0bd498d412992386c2588aeaee1ba645a3eac1b6febc7' and all(prior.get(k)==environment.get(k) for k in
-            ['source_fingerprint','native_config_fingerprint','dependency_versions','engine_sha256'])):
-            identity['adapter_fingerprint']=baseline
-        if (original/'prepared'/'dynamic-manifest.json').exists():
+        from .replay_compat import matches_audited_build
+        dynamic = (original/'prepared'/'dynamic-manifest.json').is_file()
+        static = (original/'prepared'/'dataset-manifest.json').is_file()
+        if dynamic != static and matches_audited_build(prior, environment, dynamic=dynamic):
+            identity['adapter_fingerprint'] = prior['adapter_fingerprint']
+        if dynamic:
             from .dynamic_prepared import DynamicProvider
             provider=DynamicProvider(original/'prepared',identity)
         elif (original/'prepared'/'dataset-manifest.json').exists():
@@ -161,7 +163,7 @@ def execute(run_dir:Path,runtime:Runtime):
         generate_cli_report(input_dir=str(run_dir),output_path=str(run_dir/"standard_report.html"),fmt="html",title=request.get("strategy_name","Strategy"))
         if request.get('execution_model')=='daily_open_approximation':
             import re
-            banner='<aside style="padding:16px;background:#fff3cd;color:#664d03;font-size:16px">日线近似回测：盘中交易按当日开盘价模拟，非真实09:35成交。日终按收盘价估值。完整假设见 approximation.json。</aside>'
+            banner='<aside style="padding:16px;background:#fff3cd;color:#664d03;font-size:16px">日线近似回测。盘中委托按当日开盘价模拟，未使用真实分钟成交数据。日终按收盘价估值。完整假设见 approximation.json。</aside>'
             for name in ['report.html','standard_report.html']:
                 path=run_dir/name
                 path.write_text(re.sub(r'(<body[^>]*>)',lambda m:m.group(1)+banner,path.read_text(encoding='utf-8'),count=1),encoding='utf-8')

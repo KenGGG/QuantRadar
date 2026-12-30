@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>白马冷热切换 · 大 QMT 复现与成交核验</title>
+<style>
+:root{--ink:#112d36;--soft:#516876;--line:#d9e2e5;--white:white;--bg:#f1f5f5;--jade:#007462;--blue:#345dc3;--amber:#a45c14}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font:14px/1.65 "Segoe UI","Microsoft YaHei",sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
+a{color:var(--blue);text-decoration:none}
+a:hover{text-decoration:underline}
+main{max-width:1220px;padding:32px 28px 60px;margin:auto}
+header,.row,.nav,.legend,.filters{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+header{padding-bottom:20px}
+h1,h2,h3,p{margin:0}
+h1{font-size:33px;letter-spacing:-.5px;line-height:1.55}
+h2{font-size:19px;line-height:1.55}
+h3{font-size:16px;margin-bottom:6px}
+small,.muted,footer{color:var(--soft);font-size:13px}
+.brand{font-size:12px;font-weight:650;letter-spacing:1.7px;color:var(--jade)}
+.nav a,button,select,input{border:1px solid #c4d2d8;background:white;padding:7px 12px;color:var(--ink);border-radius:7px;font:inherit}
+button,.nav a,select{cursor:pointer}
+.nav a:first-child,button.active{background:#103e46;color:white;border-color:#103e46}
+button:hover,select:hover{border-color:var(--jade)}
+:focus-visible{outline:3px solid #0f928e;outline-offset:3px}
+.panel,.kpis{border:1px solid var(--line);background:white;border-radius:13px;margin:0 0 16px;padding:21px 23px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);padding:18px 0}
+.kpis>div{padding:0 24px;border-right:1px solid var(--line)}
+.kpis>div:last-child{border:none}
+.kpis strong{display:block;font-size:31px;letter-spacing:-1px;line-height:1.6}
+.good{color:var(--jade)}
+.down{color:#b24732}
+.note{background:#fff8e9;border-left:4px solid #cca45e;padding:12px 16px;margin-bottom:16px;border-radius:4px;color:#654b1e}
+.legend{justify-content:flex-start;gap:18px}
+.legend span{display:inline-flex;gap:7px;align-items:center;font-size:13px}
+.legend span:before{content:'';width:20px;border-top:3px solid var(--tone)}
+.plot{position:relative;min-width:0;margin-top:14px}
+#chart{display:block;width:100%;height:305px;touch-action:pan-y}
+#tip{position:absolute;pointer-events:none;background:#112d36f2;color:white;padding:11px 15px;border-radius:9px;min-width:170px;font-size:13px;line-height:1.9}
+.split{display:grid;grid-template-columns:1.12fr 1fr;gap:16px}
+.split>section{min-width:0}
+.grid{overflow:auto;max-height:510px;margin:12px 0}
+table{width:100%;text-align:right;border-collapse:separate;border-spacing:0;font-size:13px;white-space:nowrap}
+td,th{padding:8px 11px;border-bottom:1px solid #eaf0f2}
+th{position:sticky;top:0;background:#edf3f5;color:#465e67;font-weight:600;z-index:1}
+th:first-child,td:first-child{text-align:left}
+td[scope]{font-weight:600;text-align:left}
+tr[data-date]{cursor:pointer}
+tr[data-date]:hover td,tr.selected td{background:#e5f5f1}
+tbody tr.best td{background:#ecf7f4;font-weight:650}
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:10px 20px;margin:12px 0}
+.checks>div{padding-bottom:12px;border-bottom:1px solid var(--line)}
+.checks strong{display:block;font-size:20px}
+.filters,.controls{justify-content:flex-start}
+.controls{display:flex;gap:8px}
+.filters{margin-top:12px}
+input{width:162px}
+#detail{border:1px solid var(--line);background:#f6faf9;border-radius:10px;padding:12px 16px;margin-top:12px}
+code{font-size:12px;overflow-wrap:anywhere}
+.tag{color:var(--jade);background:#def6f0;border-radius:4px;font-size:12px;padding:3px 7px}
+p+p{margin-top:9px}
+ul{padding-left:1.35em;margin-bottom:6px}
+li{margin-bottom:7px}
+footer{padding:4px 3px}
+[hidden]{display:none!important}
+@media(max-width:860px){
+main{padding:18px 13px 36px}.split{grid-template-columns:1fr;gap:0}
+.kpis{grid-template-columns:repeat(2,1fr);row-gap:17px}.kpis>div:nth-child(2){border:none}
+.kpis strong{font-size:25px}.panel{padding:16px}.kpis>div{padding:0 14px}
+.kpis small{font-size:12px}#interval{max-width:300px;text-wrap:balance}.checks strong{font-size:17px}
+h1{font-size:27px}.legend{gap:8px}#chart{height:245px}.row{gap:8px}
+}
+@media print{main{padding:0}.nav,.filters,.controls{display:none}.panel,.kpis,.note{break-inside:avoid}#audit{display:none}body{background:white}}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div><div class="brand">QUANTRADAR2　/　大 QMT 研究回测</div><h1>白马冷热切换</h1><p class="muted" id="interval"></p></div>
+ <nav class="nav"><a id="workbench">打开工作台</a><a id="native">引擎报告</a><a href="#audit">逐笔核对</a></nav>
+</header>
+<div id="kpis" class="kpis"></div>
+<p class="note" id="note"></p>
+<section class="panel">
+ <div class="row"><h2>累计收益</h2><div class="legend"><span style="--tone:#007462">成交复现版</span><span id="strictLabel" style="--tone:#345dc3">严格五只</span><span style="--tone:#84949c">上证指数</span></div></div>
+ <div class="plot"><svg id="chart" tabindex="0" role="img" aria-label="累计收益曲线。使用左右方向键按交易日查看。"></svg><div id="tip" hidden></div></div>
+ <p id="chartFoot" class="muted"></p>
+</section>
+<div class="split">
+ <section class="panel">
+   <h2>独立核算</h2><div class="checks" id="checks"></div>
+   <p id="ledger"></p><p class="muted" id="replay"></p>
+ </section>
+ <section class="panel">
+   <h2>分年收益</h2><div id="annual" class="grid"></div>
+   <small>首尾年份只包含实测区间。上证指数以初始日的前收盘为基准。年化收益按每年 250 个交易日计算。</small>
+ </section>
+</div>
+<section class="panel">
+ <h2>相同数据下的规则对照</h2>
+ <div id="variants" class="grid"></div>
+ <p id="explain"></p><p class="muted" id="more"></p>
+</section>
+<section class="panel" id="audit">
+ <div class="row"><h2>调仓与成交明细</h2><div class="controls"><button class="active" id="months">调仓</button><button id="fills">成交</button></div></div>
+ <div class="filters"><input id="search" aria-label="按日期或代码筛选" placeholder="输入年月或股票代码" type="search">
+ <select id="filter" aria-label="筛选条件"></select><button id="reset">清除筛选</button><small id="count"></small></div>
+ <div id="detail"></div><div id="rows" class="grid"></div>
+ <small id="hint"></small>
+</section>
+<section class="panel">
+ <h2>规则与推定参数</h2>
+ <p>采用调仓日有效的沪深 300 历史主板成分，剔除 ST、停牌和无可用行情的证券。首日留现金，下个交易日建仓，之后每月首个交易日调仓。信号只使用上一交易日及以前的收盘行情和已公告报表。</p>
+ <div class="grid"><table><thead><tr><th>状态</th><th>市净率</th><th>现金流入 / 扣非归母</th><th>单季 ROE</th><th>单季净利润同比</th><th>降序排名</th></tr></thead><tbody>
+ <tr><td>冷</td><td>两位小数，0 &lt; PB &lt; 1</td><td>&gt; 2</td><td>&gt; 1.5%</td><td>&gt; −15%</td><td>ROA / PB</td></tr>
+ <tr><td>温</td><td>原始值，0 &lt; PB &lt; 1</td><td>&gt; 1</td><td>&gt; 2%</td><td>&gt; 0%</td><td>ROA / PB</td></tr>
+ <tr><td>热</td><td>原始值，PB &gt; 3</td><td>&gt; 0.5</td><td>&gt; 3%</td><td>&gt; 20%</td><td>ROA</td></tr></tbody></table></div>
+ <ul>
+ <li>市场位置等于沪深 300 近 5 日平均收盘价减 220 日最低收盘价，再除以同期高低差。低于 20% 为冷，高于 90% 为热。其余情形中，近 60 日最高收盘价超过 220 日最低价的 1.2 倍则为温，否则沿用上次状态。初始为温。</li>
+ <li>ROA 和 ROE 分别以单季净利润和归母净利润为分子，以季初、季末平均总资产和归母权益为分母，均不年化。同比增长用去年同期单季净利润绝对值作分母。经营活动现金流入小计和扣非归母净利润均要求为正。</li>
+ <li>PB 用前收盘价除以最近可用的每股净资产，按已发生的分红、送转及股本变化调整。增资对净资产的影响只能估算。原图未披露全部筛选阈值、冷热状态延续方式和数据精度。用成交记录校准了上述推定口径，策略运行不读取参考文件。</li>
+ <li>跌出前六名则卖出。昨日涨停、当日停牌或跌停时暂缓卖出。没有止损。卖出后按可用现金的 99% 平分空位，按排名检查前五名，按 100 股向下取整。开盘封板则跳过，不顺延买入第六名。若仍有第六名旧仓，末笔受剩余现金约束。</li>
+ <li>回调时间为 09:31，成交使用当日开盘价加减 0.1% 模拟滑点。双边佣金 0.025%，每笔最低 5 元，卖出印花税统一按 0.1%，分红按税前入账。这些是原文件的模拟成本假设。日线无法还原分钟盘口与成交排队。</li>
+ </ul>
+</section>
+<section class="panel">
+ <h2>数据边界与复核依据</h2>
+ <p id="coverage"></p><p id="quality"></p>
+ <p>财报采用大 QMT 现存版本，以资产负债表、利润表和现金流量表的公告日对齐同一期附表。无法排除事后修订。对 7003 表按流入、流出与净额的勾稽关系校验，并与附表交叉核对。自然日与交易日不同时，上一交易日之后发布的报表不参与本次调仓。</p>
+ <p>外部资料只用于核对字段和推定规则。可查阅<a href="https://dict.thinktrader.net/dictionary/stock.html">迅投财务数据说明</a>、<a href="https://money.finance.sina.com.cn/corp/view/vCB_AllBulletinDetail.php?id=7497186&amp;stockid=600019">宝钢股份 2021 年半年报</a>及<a href="https://tz.jinniuai.com/hub/detail/posts/6795a28c84204664f99ce870">相似策略的公开说明</a>。行情、成分、ST、财务、股本和权益事件均来自本机大 QMT。</p>
+ <p id="downloads"></p>
+ <details><summary>输入和运行标识</summary><div id="hashes"></div></details>
+</section>
+<footer>研究用途 · 历史表现包含样本内校准，无法代表未来收益。工作台链接需要本机 7242 服务，离线明细可直接查看。</footer>
+</main>
+<script id="data" type="application/json">__EVIDENCE__</script>
+<script>
+'use strict';
+const data = JSON.parse(document.getElementById('data').textContent);
+const el = id => document.getElementById(id);
+const cases=data.cases, m=cases.main, p=data.proof, curve=data.curve;
+const num=(n,d=2)=> Number(Number(n).toPrecision(14)).toLocaleString('zh-CN',{minimumFractionDigits:d,maximumFractionDigits:d});
+const pct=n=>(n>0?'+':'')+num(n)+'%';
+const local='http://127.0.0.1:7242/';
+const detail=id=>local+'?section=records&run='+encodeURIComponent(id);
+const link=(key,text)=>/^[a-f0-9]{32}$/.test(key)?'<a href="'+detail(key)+'">'+text+' ↗</a>':text;
+const escapeHTML=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const table=(head,rows,attrs=()=> '')=>'<table><thead><tr>'+head.map(v=>'<th>'+v+'</th>').join('')+
+    '</tr></thead><tbody>'+rows.map((r,i)=>'<tr '+attrs(i)+'>'+r.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+const keyval=(name,value)=>'<div><small>'+name+'</small><strong>'+value+'</strong></div>';
+const names={cold:'冷',warm:'温',hot:'热'};
+const stock=s=>s.slice(0,6);
+el('workbench').href=detail(m.id);
+el('native').href=local+'api/v2/runs/'+m.id+'/report';
+if(/^[a-f0-9]{32}$/.test(m.id)) el('downloads').innerHTML='从本机工作台下载　'+
+  [['trades.csv','成交明细'],['daily_records.csv','每日净值'],['selection_audit.json','调仓依据'],['frozen_data.zip','冻结数据快照']].map(a=>'<a href="'+local+'api/v2/runs/'+m.id+'/artifacts/'+a[0]+'">'+a[1]+'</a>').join('　');
+el('interval').textContent=m.start+' 至 '+m.end+'　·　'+num(m.days,0)+' 个交易日　·　初始资金 '+num(m.initial/10000,0)+' 万元';
+el('kpis').innerHTML=[
+ ['累计收益',pct(m.cumulative),'期末 '+num(m.final)+' 元','good'],
+ ['年化收益',pct(m.cagr),'夏普比率 '+num(m.sharpe,3),''],
+ ['最大回撤',pct(m.dd),m.peak+' 至 '+(m.peak.slice(0,4)===m.trough.slice(0,4)?m.trough.slice(5):m.trough),'down'],
+ ['逐笔匹配',m.exact+' / '+p.count,data.monthly.length+' 次调仓持股数均相符','good']
+].map(a=>'<div><small>'+a[0]+'</small><strong class="'+a[3]+'">'+a[1]+'</strong><small>'+a[2]+'</small></div>').join('');
+el('note').textContent='成交记录截至 '+m.end+'。原图截至 2026-12-27，共 223 笔，累计 +271.10%，年化 +29.64%，最大回撤 −23.14%。原图全期结果尚未验证。';
+el('chartFoot').textContent='上证指数同期 '+pct(m.benchmark)+'。沪深 300 用于判断市场冷热。可移动指针、触摸图表或使用左右方向键查看每日数据。';
+el('checks').innerHTML=[
+ ['买入 / 卖出',p.buys+' / '+(p.count-p.buys)+' 笔'],
+ ['成交日 / 股票',p.trade_dates+' 天 / '+p.stocks+' 只'],
+ ['佣金与印花税',num(p.commission+p.tax)+' 元'],
+ ['税前分红 · '+p.distributions+' 次',num(p.dividends)+' 元']
+].map(a=>keyval(...a)).join('');
+el('ledger').textContent='用成交数量、大 QMT 开盘价、收盘价和分红独立还原现金及持仓。全部 '+num(m.days,0)+' 天持股数量一致，现金、持仓市值和总资产的最大差额小于 0.01 元。';
+el('replay').innerHTML=data.replay?'冻结快照已'+link(data.replay.id,'离线重放')+'。'+Object.keys(data.replay.hashes).length+' 份输出文件逐字节一致，业绩指标相同。':'账本核验使用已保存的行情快照。';
+el('annual').innerHTML=table(['年份','截止日','成交复现版','上证指数'],data.annual.map(a=>[a[0],a[1],pct(a[2]),pct(a[3])]));
+const labels={main:'成交复现版',strict:'严格最多五只',raw:'PB 统一用原始值',rounded:'PB 统一取两位'};
+const ordered=Object.keys(labels).filter(k=>cases[k]);
+el('variants').innerHTML=table(['策略口径','交易笔数','时间、代码、方向匹配','含股数价格及费用匹配','累计收益','年化收益','最大回撤'],
+ ordered.map(k=>{let z=cases[k];return [link(z.id,labels[k]),z.n,z.common+' / '+p.count,z.exact+' / '+p.count,pct(z.cumulative),pct(z.cagr),pct(z.dd)]}),i=>i?'':'class="best"');
+el('explain').textContent='复现版在 '+p.holdings['5']+' 次调仓后持 5 只，'+p.holdings['6']+' 次持 6 只，'+p.holdings['4']+' 次持 4 只。'+(cases.strict?'严格五只版沿用完全相同的候选排名，空位和买入预算随持仓变化，累计收益相差 '+num(m.cumulative-cases.strict.cumulative)+' 个百分点。':'')+'复现版按成交吻合度确定，不能用这组记录证明样本外表现。';
+const oct=cases.october;
+if(oct) el('more').innerHTML='另做'+link(oct.id,'月末延长回测')+'。截至 '+oct.end+'，共 '+num(oct.days,0)+' 个交易日，累计 '+pct(oct.cumulative)+'，年化 '+pct(oct.cagr)+'，最大回撤 '+pct(oct.dd)+'，资产 '+num(oct.final)+' 元。延长区间没有新交易，重叠日期的全部日记录相同。';
+const cov=data.coverage;
+if(cov){
+ const c=cov.checks.find(x=>x.date.startsWith('2026-11'));
+ el('coverage').textContent='本机沪深 300 和上证指数日线分别截至 '+cov.index_latest['000300']+' 和 '+cov.index_latest['000001']+'。历史成分与 ST 文件更新于 '+cov.index_file_date+'。'+(c?'按已有记录检查 '+c.date+' 的 '+c.eligible+' 只候选股，仅 '+(c.joint['2026-09-30']||0)+' 只备齐三季报，余下 '+(c.joint['2026-06-30']||0)+' 只仍为半年报。未用缺失资料推演 11 月及 12 月调仓。':'');
+}
+el('quality').textContent='主快照包含 '+(p.symbols-2)+' 只历史主板股票和两个指数。'+num(p.pool,0)+' 个股票与调仓日组合中，'+num(p.complete,0)+' 个具备完整的计算条件，缺项剔除。'+p.regimes.cold+' 次冷市、'+p.regimes.warm+' 次温市、'+p.regimes.hot+' 次热市。';
+el('hashes').innerHTML=[['主回测',m.id],['策略文本 SHA-256',data.strategy_sha256],['原交易文件 SHA-256',data.reference_sha256],['快照标识',p.dataset]].map(([k,v])=>'<p>'+k+'　<code>'+escapeHTML(v)+'</code></p>').join('');
+const chart=el('chart'), tip=el('tip');
+if(!data.strict_curve) el('strictLabel').hidden=true;
+let chartIndex=curve.length-1, axis;
+function draw(){
+ const w=chart.clientWidth,h=chart.clientHeight,left=50,right=13,top=12,bottom=28;
+ if(w<80)return;
+ const series=[{color:'#84949c',line:curve.map(r=>r[2])}];
+ if(data.strict_curve)series.push({color:'#345dc3',line:data.strict_curve});
+ series.push({color:'#007462',line:curve.map(r=>r[1])});
+ const all=series.flatMap(s=>s.line);
+ const hi=Math.ceil(Math.max(...all)/50)*50,lo=Math.floor(Math.min(...all)/50)*50;
+ const x=i=>left+(w-left-right)*i/(curve.length-1),y=n=>top+(hi-n)*(h-top-bottom)/(hi-lo);
+ axis={w,h,left,right,top,bottom,x,y};
+ let html='';
+ for(let level=lo;level<=hi;level+=50){
+  html+='<line x1="'+left+'" x2="'+(w-right)+'" y1="'+y(level)+'" y2="'+y(level)+'" stroke="'+(level?'#e4ebed':'#a9babf')+'"/>';
+  html+='<text text-anchor="end" x="'+(left-9)+'" y="'+(y(level)+4)+'" fill="#526976" font-size="11">'+level+'%</text>';
+ }
+ let ticks=Math.max(2,Math.min(9,Math.floor(w/102)));
+ for(let i=0;i<=ticks;i++){
+  const ix=Math.round(i*(curve.length-1)/ticks);
+  html+='<text x="'+x(ix)+'" y="'+(h-6)+'" text-anchor="'+(i==0?'start':i==ticks?'end':'middle')+'" font-size="11" fill="#526976">'+curve[ix][0].slice(0,7)+'</text>';
+ }
+ series.forEach((s,j)=>{
+  let points=s.line.map((v,i)=>x(i).toFixed(2)+','+y(v).toFixed(2)).join(' ');
+  html+='<polyline fill="none" stroke="'+s.color+'" stroke-width="'+(j===series.length-1?2.25:1.5)+'" stroke-linejoin="round" points="'+points+'"/>';
+ });
+ chart.innerHTML=html+'<g id="highlight"></g>';
+}
+function point(i){
+ chartIndex=Math.max(0,Math.min(curve.length-1,i));
+ const r=curve[chartIndex], {w,h,top,bottom,x,y}=axis,px=x(chartIndex);
+ el('highlight').innerHTML='<line x1="'+px+'" x2="'+px+'" y1="'+top+'" y2="'+(h-bottom)+'" stroke="#758588" stroke-dasharray="3 3"/><circle cx="'+px+'" cy="'+y(r[1])+'" r="4" fill="#007462" stroke="white"/>';
+ tip.hidden=false;
+ tip.innerHTML='<b>'+r[0]+'</b><br>复现版　'+pct(r[1])+(data.strict_curve?'<br>严格五只　'+pct(data.strict_curve[chartIndex]):'')+'<br>上证指数　'+pct(r[2])+'<br>持仓　'+r[4]+' 只';
+ tip.style.top='12px';tip.style.left=Math.max(0,Math.min(w-tip.offsetWidth,px>w/2?px-tip.offsetWidth-12:px+12))+'px';
+}
+function clearPoint(){el('highlight').innerHTML='';tip.hidden=true}
+chart.addEventListener('pointermove',e=>{let {left,right,w}=axis;point(Math.round((e.clientX-chart.getBoundingClientRect().left-left)/(w-left-right)*(curve.length-1)))});
+chart.addEventListener('pointerleave',clearPoint);
+chart.addEventListener('blur',clearPoint);
+chart.addEventListener('keydown',e=>{if(['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();point(chartIndex+(e.key==='ArrowRight'?1:-1))}else if(e.key==='Escape')clearPoint()});
+draw();window.addEventListener('resize',()=>{draw();clearPoint()});
+let mode='months', selected=data.monthly[data.monthly.length-1].date;
+const reasons={previous_limit_up:'昨日涨停保留',buy_paused_or_limit:'停牌或涨跌停未买',sell_paused_or_lower_limit:'停牌或跌停未卖',below_one_lot:'不足一手'};
+const positions=hold=>Object.entries(hold).map(([s,n])=>stock(s)+' × '+num(n,0)).join('　')||'现金';
+const why=v=>Object.entries(v).map(([k,s])=>stock(k)+' '+(reasons[s]||s)).join('、')||'—';
+function details(r){
+ el('detail').hidden=!r;
+ if(!r)return;
+ el('detail').innerHTML='<h3>'+r.date+'　'+names[r.temperature]+'市　<span class="tag">信号截至 '+r.asof+'</span></h3>'+
+  '<p>调仓后持仓　'+positions(r.after)+'</p>'+
+  '<p class="muted">每个空位预算 '+num(r.budget)+' 元　·　剩余现金 '+num(r.cash_after_buys)+' 元　·　'+r.qualified+' 只通过筛选</p>'+
+  '<div class="grid">'+table(['排名','证券代码','原始 PB','排序用 PB','ROA','ROE','净利同比','现金流入比','季度末','公告日'],
+  r.top.slice(0,6).map((q,i)=>[i+1,stock(q.code),num(q.pb_mrq,4),num(q.pb_used,4),pct(q.quarterly_roa),pct(q.quarterly_roe),pct(q.quarterly_profit_growth),num(q.cash_ratio),q.report_period,q.publication_date]))+'</div>';
+}
+function render(){
+ const search=el('search').value.trim().toUpperCase(), test=el('filter').value;
+ const matches=s=>!search||String(s).toUpperCase().includes(search);
+ let list,content;
+ if(mode==='months'){
+  list=data.monthly.filter(r=>(!test||r.temperature===test)&&matches([r.date,...r.selected,...Object.keys(r.before),...Object.keys(r.after)].join(' ')));
+  if(!list.some(r=>r.date===selected)) selected=list.length?list[list.length-1].date:'';
+  details(list.find(r=>r.date===selected));
+  content=table(['调仓日','市场','220 日位置','有效资料 / 股票池','前六名（按排名）','持股数','例外处理'],
+   list.map(r=>[r.date,names[r.temperature],num(r.height*100)+'%',r.complete+' / '+r.pool,r.selected.map(stock).join('　'),Object.keys(r.after).length,why(r.skipped)]),
+   i=>'data-date="'+list[i].date+'" tabindex="0" class="'+(list[i].date===selected?'selected':'')+'"');
+  el('hint').textContent='点击任一行，查看该期排名依据、公告日期与持仓。调仓日没有买卖也会显示。';
+ }else{
+  details(null);
+  list=data.orders.filter(r=>(!test||test===r.side)&&matches(r.time+' '+r.code));
+  content=table(['成交时间','股票代码','方向','回测股数','参考股数','回测成交价','参考价','回测费用','参考费用','核对'],
+   list.map(r=>[r.time,r.code,r.side==='BUY'?'买入':'卖出',num(r.shares,0),num(r.reference_shares,0),num(r.price,5),num(r.reference_price,4),num(r.cost,6),num(r.reference_cost,6),r.qty_ok&&r.price_ok&&r.fee_ok?'<span class="tag">匹配</span>':'差异']));
+  el('hint').textContent='以时间、证券代码、方向配对。股数完全一致，价格允许四位小数显示误差 0.00005 元，佣金、税费与总费用各允许 0.000001 元。同一秒同方向的委托有 '+p.reordering.length+' 组排列顺序不同，不影响本次核对的数量与净值。';
+ }
+ el('count').textContent='共 '+list.length+' 条';
+ el('rows').innerHTML=list.length?content:'<p class="muted">没有符合条件的记录。</p>';
+}
+function tab(key){
+ mode=key;el('search').value='';
+ for(const k of ['months','fills']){el(k).classList.toggle('active',mode===k);el(k).setAttribute('aria-pressed',String(mode===k))}
+ const options=mode==='months'?{'':'全部市场',cold:'冷市',warm:'温市',hot:'热市'}:{'':'全部方向',BUY:'买入',SELL:'卖出'};
+ el('filter').innerHTML=Object.entries(options).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('');
+ render();el('rows').scrollTop=0;
+}
+function pick(e){
+ const row=e.target.closest('tr[data-date]');
+ if(!row)return;
+ selected=row.dataset.date;
+ for(const x of el('rows').querySelectorAll('tr[data-date]'))x.classList.toggle('selected',x===row);
+ details(data.monthly.find(m=>m.date===selected));
+}
+el('rows').addEventListener('click',pick);
+el('rows').addEventListener('keydown',e=>{if(e.key==='Enter')pick(e)});
+el('search').addEventListener('input',render);
+el('filter').addEventListener('change',render);
+el('months').onclick=()=>tab('months');el('fills').onclick=()=>tab('fills');el('reset').onclick=()=>tab(mode);
+tab('months');
+</script>
+</body>
+</html>

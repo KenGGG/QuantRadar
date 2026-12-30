@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 import operator
 import pandas as pd
+from .qmt_quarterly import FEATURES as QUARTERLY_FEATURES
 
 FIELDS = {
     'valuation': {'code', 'market_cap', 'pb_ratio', 'capitalization'},
@@ -10,6 +11,9 @@ FIELDS = {
     'balance': {'code', 'equities_parent_company_owners'},
     'cash_flow': {'code', 'net_operate_cash_flow'},
 }
+for _field in QUARTERLY_FEATURES:
+    _table, _name = _field.split('.')
+    FIELDS[_table].add(_name)
 
 
 @dataclass(eq=False, frozen=True)

@@ -24,6 +24,7 @@ from .fundamental_query import FIELDS as QUERY_FIELDS, Query
 from .prepared import OfflineConnection
 from .qmt_files import StreamReader, executable, PARSER_REVISION
 from .qmt_history import IndexHistory, StHistory
+from . import qmt_quarterly
 from .runtime import ROOT
 
 CHINA = timezone(timedelta(hours=8))
@@ -187,6 +188,15 @@ def prepare(request, plan, directory, cache_root, identity):
         stocks.update(history.members(start))
         stocks.update(symbol for d, symbol, action in history.events if start.replace('-','') <= d <= end.replace('-','') and action == 1)
     stocks = {s for s in stocks if allowed_stock(s)}
+    quarterly = plan.get('financial_profile') == qmt_quarterly.PROFILE
+    features = qmt_quarterly.FEATURES if quarterly else FEATURES
+    limitations = qmt_quarterly.LIMITATIONS if quarterly else LIMITATIONS
+    lower = (pd.Timestamp(start)-pd.Timedelta(days=400)).date().isoformat()
+    archived = None
+    if quarterly:
+        from .qmt_session_archive import archived_calendar
+        stocks = {s for s in stocks if s.startswith(('60', '00'))}
+        archived = archived_calendar(cache_root, ROOT/'var/qdata1/runtime/data-hub/calendar', lower, end)
     fixed = {qmt(s) for s in plan['securities']}
     if any(not s.endswith(('.SH','.SZ')) for s in fixed):
         raise ValueError('当前离线回测仅允许沪深证券，禁止北交所证券')
@@ -204,6 +214,14 @@ def prepare(request, plan, directory, cache_root, identity):
             'plan':plan, 'parser':sha(executable()), 'code':preparation_fingerprint(),
             'index_source':{c:h.source for c,h in indexes.items()}, 'st_source':st.source,
             'files':{str(p):[p.stat().st_size,p.stat().st_mtime_ns] if p.exists() else None for p in paths}}
+    if quarterly:
+        spec['quarterly'] = {
+            'code': {name: sha(Path(__file__).with_name(name)) for name in
+                     ('qmt_quarterly.py', 'qmt_session_archive.py', 'hub_history.py', 'hub_sources.py')},
+            'calendar': archived[1] if archived else 'qmt_data_service',
+            'dividends': {p.name: sha(p) for p in (root/'datadir/DividData').iterdir()
+                          if p.is_file() and p.name not in {'LOCK','LOG','LOG.old'}},
+        }
     key = hashlib.sha256(json.dumps(spec, sort_keys=True).encode()).hexdigest()
     cache = Path(cache_root)/('dynamic-'+key)
     if (cache/'dynamic-manifest.json').is_file() and not request.get('refresh_data'):
@@ -217,17 +235,29 @@ def prepare(request, plan, directory, cache_root, identity):
     # calendar is independently obtained once during preparation below.
     from .data_health import connect
     from .runtime import Runtime
-    remote = connect(Runtime.from_env())
-    try:
-        calendar = remote.get_trade_days((pd.Timestamp(start)-pd.Timedelta(days=400)).date().isoformat(),
-                                        (pd.Timestamp(end)+pd.Timedelta(days=10)).date().isoformat())
-    finally: remote._connection.close()
+    if archived:
+        calendar = archived[0]
+    else:
+        remote = connect(Runtime.from_env())
+        try:
+            upper = end if quarterly else (pd.Timestamp(end)+pd.Timedelta(days=10)).date().isoformat()
+            calendar = remote.get_trade_days(lower, upper)
+        finally: remote._connection.close()
     days = [str(pd.Timestamp(d).date()) for d in calendar]
     if not days or days != sorted(set(days)): raise ValueError('Invalid QMT dynamic calendar')
+    if quarterly:
+        if sum(d < start for d in days) < plan['warmup_bars'] or not any(start <= d <= end for d in days):
+            raise ValueError('Incomplete QMT quarterly warmup or backtest calendar')
+        action_source = _events(symbols, root, cache)
+        if {k: v[2] for k, v in action_source['files'].items()} != spec['quarterly']['dividends']:
+            raise ValueError('QMT dividend DB changed since planning')
+        details = json.loads((cache/'corporate-actions.json').read_bytes())
+        actions = {row['symbol']: row['events'] for row in details['rows']}
+        earliest = str(int(days[0][:4]) - 3) + '-01-01'
     (cache/'market').mkdir(exist_ok=True)
     financial_days = pd.date_range(days[0],days[-1],freq='D').strftime('%Y-%m-%d').tolist()
     all_features = np.lib.format.open_memmap(cache/'financial.npy', mode='w+', dtype='float64',
-                                             shape=(len(symbols),len(financial_days),len(FEATURES)))
+                                             shape=(len(symbols),len(financial_days),len(features)))
     all_features[:] = np.nan
     metadata = {}; source_hashes = {}; missing = []; errors = []
     with StreamReader() as reader:
@@ -252,31 +282,48 @@ def prepare(request, plan, directory, cache_root, identity):
                     raw['amount'] = raw.money/100
                     raw['file_pre_close'] = raw.pre_close
                     rows = raw.to_dict('records'); source_hashes[str(recovered)] = sha(recovered)
-                daily = _daily(rows, days, 2 if symbol in stocks or code.startswith(('000','399')) else 3)
+                if quarterly and symbol in fixed and symbol not in stocks:
+                    stamps = (datetime.fromtimestamp(row['timestamp_ms']/1000, CHINA).date().isoformat()
+                              for row in rows if row['close'] > 0)
+                    observed = [d for d in stamps if days[0] <= d <= days[-1]]
+                    if observed != days:
+                        raise ValueError('Index and archived trading calendar disagree: '+symbol)
+                decimals = 2 if symbol in stocks or (not quarterly and code.startswith(('000','399'))) else 3
+                daily = _daily(rows, days, decimals)
                 if daily is None: missing.append({'symbol':symbol,'kind':'empty_daily'}); continue
                 frame, first = daily
                 metadata[jq(symbol)] = {'first':first, 'kind':'stock' if symbol in stocks else 'index' if code.startswith(('000','399')) else 'fund'}
                 np.savez_compressed(cache/'market'/(jq(symbol)+'.npz'), values=frame.to_numpy(dtype=float))
                 if symbol in stocks:
                     tables = {}
+                    filings = []
                     for table in [7001,7002,7003,7004,7008]:
                         fp = root/'datadir/Finance'/market/'86400'/f'{code}_{table}.DAT'
                         if not fp.exists(): missing.append({'symbol':symbol,'kind':str(table)}); continue
-                        tables[table] = reader.read(fp,'finance'); source_hashes[str(fp)] = sha(fp)
+                        parsed = reader.read(fp,'finance'); source_hashes[str(fp)] = sha(fp)
+                        if quarterly:
+                            filings.extend(qmt_quarterly.records(table, fp, parsed, earliest))
+                        else:
+                            tables[table] = parsed
                     closes=frame['close'].reindex(pd.DatetimeIndex(financial_days)).ffill().to_numpy()
-                    all_features[n] = financial_series(tables, financial_days, closes)
+                    if quarterly:
+                        all_features[n] = qmt_quarterly.financial_series(filings, financial_days, closes, actions.get(symbol, []))
+                    else:
+                        all_features[n] = financial_series(tables, financial_days, closes)
             except Exception as error:
                 errors.append({'symbol':symbol,'error':str(error)})
             if (n+1)%100 == 0 or n+1 == len(symbols):
                 all_features.flush(); print(f'[DATA] Historical equity files {n+1}/{len(symbols)}; errors={len(errors)}',flush=True)
     all_features.flush(); del all_features
     dump(cache/'history.json', {'indexes':{c:h.events for c,h in indexes.items()}, 'st':st._by_symbol})
-    action_source = _events([s for s in symbols if jq(s) in metadata], root, cache)
+    if not quarterly:
+        action_source = _events([s for s in symbols if jq(s) in metadata], root, cache)
     data = {'kind':'historical_equity','version':2, 'execution_model':MODEL,
             'lower':days[0], 'upper':days[-1], 'calendar':days, 'run_start':start, 'run_end':end,
             'financial_calendar':financial_days,
-            'symbols':[jq(s) for s in symbols], 'metadata':metadata, 'features':FEATURES,
-            'indexes':list(indexes), 'stock_scope':'sh_sz_a_shares_only', 'limitations':LIMITATIONS, 'missing':missing, 'errors':errors,
+            'symbols':[jq(s) for s in symbols], 'metadata':metadata, 'features':features,
+            'indexes':list(indexes), 'stock_scope':'sh_sz_main_board' if quarterly else 'sh_sz_a_shares_only',
+            'limitations':limitations, 'missing':missing, 'errors':errors,
             'acquired_at':datetime.now(timezone.utc).isoformat(), 'corporate_action_source':action_source,
             'source_hashes':source_hashes, 'source_spec':spec}
     if errors: raise ValueError('Historical file preparation errors: '+str(errors[:5]))
@@ -365,7 +412,7 @@ class DynamicProvider(DataProvider):
         if statDate is not None: raise ValueError('statDate publication semantics require an explicit historical date')
         self._position(date)
         i=self.financial_calendar.searchsorted(pd.Timestamp(date).normalize(),side='right')-1
-        frame=pd.DataFrame(np.asarray(self.financial[:,i,:]),columns=FEATURES)
+        frame=pd.DataFrame(np.asarray(self.financial[:,i,:]),columns=self.dataset.get('features', FEATURES))
         frame.insert(0,'code',self.symbols)
         result=query_object.execute(frame)
         self.query_audit.append({'asof':str(pd.Timestamp(date).date()),'rows':len(result),
@@ -455,7 +502,10 @@ class DynamicProvider(DataProvider):
                         fields=['open','close','high_limit','low_limit','paused']).iloc[-1]
                 return self._row
             @property
-            def paused(self): return self.security not in provider.dataset['metadata'] or bool(self.row.paused)
+            def paused(self):
+                if self.security not in provider.dataset['metadata']:
+                    return True
+                return bool(provider._frame(self.security)['paused'].iloc[provider._position(stamp)])
             @property
             def last_price(self): return float(self.row.close) if pd.notna(self.row.close) else 0.
             @property

@@ -58,6 +58,33 @@ def build_router(store, runtime):
             return result.get("value",result)
         except Exception:raise HTTPException(503,"Data service unavailable; inspect local service log")
         finally:p._connection.close()
+    @router.get("/data/quote-health")
+    def quote_health():
+        from datetime import timedelta
+        from math import isfinite
+        from ..acquisition import verified_connection
+        from ..calendar_archive import closed_through
+        provider = None
+        try:
+            end = date.fromisoformat(closed_through())
+            provider = verified_connection(runtime)
+            sessions = provider.get_trade_days(str(end - timedelta(days=21)), str(end))
+            if not len(sessions):
+                raise ValueError("empty trading calendar")
+            day = sessions[-1].date()
+            frame = provider.get_price("510300.XSHG", start_date=str(day), end_date=str(day),
+                                       frequency="daily", fq="none", fields=["close", "volume"])
+            if len(frame) != 1 or frame.index[0].date() != day:
+                raise ValueError("missing daily bar")
+            close, volume = (float(frame.iloc[0][key]) for key in ("close", "volume"))
+            if not all(isfinite(value) and value > 0 for value in (close, volume)):
+                raise ValueError("invalid daily bar")
+            return {"security": "510300.XSHG", "date": day, "close": close}
+        except Exception as error:
+            raise HTTPException(503, "Latest closed-session quote unavailable") from error
+        finally:
+            if provider is not None:
+                provider._connection.close()
     @router.get("/data/preview")
     def preview(security:str=Query(pattern=r"^[0-9]{6}\.(XSHG|XSHE)$"),start:date=Query(),end:date=Query(),frequency:str=Query(default="daily",pattern=r"^(daily|minute)$")):
         if end<start or (end-start).days>=(31 if frequency=="daily" else 1):raise HTTPException(400,"Preview range is limited to 31 daily days or one minute day")

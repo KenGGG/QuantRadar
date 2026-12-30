@@ -711,7 +711,7 @@ export function BacktestDetail({ run, logs, artifacts, busy, onRestore, onReplay
         <Alert
           type="warning"
           showIcon
-          message="日线近似回测：非真实9:35成交"
+          message="日线近似回测 · 按开盘价模拟成交"
           description="盘中回调按当日开盘价观察和成交，日终按收盘价估值。历史财务按报告公告日对齐，缺失值仍按策略规则排除。完整假设见导出中的 approximation.json。"
         />
       )}

@@ -22,10 +22,18 @@ import { CodeOutlined, BarChartOutlined, HistoryOutlined } from '@ant-design/ico
 
 import 'antd/dist/reset.css';
 import './style.css';
-
+import './decision.css';
+import './mobile.css';
 import Projects, { ProjectData, ProjectRuns } from './Projects';
+
+import AuthGate from './AuthGate';
 import HistoricalDatePicker from './HistoricalDatePicker';
+const AdvisoryCenter = React.lazy(() => import('./AdvisoryCenter'));
+const ResearchArchive = React.lazy(() => import('./ResearchArchive'));
+const DecisionCockpit = React.lazy(() => import('./Decision').then((m) => ({ default: m.DecisionCockpit })));
+const DecisionPortfolio = React.lazy(() => import('./Decision').then((m) => ({ default: m.DecisionPortfolio })));
 const DataSources = React.lazy(() => import('./DataSources'));
+const DataHub = React.lazy(() => import('./DataHub'));
 const StrategyEvaluation = React.lazy(() => import('./StrategyEvaluation'));
 const BacktestDetail = React.lazy(() => import('./BacktestDetail'));
 const Workbench = React.lazy(() => import('./Workbench'));
@@ -100,24 +108,44 @@ def handle_data(context, data):
     if not context.portfolio.positions:
         order_target(context.security, 100)
 `;
+const strategySections = [
+  { key: 'strategies', label: '策略列表' },
+  { key: 'workbench', label: '编辑策略' },
+  { key: 'records', label: '记录与报告' },
+];
+const librarySections = [
+  { key: 'projects', label: '复现项目' },
+  { key: 'cockpit', label: '投资驾驶舱' },
+  { key: 'portfolio', label: '策略组合' },
+  { key: 'archive', label: '研究档案' },
+  { key: 'reproduction', label: '研报复现' },
+  { key: 'etf-volume', label: 'ETF 成交量研究' },
+  { key: 'data', label: '数据与连接' },
+  { key: 'research', label: '研究工作区' },
+  { key: 'strategy-evaluation', label: '策略评估' },
+  { key: 'pattern', label: '自动研究' },
+];
 const sections = new Set([
-  'projects',
-  'strategies',
-  'workbench',
-  'records',
-  'data',
-  'research',
-  'pattern',
-  'reproduction',
-  'etf-volume',
-  'strategy-evaluation',
+  'advisory',
+  'hub',
+  'library',
+  ...strategySections.map((s) => s.key),
+  ...librarySections.map((s) => s.key),
 ]);
 function currentSection() {
   const params = new URLSearchParams(location.search);
   const section = params.get('section') ?? '';
-  return sections.has(section) ? section : params.has('report') ? 'reproduction' : 'projects';
+  if (sections.has(section)) return section;
+  if (params.has('report')) return 'reproduction';
+  if (params.has('run')) return 'strategies';
+  return 'advisory';
 }
-function App() {
+function topKey(page: string) {
+  if (page === 'advisory' || page === 'hub') return page;
+  if (page === 'detail' || strategySections.some((section) => section.key === page)) return 'strategies';
+  return 'library';
+}
+function App({ authStatus }: { authStatus: React.ReactNode }) {
   const [archived, setArchived] = useState<Strategy[]>([]),
     [archiveOpen, setArchiveOpen] = useState(false),
     [page, setPage] = useState(currentSection),
@@ -478,7 +506,7 @@ function App() {
             href="#"
             onClick={(e) => {
               e.preventDefault();
-              navigateSection('projects');
+              navigateSection('advisory');
             }}
           >
             <span className="logo-bars">
@@ -491,100 +519,103 @@ function App() {
           <Menu
             theme="dark"
             mode="horizontal"
-            selectedKeys={[
-              page === 'data'
-                ? 'data'
-                : ['records', 'detail'].includes(page)
-                  ? 'records'
-                  : 'projects',
-            ]}
-            onClick={(e) => {
-              if (e.key === 'records') setHistoryId(null);
-              navigateSection(e.key);
-            }}
+            selectedKeys={[topKey(page)]}
+            onClick={(e) => navigateSection(e.key)}
             items={[
-              { key: 'projects', label: '复现项目' },
-              { key: 'data', label: '数据中心' },
-              { key: 'records', label: '运行与报告' },
+              { key: 'advisory', label: '投资建议与实盘' },
+              { key: 'strategies', label: '策略工作台' },
+              { key: 'hub', label: '数据中心' },
+              { key: 'library', label: '量化研究院' },
             ]}
           />
-          <span className="connection">本地研究 · 模拟回测</span>
+          {authStatus}
         </header>
-        {!['data', 'records', 'detail'].includes(page) && (
-          <nav className="qr-subnav" aria-label="复现工作区">
-            {[
-              ['projects', '项目总览'],
-              ['reproduction', '研报目录'],
-              ['strategies', '策略库'],
-              ['research', '研究实验'],
-              ['pattern', '自动研究'],
-            ].map(([key, label]) => (
+        {topKey(page) === 'library' && (
+          <nav className="library-nav" aria-label="量化研究院">
+            {librarySections.map((item) => (
               <button
-                key={key}
-                aria-current={key === page ? 'page' : undefined}
-                onClick={() => navigateSection(key)}
+                key={item.key}
+                  className={page === item.key || (page === 'library' && item.key === 'archive') ? 'active' : ''}
+                onClick={() => navigateSection(item.key)}
               >
-                {label}
+                {item.label}
               </button>
             ))}
           </nav>
         )}
-        {['workbench', 'detail'].includes(page) && (
-          <div className="workspace-header">
-            <div className="workspace-title">
-              <CodeOutlined />
-              <span>
-                {page === 'workbench'
-                  ? name
-                  : page === 'detail'
-                    ? active?.request.strategy_name
-                    : page === 'records'
-                      ? '回测记录'
-                      : '数据与连接'}
-              </span>
-              <small>Python3 · {frequency === 'day' ? '日频' : '分钟'}</small>
-            </div>
-            <nav className="workspace-tabs" aria-label="策略工作区">
-              <button
-                className={page === 'workbench' ? 'active' : ''}
-                onClick={() => navigateSection('workbench')}
-              >
-                编辑策略
+        {topKey(page) === 'strategies' && (
+          <nav className="library-nav" aria-label="策略工作台">
+            {strategySections.map((item) => (
+              <button key={item.key} className={page === item.key || (page === 'detail' && item.key === 'records') ? 'active' : ''}
+                onClick={() => { if (item.key === 'records') setHistoryId(null); navigateSection(item.key); }}>
+                {item.label}
               </button>
-              <button
-                className={page === 'detail' ? 'active' : ''}
-                disabled={!active}
-                onClick={() => active && openDetail(active)}
-              >
-                <BarChartOutlined /> 回测详情
-              </button>
-              <button
-                className={page === 'records' ? 'active' : ''}
-                onClick={() => navigateSection('records')}
-              >
-                <HistoryOutlined /> 回测列表
-              </button>
-            </nav>
-          </div>
+            ))}
+          </nav>
         )}
+        {(page === 'workbench' || page === 'detail' || page === 'records') && (
+            <div className="workspace-header">
+              <div className="workspace-title">
+                <CodeOutlined />
+                <span>
+                  {page === 'workbench'
+                    ? name
+                    : page === 'detail'
+                      ? active?.request.strategy_name
+                      : page === 'records'
+                        ? '回测记录'
+                        : '数据与连接'}
+                </span>
+                <small>Python3 · {frequency === 'day' ? '日频' : '分钟'}</small>
+              </div>
+              <nav className="workspace-tabs" aria-label="策略工作区">
+                <button
+                  className={page === 'workbench' ? 'active' : ''}
+                  onClick={() => navigateSection('workbench')}
+                >
+                  编辑策略
+                </button>
+                <button
+                  className={page === 'detail' ? 'active' : ''}
+                  disabled={!active}
+                  onClick={() => active && openDetail(active)}
+                >
+                  <BarChartOutlined /> 回测详情
+                </button>
+                <button
+                  className={page === 'records' ? 'active' : ''}
+                  onClick={() => navigateSection('records')}
+                >
+                  <HistoryOutlined /> 回测列表
+                </button>
+              </nav>
+            </div>
+          )}
         <main
           className={
-            page === 'strategies'
-              ? 'strategy-list-main'
-              : page === 'workbench'
-                ? 'workspace-main'
-                : page === 'detail'
-                  ? 'detail-main'
-                  : 'page-content'
+            page === 'cockpit' || page === 'portfolio'
+              ? 'decision-main'
+              : page === 'strategies'
+                ? 'strategy-list-main'
+                : page === 'workbench'
+                  ? 'workspace-main'
+                  : page === 'detail'
+                    ? 'detail-main'
+                    : 'page-content'
           }
         >
           {error && <Alert type="error" message={error} closable onClose={() => setError(null)} />}
+          {page === 'advisory' && <AdvisoryCenter />}
           {page === 'projects' && <Projects request={api} />}
-          {page === 'records' && <ProjectRuns request={api} />}
+          {page === 'records' && !historyId && <ProjectRuns request={api} />}
+          {page === 'cockpit' && <DecisionCockpit />}
+          {page === 'portfolio' && <DecisionPortfolio />}
+          {page === 'hub' && <DataHub />}
+          {(page === 'archive' || page === 'library') && <ResearchArchive />}
           {page === 'strategy-evaluation' && <StrategyEvaluation />}
           {page === 'reproduction' && <ReportReproduction />}
           {page === 'pattern' && (
-            <PatternResearch onExit={(target) => navigateSection(target ?? 'projects')} />
+            <PatternResearch onExit={(target) => navigateSection(target ?? 'strategies')} />
           )}
           {page === 'research' && <ResearchWorkspace />}
           {page === 'strategies' && (
@@ -732,7 +763,7 @@ function App() {
                     onChange={setExecutionModel}
                     options={[
                       { value: 'native', label: '标准行情撮合' },
-                      { value: 'daily_open_approximation', label: '日线开盘近似（非真实9:35）' },
+                      { value: 'daily_open_approximation', label: '日线开盘近似（模拟盘中成交）' },
                     ]}
                   />
                   {executionModel === 'daily_open_approximation' && (
@@ -905,7 +936,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
       }}
     >
       <React.Suspense fallback={<div role="status">正在加载页面…</div>}>
-        <App />
+        <AuthGate>{(authStatus) => <App authStatus={authStatus} />}</AuthGate>
       </React.Suspense>
     </ConfigProvider>
   </React.StrictMode>,

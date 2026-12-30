@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>白马冷热切换 · 更新后的成交核对</title>
+<style>
+:root{--ink:#192f38;--sub:#536975;--line:#dbe4e7;--teal:#006b5e;--tint:#e9f5f1;--amber:#8f4d13;--warn:#fff4df;--bg:#f3f6f7}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--bg);font:15px/1.65 "Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1060px;margin:auto;padding:26px 22px 58px}header,.row,.buttons,nav{display:flex;gap:10px;flex-wrap:wrap;align-items:center}header,.row{justify-content:space-between}
+header{font-size:14px;color:var(--teal);padding-bottom:14px;border-bottom:1px solid var(--line)}
+a{color:var(--teal);text-underline-offset:3px}h1,h2,h3,p{margin:0}h1{font-size:clamp(24px,4vw,35px);letter-spacing:-.03em;line-height:1.3;margin:24px 0 8px}
+h2{font-size:20px}h3{font-size:16px}small,.small,.explain{font-size:13px;color:var(--sub)}.explain{margin:10px 0 2px}.intro{color:var(--sub)}
+section{background:white;border:1px solid var(--line);border-radius:14px;margin:18px 0;padding:21px 23px}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}.cards>div{padding:18px 21px;background:var(--tint);color:var(--teal);border-radius:12px}
+.cards>div+div{background:var(--warn);color:var(--amber)}.cards strong{font-size:28px;line-height:1.45}.cards p{font-size:14px}
+button,input{font:inherit;padding:7px 11px;border:1px solid #c8d5da;background:#fff;border-radius:7px;color:var(--ink);font-size:14px;max-width:100%}
+button{cursor:pointer}button[aria-pressed=true],.download{background:var(--teal);color:white;border-color:var(--teal)}.download{border-radius:8px;padding:8px 14px;text-decoration:none}
+button[disabled]{cursor:default;opacity:.5}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #568eec;outline-offset:3px}
+.scroller{overflow:auto;margin:13px 0 5px}table{width:100%;font-size:14px;border-collapse:collapse;white-space:nowrap}th,td{text-align:right;border-bottom:1px solid #e8eef0;padding:9px 8px}
+th{font-weight:500;background:#f3f6f7;color:var(--sub);font-size:13px}tr>:first-child{text-align:left}tbody tr:last-child td{border:0}
+.good{color:var(--teal);font-weight:600}.warn{color:var(--amber);font-weight:600}.note{background:var(--warn);padding:13px 15px;border-radius:8px;color:var(--amber);margin:13px 0 0}
+nav,.filters{margin-top:14px}.filters{justify-content:flex-start}.filters input{flex:1 1 140px;max-width:190px}.pager{margin-top:13px}
+#ledger td,#ledger th{font-size:13px;padding:8px 5px}.notice{background:#f4f7f8;border-left:4px solid var(--teal);margin-top:13px;padding:15px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere}
+.notice.alert{background:var(--warn);border-left-color:var(--amber)}summary{color:var(--teal);cursor:pointer;font-weight:600;margin-top:12px}code{overflow-wrap:anywhere}details p {margin-top:9px}
+@media(max-width:650px){main{padding:14px 12px 28px}.cards{grid-template-columns:1fr;gap:8px}.cards>div{padding:13px 15px}.cards strong{font-size:24px}section{padding:16px 13px;margin:12px 0}h2{font-size:18px}h1{margin-top:18px}nav{gap:8px}td,th{padding:7px 6px}input,button{min-height:40px}.buttons{gap:5px}.filters input{max-width:100%}.download{padding:7px 10px}.small{font-size:12px}#summary table{white-space:normal}#summary tr{display:grid;grid-template-columns:1fr 1fr;padding:10px 0;border-bottom:1px solid var(--line)}#summary thead{display:none}#summary td{border:0;text-align:left;padding:3px 0}#summary td:first-child{grid-column:1/-1;font-weight:600}#summary td[data-k]:before{content:attr(data-k)' ';font-size:12px;color:var(--sub)}}
+</style>
+</head>
+<body>
+<main>
+<header><b>QuantRadar2　/　大 QMT 月度策略核验</b><a class="download" href="research.zip" download="白马冷热切换-更新核验包.zip" id="zip">下载核验包</a></header>
+<h1>白马冷热切换，原交易能否复现？</h1>
+<p class="intro">以 100 万元起步，用更新后的大 QMT 数据按月调仓。沿用上次根据原交易推定的规则，本次没有调参。回测先独立生成成交，再与原文件核对。</p>
+<div class="cards">
+<div><h3 id="verifiedTitle"></h3><strong id="verified"></strong><p id="match"></p></div>
+<div><h3 id="trialTitle"></h3><strong id="trial"></strong><p id="gap"></p></div>
+</div>
+<section>
+<h2>相同本金，不同截止日</h2>
+<div id="summary" class="scroller"></div>
+<p id="scope" class="explain"></p>
+<p id="risk" class="note"></p>
+<nav id="jobs" class="small"></nav>
+</section>
+<section id="transactions">
+<div class="row"><h2>逐笔成交</h2><small>模拟撮合 · 金额单位为元</small></div>
+<div class="row filters">
+<div class="buttons" role="group" aria-label="交易范围"><button data-mode="new" aria-pressed="true">新增试算</button><button data-mode="old" aria-pressed="false">原文件区间</button><button data-mode="all" aria-pressed="false">全部</button></div>
+<input id="query" aria-label="日期或代码" type="search" placeholder="按日期或代码查找">
+</div>
+<div id="ledger" class="scroller"></div>
+<div class="row pager"><span id="page" aria-live="polite" class="small"></span><div class="buttons"><button id="previous">上一页</button><button id="next">下一页</button></div></div>
+<nav class="small"><a href="aligned.csv" download="白马冷热切换-交易记录-原表行序复现.csv">原表行序复现 CSV</a><a href="independent.csv" download="白马冷热切换-交易记录-独立生成.csv">独立生成 CSV</a><a href="latest.csv" download="白马冷热切换-全期试算.csv">全期试算 CSV</a><a href="additional.csv" download="白马冷热切换-新增试算.csv">新增试算 CSV</a></nav>
+<p id="why" hidden></p>
+<p class="explain">原表行序只调整同一时刻多笔交易的显示顺序。独立生成版按引擎流水倒序排列。卖出盈亏按显示成交价扣除双边费用，现金分红另计入账户总值。</p>
+</section>
+<section>
+<div class="row"><h2>最近三次选股用了哪些财报</h2><a class="small" href="coverage.csv" download="白马冷热切换-财务覆盖缺口.csv">分月核对清单</a></div>
+<div class="scroller" id="quality"></div>
+<p class="explain" id="files"></p>
+<a class="small" href="missing.csv" download="白马冷热切换-三季报缺口.csv">下载 12 月调仓所缺的三季报清单</a>
+<p id="affected" class="note"></p>
+</section>
+<section id="feishu">
+<div class="row"><h2>飞书提醒会显示什么</h2><small>本地演示 · 未连接飞书或实盘</small></div>
+<p class="explain">建议先查数据完整性，达到要求再对比用户确认的真实持仓。给用户发一条待核对的提醒，由用户在自己的交易终端决定是否执行。未提供持仓时，只能展示模拟组合。</p>
+<div class="buttons filters"><button data-kind="last_review" aria-pressed="true">最近调仓日</button><button data-kind="simulated" aria-pressed="false">历史正常示例</button><button data-kind="latest_close" aria-pressed="false">最新收盘日</button></div>
+<div class="notice alert" id="message" aria-live="polite"></div>
+<p class="explain">演示只生成本地文本并在同一次核验中去重。实际接入还需要收件人授权、行情时效检查、失败告警、持久化去重以及人工成交确认。此处未配置接收者、定时运行或自动交易。</p>
+</section>
+<section><h2>复核依据</h2>
+<p class="explain" id="replay"></p>
+<details><summary>查看交易日、费用与文件校验</summary>
+<p class="small" id="calendar"></p>
+<p class="small">本金 100 万元，沪深 300 判断冷热，上证指数为基准。每月首个交易日检查，按上一交易日收盘及已公布的单季财务数据选股。目标五只，原版有时保留第六只。买入按开盘价上浮 0.1%，卖出下浮 0.1%。双边佣金 0.025%，每笔最低 5 元。为复现参考记录，卖出印花税固定按 0.1%，分红税前入账。年化按 250 个交易日折算。</p>
+<p class="small">回测沿用原交易样本上推定的参数，使用本机存档的财报版本。模拟成交不代表可在真实市场按此价格成交，也不能据此推断未来收益。</p>
+<p id="hash" class="small"></p>
+<nav class="small"><a href="audit.json">核对数据</a><a href="preview.json">离线通知示例</a></nav>
+</details></section>
+</main>
+<script id="evidence" type="application/json">__REPORT__</script>
+<script>
+'use strict';
+const data=JSON.parse(document.querySelector('#evidence').textContent), s=data.summary;
+const v=data.validated, target=data.target, a=s.matching, b=s.image, c=s.latest;
+const el=k=>document.getElementById(k), fmt=(x,n=2)=>Number(x).toFixed(n), pct=x=>fmt(x)+'%', asset=x=>x?fmt(x/10000)+' 万':'—';
+const table=(heads,rows)=>'<table><thead><tr>'+heads.map(x=>'<th scope="col">'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(cells=>'<tr>'+cells.map((x,i)=>'<td'+(i?' data-k="'+heads[i]+'"':'')+'>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+const badge=(x,style)=>'<span class="'+style+'">'+x+'</span>';
+const addLink=(x,txt)=>'<a href="http://127.0.0.1:7242/?section=records&run='+x.id+'">'+txt+'</a>';
+el('verifiedTitle').textContent='原 CSV　'+a.start+' 至 '+a.end;
+el('verified').textContent=a.exact+' / '+a.n+' 笔成交相符';
+el('match').textContent=v.equal?'11 列均相符。对齐行序后，文件字节完全相同。':'存在字段或行序差异，需查看核对数据。';
+el('trialTitle').textContent='最新试算　截至 '+c.end;
+el('trial').textContent=c.n+' 笔 · 累计 '+pct(c.cumulative);
+el('gap').textContent='新增 '+data.additional.length+' 笔模拟交易，未提供该段参考流水。';
+el('summary').innerHTML=table(['区间终点','期末资产','累计收益','年化收益','最大回撤','成交笔数'],[[a,'原文件　'+a.end],[target,'原截图　'+target.end],[b,'同期试算　'+b.end],[c,'延长试算　'+c.end]].map(([m,k])=>[m===a?badge(k,'good'):m===target?k:badge(k,'warn'),asset(m.final),pct(m.cumulative),pct(m.cagr),pct(m.dd),m.n]));
+el('scope').textContent='原图截止日为周日，最后一个交易日为 '+b.end+'。同一截止日试算与截图的累计收益相差 '+fmt(Math.abs(b.cumulative-target.cumulative))+' 个百分点，成交笔数相差 '+Math.abs(b.n-target.n)+' 笔。';
+el('risk').textContent='能逐笔核对的区间止于 '+a.end+'。原截图多出 '+(target.n-a.n)+' 笔交易，仅凭总数无法确定它们的日期、代码和方向。财务覆盖不足的试算请勿直接用于实盘。';
+el('jobs').innerHTML=[addLink(a,'原区间工作台'),addLink(b,'截图同期工作台'),addLink(c,'最新试算工作台')].join('');
+let mode='new',page=0;
+const pageSize=10;
+function show(){
+ const q=el('query').value.trim().toUpperCase();
+ const subset=data.records.filter(r=>(mode==='all'||(r[0].slice(0,10)>a.end)===(mode==='new'))&&(!q||r[0].includes(q)||r[1].includes(q)));
+ const pages=Math.max(1,Math.ceil(subset.length/pageSize));
+ page=Math.max(0,Math.min(page,pages-1));
+ const hits=subset.slice(page*pageSize,(page+1)*pageSize);
+ el('ledger').innerHTML=hits.length?table(['时间','代码','方向','股数','成交价','佣金','印花税','总费用','盈亏','来源'],hits.map(r=>[r[0].slice(0,16),r[1],r[2]==='BUY'?'买入':'卖出',Number(r[3]).toLocaleString('zh-CN'),fmt(r[4],4),fmt(r[5]),fmt(r[6]),fmt(r[7]),r[8],r[0].slice(0,10)>a.end?badge('新增模拟','warn'):badge(v.equal?'已核对':'待复核','good')])):'所选范围内没有匹配的成交。';
+ el('page').textContent='共 '+subset.length+' 笔　·　第 '+(page+1)+' / '+pages+' 页';
+ el('previous').disabled=page===0;el('next').disabled=page===pages-1;
+ document.querySelectorAll('[data-mode]').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.mode===mode)));
+}
+document.querySelectorAll('[data-mode]').forEach(btn=>btn.onclick=()=>{mode=btn.dataset.mode;page=0;show()});
+el('previous').onclick=()=>{--page;show()};el('next').onclick=()=>{++page;show()};
+el('query').oninput=()=>{page=0;show()};show();
+const qs=data.quality, recent=qs.months.at(-1);
+const [prior,move,last]=qs.months, stock=data.additional[0]?.['合约/证券代码'];
+const heldInBuffer=r=>Object.keys(r.after).every(s=>r.selected.includes(s));
+if(data.additional.length===1&&prior?.ranks[stock]===6&&move?.ranks[stock]>6&&move.changes[stock]<0&&
+   Object.keys(prior.after).length===6&&Object.keys(move.after).length===5&&
+   last&&Object.keys(last.changes).length===0&&heldInBuffer(last)){
+ const label=stock==='601601.SH'?'中国太保（'+stock+'）':stock;
+ el('why').hidden=false;
+ el('why').style.marginTop='14px';
+ el('why').textContent='为什么只多一笔？'+prior.date+'，'+label+' 排第 6，旧仓被保留，组合一度持有 6 只。'+
+  move.date+'，它排第 '+move.ranks[stock]+'，模拟卖出 '+Math.abs(move.changes[stock]).toLocaleString('zh-CN')+
+  ' 股后还剩 5 只，没有空位补买。'+last.date+'，这 5 只都留在前六名，未换仓。';
+}
+el('quality').innerHTML=table(['调仓日','数据截至','候选','半年报','三季报','指标缺失','入围','持仓只数'],qs.months.map(r=>[r.date,r.cutoff,r.pool,r.reports['20260630']||0,r.reports['20260930']||0,r.reports['缺失']||0,r.qualified,Object.keys(r.after).length]));
+el('files').textContent='表内为策略可计算的单季财务因子。逐家读原始文件，截至 '+qs.statements.cutoff+'，三季度三张主表齐全的有 '+qs.statements.joint+' / '+qs.statements.count+' 家。沪深 300 历史成分文件日期为 '+qs.index_file+'，ST 变更文件日期为 '+qs.st_file+'。此后可能遗漏新变更。';
+const n=Object.values(recent.top_periods).filter(v=>v===20260630).length;
+el('affected').textContent=recent.date+' 前六名中，有 '+n+' 只使用半年报。原始文件存在并不代表最新季度可用。排名可能随补数改变，需先核对财报公告与成分变更。';
+function sample(kind){
+ const item=data.previews[kind];
+ el('message').classList.toggle('alert',item.type==='data_alert');
+ el('message').textContent=item.body?item.body.content.text:(item==='no_review'?c.end+' 非月度调仓日，不生成操作提醒。近期数据缺口仍待核验。':'无新增调仓提醒。');
+ document.querySelectorAll('[data-kind]').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.kind===kind)));
+}
+document.querySelectorAll('[data-kind]').forEach(btn=>btn.onclick=()=>sample(btn.dataset.kind));sample('last_review');
+const rp=Object.values(data.replay);
+el('replay').textContent='三个区间都从更新后的文件重算。重合部分的逐日资产、持仓、成交、分红、选股和财务查询一致。按原始行情与权益重新记账，每日资产误差小于 0.01 元。'+(rp.length?'原区间及最新试算各离线重放一次，分别核对 '+rp.map(r=>Object.keys(r.hashes).length).join(' 和 ')+' 份文件。':'');
+el('calendar').textContent='只读服务日历超时。使用大 QMT 落盘的 '+qs.sessions.indexes.join('、')+' 五组指数行情交叉核验，共 '+qs.sessions.count+' 个交易日，和以往归档重叠的 '+qs.sessions.overlap+' 天一致。以 12 月 25 日为原截图的最后一个交易日。';
+el('hash').innerHTML='原文件 SHA-256<br><code>'+v.source+'</code><br>按原表行序复现后 SHA-256<br><code>'+v.sha256+'</code>';
+if(location.protocol==='file:')el('zip').hidden=true;
+</script>
+</body>
+</html>

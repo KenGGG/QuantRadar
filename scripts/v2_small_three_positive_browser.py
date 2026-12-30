@@ -17,7 +17,7 @@ def main():
         context=browser.new_context(viewport={'width':1440,'height':1000});page=context.new_page()
         page.on('pageerror',lambda error:errors.append(str(error)))
         page.goto(url,wait_until='networkidle')
-        expect(page.get_by_text('日线近似回测：非真实9:35成交',exact=True)).to_be_visible()
+        expect(page.get_by_text('日线近似回测 · 按开盘价模拟成交',exact=True)).to_be_visible()
         expect(page.locator('.jq-headline-metric').first.locator('strong')).to_have_text(f'{total:.4f}%',timeout=30000)
         expect(page.get_by_role('img',name='策略和基准收益、每日盈亏及持仓市值')).to_be_visible()
         page.screenshot(path=str(OUT/'desktop.png'),full_page=True)
@@ -29,10 +29,10 @@ def main():
         assert approximation['execution_model']=='daily_open_approximation'
         assert any('沪深A股' in value for value in approximation['limitations'])
         report=page.context.new_page();report.goto(base+'/api/v2/runs/'+args.run_id+'/report',wait_until='load')
-        expect(report.get_by_text('日线近似回测：',exact=False).first).to_be_visible()
+        expect(report.get_by_text('日线近似回测',exact=False).first).to_be_visible()
         report.screenshot(path=str(OUT/'native-report.png'),full_page=True);report.close()
         page.set_viewport_size({'width':390,'height':844});page.goto(url,wait_until='networkidle')
-        expect(page.get_by_text('日线近似回测：非真实9:35成交',exact=True)).to_be_visible()
+        expect(page.get_by_text('日线近似回测 · 按开盘价模拟成交',exact=True)).to_be_visible()
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
         page.screenshot(path=str(OUT/'mobile.png'),full_page=True)
         assert not errors,errors
