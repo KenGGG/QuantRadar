@@ -1,11 +1,21 @@
 # Reuse the two installed viewer entries. No registration, new triggers or credentials.
 [CmdletBinding()]
 param(
-    [string]$ProjectRoot = (Join-Path $PSScriptRoot '..\..'),
+    [string]$ProjectRoot,
     [switch]$Stage
 )
 $ErrorActionPreference = 'Stop'
+# Windows PowerShell 5.1 does not populate PSScriptRoot during -File parameter binding.
+if (-not $ProjectRoot) { $ProjectRoot = Join-Path $PSScriptRoot '..\..' }
 $root = (Resolve-Path -LiteralPath $ProjectRoot).Path
+$report = Join-Path $root 'var\v2-startup-status.txt'
+trap {
+    if ($report) {
+        $detail = "Line $($_.InvocationInfo.ScriptLineNumber) -- $($_.FullyQualifiedErrorId) -- $($_.Exception.Message)"
+        $detail | Set-Content -LiteralPath $report -Encoding UTF8
+    }
+    throw $_
+}
 $python = (Resolve-Path -LiteralPath (Join-Path $root '.venv-v2\Scripts\pythonw.exe')).Path
 $null = Resolve-Path -LiteralPath (Join-Path $root 'scripts\ops\v2_api.py')
 $user = [Security.Principal.WindowsIdentity]::GetCurrent()
@@ -50,3 +60,4 @@ foreach ($task in $tasks) {
     [pscustomobject]@{ Name = $saved.TaskName; Port = 7242; State = $actual.State
         Mode = $entries[$saved.TaskName]; UserType = $actual.Principal.LogonType }
 }
+"Verified boot and login actions. Stage = $Stage" | Set-Content -LiteralPath $report -Encoding UTF8
