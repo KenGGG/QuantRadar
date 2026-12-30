@@ -24,7 +24,9 @@ import 'antd/dist/reset.css';
 import './style.css';
 import './decision.css';
 
+import AuthGate from './AuthGate';
 import HistoricalDatePicker from './HistoricalDatePicker';
+const AdvisoryCenter = React.lazy(() => import('./AdvisoryCenter'));
 const ResearchArchive = React.lazy(() => import('./ResearchArchive'));
 const DecisionCockpit = React.lazy(() => import('./Decision').then((m) => ({ default: m.DecisionCockpit })));
 const DecisionPortfolio = React.lazy(() => import('./Decision').then((m) => ({ default: m.DecisionPortfolio })));
@@ -104,25 +106,27 @@ def handle_data(context, data):
     if not context.portfolio.positions:
         order_target(context.security, 100)
 `;
-// The nine original entries live under 量化研究院; their ?section URLs stay valid.
+const strategySections = [
+  { key: 'strategies', label: '策略列表' },
+  { key: 'workbench', label: '编辑策略' },
+  { key: 'records', label: '记录与报告' },
+];
 const librarySections = [
-  { key: 'hub', label: '数据中心' },
+  { key: 'cockpit', label: '投资驾驶舱' },
+  { key: 'portfolio', label: '策略组合' },
   { key: 'archive', label: '研究档案' },
   { key: 'reproduction', label: '研报复现' },
   { key: 'etf-volume', label: 'ETF 成交量研究' },
-  { key: 'strategies', label: '策略列表' },
-  { key: 'workbench', label: '策略工作台' },
-  { key: 'records', label: '记录与报告' },
   { key: 'data', label: '数据与连接' },
   { key: 'research', label: '研究工作区' },
   { key: 'strategy-evaluation', label: '策略评估' },
   { key: 'pattern', label: '自动研究' },
 ];
 const sections = new Set([
-  'cockpit',
-  'portfolio',
+  'advisory',
+  'hub',
   'library',
-  'archive',
+  ...strategySections.map((s) => s.key),
   ...librarySections.map((s) => s.key),
 ]);
 function currentSection() {
@@ -131,12 +135,14 @@ function currentSection() {
   if (sections.has(section)) return section;
   if (params.has('report')) return 'reproduction';
   if (params.has('run')) return 'strategies';
-  return 'hub';
+  return 'advisory';
 }
 function topKey(page: string) {
-  return page === 'cockpit' || page === 'portfolio' ? page : 'library';
+  if (page === 'advisory' || page === 'hub') return page;
+  if (page === 'detail' || strategySections.some((section) => section.key === page)) return 'strategies';
+  return 'library';
 }
-function App() {
+function App({ authStatus }: { authStatus: React.ReactNode }) {
   const [archived, setArchived] = useState<Strategy[]>([]),
     [archiveOpen, setArchiveOpen] = useState(false),
     [page, setPage] = useState(currentSection),
@@ -491,7 +497,7 @@ function App() {
             href="#"
             onClick={(e) => {
               e.preventDefault();
-              navigateSection('hub');
+              navigateSection('advisory');
             }}
           >
             <span className="logo-bars">
@@ -505,23 +511,34 @@ function App() {
             theme="dark"
             mode="horizontal"
             selectedKeys={[topKey(page)]}
-            onClick={(e) => navigateSection(e.key === 'library' ? 'hub' : e.key)}
+            onClick={(e) => navigateSection(e.key)}
             items={[
-              { key: 'cockpit', label: '投资驾驶舱' },
-              { key: 'portfolio', label: '策略组合' },
+              { key: 'advisory', label: '投资建议与实盘' },
+              { key: 'strategies', label: '策略工作台' },
+              { key: 'hub', label: '数据中心' },
               { key: 'library', label: '量化研究院' },
             ]}
           />
-          <span className="connection">本地研究 · 模拟回测</span>
+          {authStatus}
         </header>
         {topKey(page) === 'library' && (
           <nav className="library-nav" aria-label="量化研究院">
             {librarySections.map((item) => (
               <button
                 key={item.key}
-                  className={page === item.key || (item.key === 'hub' && page === 'library') ? 'active' : ''}
+                  className={page === item.key || (page === 'library' && item.key === 'archive') ? 'active' : ''}
                 onClick={() => navigateSection(item.key)}
               >
+                {item.label}
+              </button>
+            ))}
+          </nav>
+        )}
+        {topKey(page) === 'strategies' && (
+          <nav className="library-nav" aria-label="策略工作台">
+            {strategySections.map((item) => (
+              <button key={item.key} className={page === item.key || (page === 'detail' && item.key === 'records') ? 'active' : ''}
+                onClick={() => navigateSection(item.key)}>
                 {item.label}
               </button>
             ))}
@@ -579,10 +596,11 @@ function App() {
           }
         >
           {error && <Alert type="error" message={error} closable onClose={() => setError(null)} />}
+          {page === 'advisory' && <AdvisoryCenter />}
           {page === 'cockpit' && <DecisionCockpit />}
           {page === 'portfolio' && <DecisionPortfolio />}
-          {(page === 'hub' || page === 'library') && <DataHub />}
-          {page === 'archive' && <ResearchArchive />}
+          {page === 'hub' && <DataHub />}
+          {(page === 'archive' || page === 'library') && <ResearchArchive />}
           {page === 'strategy-evaluation' && <StrategyEvaluation />}
           {page === 'reproduction' && <ReportReproduction />}
           {page === 'pattern' && (
@@ -900,7 +918,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
       }}
     >
       <React.Suspense fallback={<div role="status">正在加载页面…</div>}>
-        <App />
+        <AuthGate>{(authStatus) => <App authStatus={authStatus} />}</AuthGate>
       </React.Suspense>
     </ConfigProvider>
   </React.StrictMode>,
