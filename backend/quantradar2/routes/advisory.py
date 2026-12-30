@@ -6,12 +6,14 @@ from decimal import Decimal, ROUND_HALF_UP
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException, Query
+from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from ..advisory import PORTFOLIO_ID, Conflict
 from ..advisory import calendar_rules as calendar, feishu, tracking
 from ..advisory.engine import AdvisoryEngine, performance
 from ..advisory.store import AdvisoryStore
+from ..advisory.workpaper_export import csv_bytes, workbook_bytes
 
 Money = Annotated[float, Field(ge=0, allow_inf_nan=False, le=1e15)]
 Positive = Annotated[float, Field(gt=0, allow_inf_nan=False, le=1e10)]
@@ -208,6 +210,22 @@ def build_router(store, runtime, scheduler=None):
     @router.post("/signals/run")
     def run_signal(body: RunInput):
         return checked(engine.run, body.portfolio_id, send_feishu=body.send_feishu, refresh_data=body.refresh_data)
+
+    @router.get("/signals/{signal_id}/workpaper")
+    def read_workpaper(signal_id: str, portfolio_id: str = PORTFOLIO_ID,
+                       download: Literal["csv", "json", "xlsx"] | None = None):
+        paper = checked(advisory.workpaper, signal_id, portfolio_id)
+        headers = {"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"}
+        if download:
+            date = datetime.strptime(paper["trade_date"], "%Y-%m-%d").strftime("%Y%m%d")
+            name = f"white-horse-{date}-{paper['digest'][:10]}.{download}"
+            headers["Content-Disposition"] = f'attachment; filename="{name}"'
+        if download == "csv":
+            return Response(csv_bytes(paper), headers=headers, media_type="text/csv")
+        if download == "xlsx":
+            return Response(checked(workbook_bytes, runtime, paper), headers=headers,
+                            media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+        return JSONResponse(paper, headers=headers)
 
     @router.get("/signals/{signal_id}/card")
     def card_preview(signal_id: str, portfolio_id: str = PORTFOLIO_ID):

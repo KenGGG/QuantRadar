@@ -2,51 +2,58 @@
 from contextlib import suppress
 from datetime import date, timedelta
 from functools import lru_cache
-from time import monotonic
+from threading import Lock
 
 from . import calendar_rules as calendar
 
 
-class _IncompleteNames(Exception):
-    """Partial lookups are useful for this view but should not enter the cache."""
+_NAME_LOCK = Lock()
 
 
-@lru_cache(maxsize=32)
-def _quote_names(runtime, day, symbols, bucket):
-    """Only instrument labels come from live QMT. Frozen values stay authoritative."""
-    from ..data_service import connect
-
-    names = {}
-    client = None
-    try:
-        client = connect(runtime)
-        raw = client._connection.request("admin.health", {}, timeout=5)
-        health = raw.get("value", raw)
-        if health.get("features") == ["data"] and health.get("backend_type") == "big_qmt":
-            for symbol in symbols:
-                info = client.get_security_info(symbol, date=day)
-                name = info.get("InstrumentName")
-                if info.get("InstrumentID") == symbol[:6] and isinstance(name, str) and name.strip():
-                    names[symbol] = " ".join(name.split())[:40]
-    except Exception:
-        # An offline instrument-name service must never turn a verified plan into an alert.
-        pass
-    finally:
-        if client is not None:
-            with suppress(Exception):
-                client._connection.close()
-    if len(names) != len(symbols):
-        raise _IncompleteNames(names)
-    return names
+@lru_cache(maxsize=8)
+def _day_names(runtime, day):
+    # Cache successes separately. A missing instrument should not cause another
+    # 300 RPC calls the following minute. No quotes enter the name cache.
+    return {}
 
 
 def quote_names(runtime, day, symbols):
+    """Only instrument labels come from live QMT. Frozen values stay authoritative."""
+    from ..data_service import connect
+
     if not symbols or not runtime.data_config.is_file():
         return {}
-    try:
-        return _quote_names(runtime, day, tuple(sorted(set(symbols))), int(monotonic() // 900))
-    except _IncompleteNames as exc:
-        return exc.args[0]
+    requested = set(symbols)
+    with _NAME_LOCK:
+        cache = _day_names(runtime, day)
+        missing = sorted(requested - cache.keys())
+    names = {}
+    if missing:
+        client = None
+        try:
+            client = connect(runtime)
+            raw = client._connection.request("admin.health", {}, timeout=5)
+            health = raw.get("value", raw)
+            if health.get("features") == ["data"] and health.get("backend_type") == "big_qmt":
+                for symbol in missing:
+                    try:
+                        info = client.get_security_info(symbol, date=day)
+                        name = info.get("InstrumentName")
+                        if info.get("InstrumentID") == symbol[:6] and isinstance(name, str) and name.strip():
+                            names[symbol] = " ".join(name.split())[:40]
+                    except (KeyError, ValueError, TypeError, AttributeError):
+                        continue
+        except Exception:
+            # An offline name service must not turn a verified plan into an alert.
+            pass
+        finally:
+            if client is not None:
+                with suppress(Exception):
+                    client._connection.close()
+    with _NAME_LOCK:
+        for symbol, name in names.items():
+            cache.setdefault(symbol, name)
+        return {s: cache[s] for s in requested if s in cache}
 
 
 def temperature(closes, prior):
@@ -69,11 +76,11 @@ def temperature(closes, prior):
                 regime=state, prior=prior, reason=reason, sessions=len(closes))
 
 
-def describe(runtime, day, stats, sessions, ranking, held, quotes, missing, audit, pool_size, next_day, provider):
+def describe(runtime, day, stats, sessions, ranking, held, quotes, missing, audit, pool_size, next_day, provider, *, labels=None):
     from ..dynamic_prepared import qmt
 
     symbols = {r["symbol"] for r in ranking} | set(held) | set(missing)
-    names = dict(quote_names(runtime, day, symbols))
+    names = dict(quote_names(runtime, day, symbols) if labels is None else labels)
     for symbol in symbols - names.keys():
         with suppress(Exception):
             saved = provider.get_security_info(symbol, day).get("display_name")

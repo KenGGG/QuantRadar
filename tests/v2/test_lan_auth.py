@@ -154,3 +154,12 @@ def test_lan_origin_is_checked_for_reads_as_well_as_writes(app):
         assert client.get(STRATEGIES, headers={"Origin": LAN_URL}).status_code == 200
         for other in ("https://unrelated.example", LAN_URL.replace("http:", "https:"), "null"):
             assert client.get(STRATEGIES, headers={"Origin": other}).status_code == 403
+
+
+def test_workpaper_and_downloads_require_lan_session(app):
+    path = "/api/v2/advisory/signals/not-a-signal/workpaper"
+    with TestClient(app, base_url=LAN_URL) as client:
+        for suffix in ("", "?download=xlsx", "?download=csv", "?download=json"):
+            assert client.get(path + suffix).status_code == 401
+        assert client.post(f"{AUTH}/login", json=ADMIN, headers={"Origin": LAN_URL}).status_code == 200
+        assert client.get(path).status_code == 404

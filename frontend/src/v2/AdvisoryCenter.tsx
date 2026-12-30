@@ -1,3 +1,5 @@
+import { Workpaper } from './AdvisoryWorkpaper';
+import { type PaperReference } from './workpaperLogic';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Alert,
@@ -51,9 +53,7 @@ type SignalItem = {
   reference_price: number | null;
   reason: string;
 };
-type Signal = {
-  id: ID;
-  trade_date: string;
+type Signal = PaperReference & {
   generated_at: string;
   kind: string;
   market_regime: string | null;
@@ -961,6 +961,14 @@ export default function AdvisoryCenter({
       {error && (
         <Alert showIcon type="error" message={error} closable onClose={() => setError('')} />
       )}
+      {observation && !isSnapshot && (
+        <Workpaper
+          key={observation.id}
+          signal={observation}
+          portfolioId={portfolioId}
+          historical={observation.id !== latest?.id || observation.trade_date !== market.today}
+        />
+      )}
       {observation?.diagnostics && !isSnapshot && (
         <MarketPanel
           data={observation.diagnostics}
@@ -1284,6 +1292,17 @@ export default function AdvisoryCenter({
             <summary>查看原始正文</summary>
             <pre className="adv-raw">{modal.signal.body}</pre>
           </details>
+          {modal.signal.diagnostics && (
+            <Workpaper
+              key={modal.signal.id}
+              signal={modal.signal}
+              portfolioId={portfolioId}
+              compact
+              historical={
+                modal.signal.id !== latest?.id || modal.signal.trade_date !== market.today
+              }
+            />
+          )}
           {modal.signal.diagnostics && (
             <details className="adv-source">
               <summary>当日指数、持仓与排名</summary>
