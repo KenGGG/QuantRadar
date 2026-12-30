@@ -369,6 +369,13 @@ def test_verified_run_renders_typed_items(app, monkeypatch, tmp_path, day, kind)
         assert [item["action"] for item in result["items"]] == ["HOLD", "HOLD"]
     else:
         assert {item["action"] for item in result["items"]} == {"SELL", "PROTECTED", "WATCH"}
+    paper = result["workpaper"]
+    assert paper["complete_for_delivery"] and len(paper["rows"]) == 300
+    assert len(paper["closes"]) == 220
+    assert [r["day"] for r in paper["closes"]] == data["calendar"]
+    assert len(paper["holdings"]) == 2 and not any(r["held_shares"] for r in paper["rows"])
+    assert paper["counts"]["base"] == paper["counts"]["ranked"] == 242
+    assert [r["rank"] for r in paper["rows"] if r["rank"]] == list(range(1, 243))
     assert result["diagnostics"]["qualified_count"] == 242
     assert len(result["diagnostics"]["ranking"]) == 242
     assert result["diagnostics"]["index"]["position_pct"] == 50
@@ -389,13 +396,59 @@ def test_verified_run_renders_typed_items(app, monkeypatch, tmp_path, day, kind)
     warning = app.engine.run(send_feishu=True, now=stamp)
     assert warning["kind"] == "warning" and not warning["items"]
     assert warning["diagnostics"]["partial"] and warning["market_regime"] == "cold"
+    assert "workpaper" not in warning
+    saved = app.store.workpaper(warning["id"], PORTFOLIO_ID)
+    def first_main(paper):
+        return next(r for r in paper["rows"] if r["symbol"] == "600000.SH")
+
+    assert saved["counts"]["missing"] == 1 and first_main(saved)["score"] is None
+    assert not saved["complete_for_delivery"] and first_main(saved)["reasons"] == ["公告日晚于计算日"]
     assert "241/242" in app.sends[0] and "600001" not in app.sends[0] and "评分前五" not in app.sends[0]
     provider.financial[(0, 0)][1] = 20261030
     accepted = app.engine.run(send_feishu=True, now=stamp)
     assert accepted["kind"] == kind and accepted["feishu_status"] == "accepted"
+    assert accepted["workpaper_digest"] != warning["workpaper_digest"]
+    assert app.store.workpaper(warning["id"], PORTFOLIO_ID) == saved
+    assert first_main(app.store.workpaper(accepted["id"], PORTFOLIO_ID))["rank"] == 1
     assert "数据补齐更新" in app.sends[-1] and "评分前五" in app.sends[-1]
     app.engine.run(send_feishu=True, now=stamp)
     assert len(app.sends) == 2
+    if kind == "plan":
+        assert len(paper["high_limits"]) == 2
+        original = provider.get_price
+        provider.get_price = lambda *_args, **_kwargs: pd.DataFrame({"high_limit": [float("nan")]})
+        with pytest.raises(engine.DataGap, match="涨停保护") as limit_error:
+            engine.calculate(runtime, run_id, day, "盘后建议")
+        assert limit_error.value.workpaper["counts"]["ranked"] == 242
+        assert not limit_error.value.workpaper["complete_for_delivery"]
+        provider.get_price = original
+    data["missing"] = [dict(symbol=members[0], kind="daily")]
+    with pytest.raises(engine.DataGap) as bad:
+        engine.calculate(runtime, run_id, day, "盘后建议")
+    assert first_main(bad.value.workpaper)["status"] == "unknown" and bad.value.diagnostics["partial"]
+    provider.financial[(1, 0)][1] = 20270101
+    with pytest.raises(engine.DataGap, match="有效当日日线") as mixed:
+        engine.calculate(runtime, run_id, day, "盘后建议")
+    assert "财务及估值" in str(mixed.value) and not isinstance(mixed.value, engine.FinancialGap)
+    provider.financial[(1, 0)][1] = 20261030
+    data["missing"] = []
+    paused = table.copy()
+    paused.loc[paused.index[-1], ["volume", "paused"]] = [0, True]
+    provider._frame = lambda symbol: paused if symbol == members[0] else table
+    with pytest.raises(engine.DataGap, match="有效当日日线") as stale:
+        engine.calculate(runtime, run_id, day, "盘后建议")
+    assert first_main(stale.value.workpaper)["status"] == "unknown"
+    monkeypatch.setattr(engine.workpaper, "zero_volume_bar", lambda *_: True)
+    resumed = engine.calculate(runtime, run_id, day, "盘后建议")
+    assert resumed["workpaper"]["exclusions"]["paused"] == 1
+    assert resumed["diagnostics"]["pool_count"] == 241
+    provider._frame = lambda symbol: paused if symbol in held else table
+    with pytest.raises(engine.DataGap, match="模拟持仓") as blocked:
+        engine.calculate(runtime, run_id, day, "盘后建议")
+    assert not blocked.value.workpaper["complete_for_delivery"]
+    provider._frame = lambda symbol: table.iloc[:-1] if symbol == engine.INDEX else table
+    with pytest.raises(engine.DataGap, match="指数当日收盘"):
+        engine.calculate(runtime, run_id, day, "盘后建议")
     (path / "daily_records.csv").write_bytes(b"tampered")
     with pytest.raises(engine.DataGap, match="文件校验失败"):
         engine.calculate(runtime, run_id, day, "盘后建议")
@@ -482,3 +535,10 @@ def test_close_read_uses_data_only_batches_and_rejects_outdated_day(app, monkeyp
     with pytest.raises(engine.DataGap, match="日线"):
         engine.read_close_quotes(app.engine.runtime, day)
     assert p._connection.close.call_count == 3
+    target = "600001.XSHG"
+    p.get_price.side_effect = lambda batch, **kw: pd.DataFrame({"code": [s for s in batch if s != target], "time": day})
+    monkeypatch.setattr(engine.workpaper, "zero_volume_bar", lambda *_: False)
+    with pytest.raises(engine.DataGap, match="日线"):
+        engine.read_close_quotes(app.engine.runtime, day)
+    monkeypatch.setattr(engine.workpaper, "zero_volume_bar", lambda s, d: s == target and d == day)
+    engine.read_close_quotes(app.engine.runtime, day)

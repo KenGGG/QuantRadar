@@ -17,6 +17,9 @@ CREATE TABLE IF NOT EXISTS advisory_portfolios (
     strategy_name TEXT NOT NULL, initial_cash REAL NOT NULL, feishu_group TEXT NOT NULL,
     auto_push_enabled INTEGER NOT NULL, push_time TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS advisory_workpapers (
+    digest TEXT PRIMARY KEY, payload BLOB NOT NULL
+);
 CREATE TABLE IF NOT EXISTS advisory_signals (
     id TEXT PRIMARY KEY, portfolio_id TEXT NOT NULL REFERENCES advisory_portfolios(id),
     trade_date TEXT NOT NULL, generated_at TEXT NOT NULL, kind TEXT NOT NULL, digest TEXT NOT NULL,
@@ -215,10 +218,24 @@ class AdvisoryStore:
                     signal["kind"], digest, encode(signal)))
 
     def add_signal(self, portfolio, day, stamp, report, *, automatic=False):
+        report = dict(report)
+        paper = report.pop("workpaper", None)
+        if paper is not None:
+            if (paper["run_id"] != report["run_id"] or paper["trade_date"] != day
+                    or paper["complete_for_delivery"] != (report["kind"] != "warning")):
+                raise Conflict("计算底稿与对应建议不一致")
+            paper = paper | dict(portfolio_id=portfolio["id"], strategy_id=portfolio["strategy_id"],
+                                 revision_id=portfolio["revision_id"], revision_number=portfolio.get("revision_number"))
+            raw = encode(paper).encode("utf-8")
+            digest = sha256(raw).hexdigest()
+            report["workpaper_digest"] = digest
+            report["workpaper_counts"] = paper["counts"]
         signal = dict(id=uuid4().hex, portfolio_id=portfolio["id"], trade_date=day, generated_at=stamp,
                       strategy_name=portfolio["strategy_name"], revision_id=portfolio["revision_id"],
                       portfolio_name=portfolio["name"], revision_number=portfolio.get("revision_number"), **report)
         with self.connection(write=True) as db:
+            if paper is not None:
+                db.execute("INSERT OR IGNORE INTO advisory_workpapers VALUES (?,?)", (digest, raw))
             if automatic:
                 # A check runs every minute. Reuse an unchanged observation instead
                 # of burying its delivery receipt under identical unsent signals.
@@ -253,6 +270,28 @@ class AdvisoryStore:
             if row is None:
                 raise KeyError(signal_id)
             return self._signal(row)
+
+    def workpaper(self, signal_id, portfolio_id):
+        with self.connection() as db:
+            row = db.execute("""SELECT s.data, s.trade_date, p.strategy_id, w.digest, w.payload
+                FROM advisory_signals s JOIN advisory_portfolios p ON p.id=s.portfolio_id
+                LEFT JOIN advisory_workpapers w ON w.digest=json_extract(s.data, '$.workpaper_digest')
+                WHERE s.id=? AND s.portfolio_id=?""", (signal_id, portfolio_id)).fetchone()
+        if row is None:
+            raise KeyError(signal_id)
+        signal = json.loads(row["data"])
+        if not signal.get("workpaper_digest"):
+            raise KeyError(signal_id)
+        if not isinstance(row["payload"], bytes) or sha256(row["payload"]).hexdigest() != row["digest"]:
+            raise Conflict("底稿文件缺失或完整性校验失败")
+        paper = json.loads(row["payload"])
+        if (paper["portfolio_id"] != portfolio_id or paper["trade_date"] != row["trade_date"]
+                or paper["strategy_id"] != row["strategy_id"]
+                or any(paper[key] != signal.get(key) for key in ("revision_id", "trade_date", "run_id", "portfolio_id"))
+                or paper["counts"] != signal.get("workpaper_counts")
+                or paper["complete_for_delivery"] != (signal["kind"] != "warning")):
+            raise Conflict("底稿与当前组合或运行记录不一致")
+        return paper | dict(digest=row["digest"])
 
     def previous_close(self, portfolio_id, baseline, day):
         # History can contain many intraday previews and warnings.

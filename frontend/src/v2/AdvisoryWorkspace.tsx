@@ -1,3 +1,5 @@
+import { Workpaper } from './AdvisoryWorkpaper';
+import { type PaperReference } from './workpaperLogic';
 import { useEffect, useRef, useState } from 'react';
 import {
   Alert,
@@ -50,8 +52,7 @@ type Run = {
   end_date: string;
   initial_cash: number;
 };
-type Signal = {
-  id: string;
+type Signal = PaperReference & {
   title: string;
   generated_at: string;
   kind: string;
@@ -341,6 +342,7 @@ function HistoryRow({ signal: s, id }: { signal: Signal; id: string }) {
       {open && (
         <>
           <FeishuPreview signalId={s.id} portfolioId={id} />
+          {s.diagnostics && <Workpaper signal={s} portfolioId={id} compact historical />}
           {s.diagnostics && <MarketPanel data={s.diagnostics} historical />}
           <pre className="adv-raw">{s.body}</pre>
         </>

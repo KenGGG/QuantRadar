@@ -12,7 +12,8 @@ from threading import Lock
 from .. import qmt_files
 from ..storage import Store
 from . import BASELINE_ID, PORTFOLIO_ID, REVISION_ID, STRATEGY_ID, Conflict
-from . import calendar_rules as calendar, feishu, market
+from . import calendar_rules as calendar, feishu, market, workpaper
+from .workpaper import FIELDS, THRESHOLDS, current_facts, rankings
 
 BASE_DATE = "2026-12-28"
 SOURCE_SHA = "4fafd1aeb9ff7290c19fdd0bb0bbbec1610db40677ef0ee535173b7ecf521f88"
@@ -21,9 +22,6 @@ BENCHMARK = "000001.XSHG"
 RUN_INPUTS = dict(start_date="2021-10-15", frequency="day", initial_cash=1_000_000,
                   benchmark=BENCHMARK, extras={}, data_mode="prepared",
                   execution_model="daily_open_approximation")
-FIELDS = ("report_period", "publication_date", "pb_mrq", "quarterly_roa", "quarterly_roe",
-          "quarterly_profit_growth", "quarterly_adjusted_profit", "quarterly_operating_inflow")
-THRESHOLDS = {"cold": (2, 1.5, -15), "warm": (1, 2, 0), "hot": (0.5, 3, 20)}
 REGIME_LABELS = {"cold": "冷", "warm": "温", "hot": "热"}
 REFRESH_RETRY = timedelta(minutes=30)
 PENDING = "当日盘后刷新仍在运行，完成后可重新生成建议"
@@ -243,53 +241,11 @@ class FinancialGap(DataGap):
         return False
 
 
-def current_facts(provider, pool, day):
-    cutoff = int(day.replace("-", ""))
-    year, mmdd = divmod(cutoff, 10000)
-    minimum = (year - 1) * 10000 + 930
-    for first, quarter in ((501, 331), (901, 630), (1101, 930)):
-        if mmdd >= first:
-            minimum = year * 10000 + quarter
-    data = provider.dataset
-    columns = {name.split(".")[-1]: i for i, name in enumerate(data["features"])}
-    require(set(FIELDS) <= columns.keys(), "财务及估值字段缺失")
-    day_index = data["financial_calendar"].index(day)
-    facts = {}
-    for symbol in pool:
-        row = provider.financial[provider.symbol_index[symbol], day_index]
-        values = {key: float(row[columns[key]]) for key in FIELDS}
-        period, publication = values["report_period"], values["publication_date"]
-        if all(isfinite(n) for n in values.values()) and minimum <= period <= publication <= cutoff:
-            facts[symbol] = values
-    require(bool(pool), "沪深 300 主板候选为空")
-    return facts
-
-
 def checked_facts(provider, pool, day):
     facts = current_facts(provider, pool, day)
     if len(facts) != len(pool):
         raise FinancialGap(provider.dataset, sorted(set(pool) - facts.keys()), len(pool))
     return facts
-
-
-def rankings(facts, state):
-    import numpy as np
-
-    cash, roe, growth = THRESHOLDS[state]
-    scores = []
-    for symbol, row in facts.items():
-        # Match the pinned strategy's pandas Series.round(2), including binary half cases.
-        pb = float(np.round(row["pb_mrq"], 2)) if state == "cold" else row["pb_mrq"]
-        valid_pb = pb > 3 if state == "hot" else 0 < pb < 1
-        profit = row["quarterly_adjusted_profit"]
-        inflow = row["quarterly_operating_inflow"]
-        if (valid_pb and profit > 0 and inflow > 0 and inflow / profit > cash and
-                row["quarterly_roe"] > roe and row["quarterly_profit_growth"] > growth):
-            roa = row["quarterly_roa"]
-            score = roa if state == "hot" else roa / pb
-            require(isfinite(score), "候选评分异常")
-            scores.append(dict(symbol=symbol, pb=pb, roa=roa, score=score))
-    return sorted(scores, key=lambda row: (-row["score"], row["symbol"]))
 
 
 def shortlist(facts, state):
@@ -327,7 +283,7 @@ def calculate(runtime, run_id, day, title, previous_runs=()):
 
     provider = DynamicProvider(run / "prepared")
     data = provider.dataset
-    require(data["run_end"] == day == data["calendar"][-1] and not data["errors"] and not data["missing"],
+    require(data["run_end"] == day == data["calendar"][-1] and not data["errors"],
             "冻结快照日期不符或行情文件缺失")
     observed = calendar.index_days()
     require(not observed or day in observed, "本地 QMT 指数日线尚未覆盖当日")
@@ -338,39 +294,80 @@ def calculate(runtime, run_id, day, title, previous_runs=()):
     held, _, audit = checkpoint(files, day)
     require(audit["date"][:7] == day[:7] and not audit["strict_five"] and audit["pb_mode"] == "cold_buffer",
             "当月模拟调仓记录或参数不符合已确认策略")
-    members = provider.get_index_stocks(INDEX, day)
-    require(len(set(members)) == 300, "沪深 300 成分不完整")
-    pool = [s for s in members if s.startswith(("60", "00")) and not provider.st.is_st(qmt(s), day)]
-    facts = current_facts(provider, pool, day)
+    members = workpaper.constituents(provider, INDEX, day)
+    labels = market.quote_names(runtime, day, set(members) | set(held))
+    rows = workpaper.base_screen(provider, day, members, held, labels)
+    pool = [s for s, r in rows.items() if r["base"]]
+    facts = current_facts(provider, pool, day, trace=rows)
     missing = sorted(set(pool) - facts.keys())
     prior = audit["temperature"]
     require(prior in THRESHOLDS, "缺少上一次市场温度")
 
-    quotes = {}
-    for symbol in set(pool) | set(held) | {INDEX, BENCHMARK}:
-        row = provider._frame(symbol).iloc[-1]
-        price = float(row.close)
-        require(not row.paused and row.volume > 0 and isfinite(price) and price > 0,
-                "当日收盘数据缺失或有停牌状态待核验")
+    quotes = {s: rows[s]["close"] for s in pool}
+    blocks = []
+    if data["missing"]:
+        blocks.append("冻结快照存在缺失文件")
+    unknown = [r["symbol"] for r in rows.values() if r["status"] == "unknown"]
+    if unknown:
+        blocks.append(f"{len(unknown)} 只主板成分缺少有效当日日线")
+    for symbol in sorted(set(held) | {INDEX, BENCHMARK}):
+        price, _, paused = workpaper.daily(provider, symbol, day)
         if symbol in held:
-            require(isclose(held[symbol][1], price, abs_tol=0.0051), "模拟持仓估值与收盘价不一致")
+            if paused is not False or not isclose(held[symbol][1], price, abs_tol=0.0051):
+                blocks.append(f"{qmt(symbol)} 模拟持仓收盘估值或交易状态待核验")
+                # The simulation mark is only for reconciling the blocked workpaper.
+                price = held[symbol][1]
+        else:
+            require(paused is False, "指数当日收盘数据缺失或有停牌状态待核验")
         quotes[symbol] = price
-    closes = provider._frame(INDEX).close.tail(220).tolist()
+
+    sessions = data["calendar"][-220:]
+    window = provider._frame(INDEX).tail(220)
+    require(len(set(sessions)) == 220 and sessions == sorted(sessions)
+            and [str(d)[:10] for d in window.index] == sessions
+            and not window.paused.any() and (window.volume > 0).all(), "沪深 300 收盘序列与交易日不符")
+    closes = [float(c) for c in window.close]
     state = regime(closes, prior)
     stats = market.temperature(closes, prior)
     next_day = calendar.next_session(date.fromisoformat(day), observed)
-    ranking = rankings(facts, state)
-    diagnostics = market.describe(runtime, day, stats, data["calendar"][-220:], ranking, held, quotes,
-                                  missing, audit, len(pool), next_day, provider)
-    # Partial data are useful on the local dashboard only. Never create action items from them.
-    if missing or audit["pool"] != audit["complete"] or not next_day:
-        if missing:
-            gap = FinancialGap(data, missing, len(pool))
-        elif not next_day:
-            gap = DataGap("下一交易日尚未核验")
-        else:
-            gap = DataGap("最近一次模拟调仓的财务数据不完整")
+    ranking = rankings(facts, state, trace=rows)
+    diagnostics = market.describe(runtime, day, stats, sessions, ranking, held, quotes,
+                                  missing, audit, len(pool), next_day, provider, labels=labels)
+    # A filing-only retry can wait for changes to the financial files. Quote
+    # or position failures must remain eligible for the normal data refresh.
+    retry_market = bool(blocks) or not next_day
+    financial_gap = FinancialGap(data, missing, len(pool)) if missing else None
+    if financial_gap:
+        blocks.append(str(financial_gap))
+    if audit["pool"] != audit["complete"]:
+        blocks.append("最近一次模拟调仓的财务数据不完整")
+    if not next_day:
+        blocks.append("下一交易日尚未核验")
+    if next_day and next_day[:7] != day[:7] and not ranking:
+        blocks.append("没有可核验的候选名单")
+    ranked = [r["symbol"] for r in ranking[:6]]
+    limits = {}
+    if not blocks and next_day[:7] != day[:7]:
+        for symbol in sorted(set(held) - set(ranked)):
+            try:
+                bar = provider.get_price(symbol, end_date=day, count=1, fq="none", fields=["high_limit"])
+                limit = float(bar.iloc[-1].high_limit)
+                if not isfinite(limit) or limit <= 0:
+                    raise ValueError
+                limits[symbol] = limit
+            except (ValueError, TypeError, KeyError, IndexError, AttributeError, OSError, RuntimeError):
+                blocks.append("模拟持仓的涨停保护数据缺失")
+                break
+    diagnostics["partial"] = bool(blocks)
+    paper = workpaper.assemble(rows, diagnostics, sessions, closes, day, run_id, SOURCE_SHA, archive,
+                               getattr(provider, "manifest", {}).get("dataset_key"), blocks)
+    if limits:
+        paper["high_limits"] = {qmt(s): v for s, v in limits.items()}
+    # The workpaper is available locally even when formal advice is blocked.
+    if blocks:
+        gap = financial_gap if financial_gap and not retry_market else DataGap("。".join(blocks))
         gap.diagnostics = diagnostics
+        gap.workpaper = paper
         raise gap
     kind = "hold" if next_day[:7] == day[:7] else "plan"
     items = []
@@ -389,17 +386,13 @@ def calculate(runtime, run_id, day, title, previous_runs=()):
         if next_five:
             lines.append("第 6 至 10 名 · " + "、".join(r["name"] for r in next_five))
     if kind == "plan":
-        ranked = [r["symbol"] for r in ranking[:6]]
-        require(bool(ranked), "没有可核验的候选名单")
         retained = set()
         for symbol, (qty, _) in sorted(held.items()):
             if symbol in ranked:
                 retained.add(symbol)
                 add(symbol, "HOLD", qty, "保留在前六")
                 continue
-            limit = provider.get_price(symbol, end_date=day, count=1, fq="none", fields=["high_limit"]).iloc[-1].high_limit
-            require(isfinite(limit) and limit > 0, "涨停保护数据缺失")
-            if quotes[symbol] >= limit:
+            if quotes[symbol] >= limits[symbol]:
                 retained.add(symbol)
                 add(symbol, "PROTECTED", qty, "收盘涨停保护")
             else:
@@ -420,7 +413,7 @@ def calculate(runtime, run_id, day, title, previous_runs=()):
         lines.append(f"{item['symbol']} {item['name']} · {verb}{qty} · ¥{item['reference_price']:.2f}")
     lines.append("仅作策略模拟，未接入券商。")
     return dict(run_id=run_id, kind=kind, market_regime=state, title=title, body="\n".join(lines),
-                items=items, diagnostics=diagnostics)
+                items=items, diagnostics=diagnostics, workpaper=paper)
 
 
 def read_close_quotes(runtime, day):
@@ -444,8 +437,11 @@ def read_close_quotes(runtime, day):
                 batch, start_date=day, end_date=day + " 15:00:00", frequency="daily",
                 fields=["open", "high", "low", "close", "volume"], fq="none", panel=False, fill_paused=False,
             )
-            require(len(frame) == len(batch) and set(frame.code) == set(batch)
-                    and all(str(stamp)[:10] == day for stamp in frame.time),
+            seen = set(frame.code)
+            require(len(frame) == len(seen) and seen <= set(batch)
+                    and all(str(stamp)[:10] == day for stamp in frame.time)
+                    and all(s not in {INDEX, BENCHMARK} and workpaper.zero_volume_bar(s, day)
+                            for s in set(batch) - seen),
                     "行情服务的日线未覆盖当日候选或指数")
         # Never use these values to construct advice. calculate() verifies the
         # native run, closes, holdings, and the point-in-time financial snapshot.
@@ -492,7 +488,7 @@ class AdvisoryEngine:
         day = status["today"]
         name = " ".join(portfolio["strategy_name"].split())[:64]
         title = f"{name} · 模拟仓 · {day} 盘后建议 · v{portfolio['revision_number']}"
-        run_id = diagnostics = None
+        run_id = diagnostics = paper = None
         try:
             require(status["can_push_now"], status["reason"])
             if portfolio["tracking_mode"] == "snapshot":
@@ -533,6 +529,7 @@ class AdvisoryEngine:
         except DataGap as error:
             reason = str(error)
             diagnostics = getattr(error, "diagnostics", None)
+            paper = getattr(error, "workpaper", None)
             if automatic and isinstance(error, FinancialGap):
                 try:
                     # Skip expensive full replays while the missing filings are unchanged.
@@ -553,7 +550,7 @@ class AdvisoryEngine:
                 details.append(f"{audit['date']} 调仓数据覆盖 {audit['complete']}/{audit['pool']}。")
         lines = [f"【数据预警】{title}", *details, f"{reason}。", "本次暂停输出操作建议，不沿用旧名单。"]
         return dict(run_id=run_id, kind="warning", market_regime=state, title=title, items=[],
-                    diagnostics=diagnostics, body="\n".join(lines))
+                    diagnostics=diagnostics, workpaper=paper, body="\n".join(lines))
 
     def _retry_stale_run(self, day, now, run_id):
         try:
