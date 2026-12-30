@@ -1,0 +1,62 @@
+.qr-auth-screen {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: radial-gradient(ellipse at 48% 24%, #e4edf8, transparent 66%), #f5f7fb;
+}
+.qr-auth-card {
+  width: min(100%, 420px);
+  box-shadow: 0 16px 44px #193c6822;
+  border-top: 3px solid #285fa8;
+}
+.qr-auth-card .ant-card-body {
+  padding: clamp(20px, 5vw, 32px);
+}
+.qr-auth-brand {
+  color: #123458;
+  font-size: 25px;
+  font-weight: 750;
+  letter-spacing: -0.04em;
+}
+.qr-auth-brand span {
+  color: #285fa8;
+}
+.qr-auth-card h3.ant-typography {
+  font-size: 18px;
+  margin: 12px 0 24px;
+}
+.qr-auth-card .ant-alert {
+  margin-bottom: 16px;
+}
+.qr-auth-status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  color: #e1ebf7;
+  white-space: nowrap;
+}
+.qr-auth-status .ant-btn-link {
+  color: #bedaff;
+  padding-inline: 2px;
+}
+.qr-auth-status [role='alert'] {
+  color: #ffb2a9;
+  white-space: normal;
+}
+@media (max-width: 580px) {
+  .global-header:has(.qr-auth-status) {
+    flex-wrap: wrap;
+    height: auto;
+    padding-block: 6px;
+    row-gap: 0;
+  }
+  .global-header:has(.qr-auth-status) .ant-menu {
+    order: 3;
+    flex-basis: 100%;
+  }
+  .qr-auth-status {
+    margin-left: auto;
+  }
+}
