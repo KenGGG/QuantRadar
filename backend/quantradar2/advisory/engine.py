@@ -361,7 +361,7 @@ def calculate(runtime, run_id, day, title, previous_runs=()):
     next_day = calendar.next_session(date.fromisoformat(day), observed)
     ranking = rankings(facts, state)
     diagnostics = market.describe(runtime, day, stats, data["calendar"][-220:], ranking, held, quotes,
-                                  missing, audit, len(pool), next_day)
+                                  missing, audit, len(pool), next_day, provider)
     # Partial data are useful on the local dashboard only. Never create action items from them.
     if missing or audit["pool"] != audit["complete"] or not next_day:
         if missing:
@@ -606,12 +606,14 @@ class AdvisoryEngine:
             raise KeyError(signal_id)
         if signal.get("diagnostics") and signal["diagnostics"].get("partial") and signal["kind"] != "warning":
             raise Conflict("未通过数据核验，禁止发送正式建议")
-        if not strict and self.store.portfolio(portfolio_id)["revision_id"] != signal["revision_id"]:
+        if self.store.portfolio(portfolio_id)["revision_id"] != signal["revision_id"]:
             raise Conflict("策略版本已变更，暂停推送")
         if signal.get("pending_run") or (signal["kind"] == "warning" and PENDING in signal["body"]):
             raise Conflict(PENDING)
-        if signal["trade_date"] != status["today"]:
-            raise Conflict("仅允许在收盘后推送当日投资建议")
+        generated = calendar.local_time(datetime.fromisoformat(signal["generated_at"]))
+        if (signal["trade_date"] != status["today"] or generated.date() != current.date()
+                or generated.time() < calendar.CLOSE or generated > current):
+            raise Conflict("仅允许在收盘后推送当日最新盘后投资建议")
         attempt, owner, body = self.store.claim_delivery(signal, current.isoformat(), retry=strict, validate=feishu.validate_card)
         if attempt is None:
             if strict:

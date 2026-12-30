@@ -363,6 +363,7 @@ export default function AdvisoryWorkspace({
   const [version, refresh] = useState(0);
   const [savedCount, setSavedCount] = useState(0);
   const lastRequest = useRef(0);
+  const focusAccount = useRef('');
   useEffect(() => {
     const ctrl = new AbortController();
     const serial = ++lastRequest.current;
@@ -370,6 +371,11 @@ export default function AdvisoryWorkspace({
       .then((data) => {
         if (serial !== lastRequest.current || ctrl.signal.aborted) return;
         setRows(data);
+        if (focusAccount.current) {
+          const index = data.findIndex((row) => row.id === focusAccount.current);
+          setPage(index < 0 ? 1 : Math.floor(index / 5) + 1);
+          focusAccount.current = '';
+        }
         setError('');
         setChosen((prev) => data.find((r) => r.id === prev)?.id ?? data[0]?.id ?? '');
       })
@@ -387,6 +393,7 @@ export default function AdvisoryWorkspace({
     refresh((v) => v + 1);
   }
   function saved(id: string) {
+    focusAccount.current = id;
     setEditor(undefined);
     setChosen(id);
     setQuery('');

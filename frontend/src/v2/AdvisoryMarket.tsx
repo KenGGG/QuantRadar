@@ -40,6 +40,7 @@ export type Diagnostics = {
   holdings: (Security & { shares: number; rank: number | null })[];
   next_session: string | null;
   next_rebalance: boolean | null;
+  next_rebalance_date?: string | null;
   last_rebalance: { date: string; complete: number; pool: number };
   partial: boolean;
 };
@@ -59,8 +60,12 @@ export function MarketPanel({ data, historical }: { data: Diagnostics; historica
           <strong>{historical ? '历史收盘快照' : '收盘快照'}</strong> <time>{data.as_of}</time>
         </div>
         <div>
-          <Tag color={data.partial ? 'orange' : 'green'}>
-            {data.partial ? '仅供观察 · 未生成操作建议' : '通过数据核验'}
+          <Tag color={historical ? 'default' : data.partial ? 'orange' : 'green'}>
+            {historical
+              ? '历史快照 · 仅供回看'
+              : data.partial
+                ? '仅供观察 · 未生成操作建议'
+                : '通过数据核验'}
           </Tag>
           <span>
             财务覆盖 {data.complete_count}/{data.pool_count}
@@ -138,7 +143,7 @@ export function MarketPanel({ data, historical }: { data: Diagnostics; historica
                   <span
                     key={s.symbol}
                     title={s.symbol + ' · ' + num(s.shares, 0) + ' 股'}
-                    className={s.rank && s.rank <= 5 ? 'matched' : ''}
+                    className={s.rank && s.rank <= data.retention_limit ? 'matched' : ''}
                   >
                     {s.name}
                   </span>
@@ -164,8 +169,12 @@ export function MarketPanel({ data, historical }: { data: Diagnostics; historica
                 ? data.next_session + (data.next_rebalance ? ' 为月初调仓日' : ' 非调仓日')
                 : '下个交易日待确认'}
             </b>
-            。月初首个交易日才调仓，目标 {data.target_count} 只。已有持股进入前{' '}
-            {data.retention_limit} 可保留，还需复核涨停保护与开盘条件。
+            。
+            {!data.next_rebalance && data.next_rebalance_date && (
+              <b>下次调仓日 {data.next_rebalance_date}。</b>
+            )}
+            月初首个交易日才调仓，目标 {data.target_count} 只。已有持股进入前 {data.retention_limit}{' '}
+            可保留，还需复核涨停保护与开盘条件。
           </p>
           <details className="adv-source">
             <summary>查看模拟仓股数与评分口径</summary>

@@ -362,7 +362,10 @@ function App({ authStatus }: { authStatus: React.ReactNode }) {
   }
   function choose(id: string) {
     const next = strategies.find((s) => s.id === id);
-    if (!next) return;
+    if (!next) {
+      setError('未找到当前策略。请刷新页面，或在策略工作台检查该策略是否已归档。');
+      return;
+    }
     const change = () => {
       setSelected(next);
       setName(next.name);

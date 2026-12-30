@@ -47,6 +47,51 @@ def after_close(request, day):
     return stamp.date().isoformat() == day and stamp.time() >= calendar.CLOSE
 
 
+def parameters(request):
+    from ..frozen import canonical
+
+    fields = ("start_date", "initial_cash", "benchmark", "extras")
+    profile = {k: request.get(k) for k in fields}
+    profile["execution_model"] = request.get("execution_model") or "native"
+    return sha256(canonical(profile)).hexdigest()
+
+
+def verify_dataset(folder, archive, request, effective, day):
+    from .. import dynamic_prepared, prepared
+
+    root = folder / "prepared"
+    model = request.get("execution_model") or "native"
+    actual = effective.get("execution_model") or "native"
+    require(model == actual, "运行模型不匹配")
+    if "prepared/dynamic-manifest.json" in archive:
+        # Historical-equity snapshots are produced by the daily-open approximation.
+        # They describe closing positions only and are explicitly labelled in the card.
+        for name in ("prepared/dynamic-manifest.json", "prepared/task-identity.json"):
+            require(sha256((folder / name).read_bytes()).hexdigest() == archive.get(name), "冻结快照校验失败")
+        manifest = dynamic_prepared.verify(root)
+        dataset = json.loads((root / "dataset.json").read_bytes())
+        require(manifest["files"].get("dataset.json") == archive.get("prepared/dataset.json") and
+                bool(archive.get("prepared/dataset.json")), "缺少行情数据清单")
+        require(model == dataset["execution_model"] == "daily_open_approximation" and
+                dataset["kind"] == "historical_equity" and dataset["calendar"][-1] == day and
+                not dataset["errors"] and not dataset["missing"], "历史股票快照缺失或模型异常")
+        identity = json.loads((root / "task-identity.json").read_bytes())
+    else:
+        name = "prepared/dataset-manifest.json"
+        require(model == "native" and sha256((folder / name).read_bytes()).hexdigest() == archive.get(name),
+                "原生运行行情快照校验失败")
+        dataset, manifest = prepared.load_snapshot(root)
+        identity = manifest["identity"]
+        require(not dataset.get("errors") and not dataset.get("missing") and dataset["reference_date"] == day,
+                "原生行情快照缺失或参考日期异常")
+    # Static providers retain seven days of additional dates for suspension checks.
+    observed = calendar.index_days()
+    require(dataset["run_start"] == request["start_date"] and dataset["run_end"] == day and
+            day in dataset["calendar"] and (not observed or day in observed), "行情快照日期或交易日历不符")
+    require(identity["engine_policy"]["strict_data"] is True, "冻结行情未启用严格数据检查")
+    return identity
+
+
 def verify_snapshot(runtime, run, source_hash, day):
     from ..frozen import canonical
 
@@ -59,16 +104,9 @@ def verify_snapshot(runtime, run, source_hash, day):
             request["reference_date"] == day and request["data_mode"] == "prepared" and
             request["frequency"] == "day" and after_close(request, day), "当日模拟运行参数或时间不一致")
     require(digest(files["strategy.py"].decode()) == source_hash, "运行代码与跟踪版本不一致")
-    require(effective["engine_policy"]["strict_data"] is True and
-            request.get("execution_model") in {None, "native", "daily_open_approximation"} and
-            effective.get("execution_model") == request.get("execution_model"), "运行模型不匹配或未启用严格校验")
+    require(effective["engine_policy"]["strict_data"] is True, "运行未启用严格校验")
     archive = json.loads(files["prepared_archive.json"])
-    manifest = ("prepared/dynamic-manifest.json" if "prepared/dynamic-manifest.json" in archive
-                else "prepared/dataset-manifest.json")
-    for name in (manifest, "prepared/task-identity.json"):
-        raw = (folder / name).read_bytes()
-        require(sha256(raw).hexdigest() == archive.get(name), "冻结快照校验失败")
-    identity = json.loads(raw)
+    identity = verify_dataset(folder, archive, request, effective, day)
     frozen = {k: v for k, v in request.items() if k not in {"data_mode", "frozen_source_run_id", "data_check"}}
     require(identity["strategy_sha256"] == source_hash and identity["reference_date"] == day and
             identity["request_sha256"] == sha256(canonical(frozen)).hexdigest(), "冻结任务与策略或运行参数不符")
@@ -90,11 +128,13 @@ def snapshot(store, research, runtime, portfolio, day):
     current = runs[0]
     require(current["status"] == "SUCCEEDED", "最近一次盘后模拟运行未成功，未沿用历史结果")
     request = current["request"]
-    keys = ("start_date", "initial_cash", "benchmark", "execution_model", "extras")
-    require(all(all(r["request"].get(k) == request.get(k) for k in keys)
-                for r in runs if r["status"] == "SUCCEEDED"), "同一版本当日存在多组模拟参数，请复核")
+    key = parameters(request)
+    require(all(parameters(r["request"]) == key for r in runs if r["status"] == "SUCCEEDED"),
+            "同一版本当日存在多组模拟参数，请复核")
+    previous = store.last_snapshot_key(portfolio["id"], day)
+    require(previous is None or previous == key, "模拟账户参数较上次已发送快照发生变化，请复核")
     positions, cash = verify_snapshot(runtime, current, source_hash, day)
-    labels = market.quote_names(runtime, day, list(positions)[:60])
+    labels = market.quote_names(runtime, day, sorted(positions)[:60])
     seen, items = set(), []
     for code, (shares, price) in sorted(positions.items()):
         symbol = qmt(code)
@@ -103,7 +143,9 @@ def snapshot(store, research, runtime, portfolio, day):
         items.append(dict(symbol=symbol, name=labels.get(code, symbol), action="POSITION",
                           suggested_shares=None, position_shares=shares, reference_price=price, reason="收盘持仓快照"))
     name = " ".join(portfolio["strategy_name"].split())[:64]
-    title = f"{name} · 模拟仓 · {day} 持仓快照 · v{portfolio['revision_number']}"
+    model = request.get("execution_model") or "native"
+    label = "原生日频" if model == "native" else "日线开盘近似"
+    title = f"{name} · 模拟仓 · {day} 持仓快照 · v{portfolio['revision_number']} · {label}"
     value = cash + sum(qty * price for qty, price in positions.values())
     lines = [title, f"持仓 {len(items)} 只 · 总资产 ¥{value:,.2f} · 现金 ¥{cash:,.2f}"]
     for item in items[:10]:
@@ -113,4 +155,4 @@ def snapshot(store, research, runtime, portfolio, day):
     lines.append("仅记录模拟仓收盘状态，不推断买卖，未接入券商。")
     return dict(kind="snapshot", run_id=current["id"], title=title, body="\n".join(lines), items=items,
                 market_regime=None, snapshot=dict(initial_cash=request["initial_cash"], cash=cash,
-                total_value=value, start_date=request["start_date"], execution_model=request.get("execution_model")))
+                total_value=value, start_date=request["start_date"], execution_model=model, parameter_key=key))

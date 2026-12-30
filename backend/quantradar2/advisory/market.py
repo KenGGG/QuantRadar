@@ -1,6 +1,14 @@
 """Presentation data for a verified, dated simulation. Never used for order routing."""
+from contextlib import suppress
+from datetime import date, timedelta
 from functools import lru_cache
 from time import monotonic
+
+from . import calendar_rules as calendar
+
+
+class _IncompleteNames(Exception):
+    """Partial lookups are useful for this view but should not enter the cache."""
 
 
 @lru_cache(maxsize=32)
@@ -9,8 +17,6 @@ def _quote_names(runtime, day, symbols, bucket):
     from ..data_service import connect
 
     names = {}
-    if not symbols or not runtime.data_config.is_file():
-        return names
     client = None
     try:
         client = connect(runtime)
@@ -27,12 +33,20 @@ def _quote_names(runtime, day, symbols, bucket):
         pass
     finally:
         if client is not None:
-            client._connection.close()
+            with suppress(Exception):
+                client._connection.close()
+    if len(names) != len(symbols):
+        raise _IncompleteNames(names)
     return names
 
 
 def quote_names(runtime, day, symbols):
-    return _quote_names(runtime, day, tuple(sorted(set(symbols))), int(monotonic() // 900))
+    if not symbols or not runtime.data_config.is_file():
+        return {}
+    try:
+        return _quote_names(runtime, day, tuple(sorted(set(symbols))), int(monotonic() // 900))
+    except _IncompleteNames as exc:
+        return exc.args[0]
 
 
 def temperature(closes, prior):
@@ -55,15 +69,23 @@ def temperature(closes, prior):
                 regime=state, prior=prior, reason=reason, sessions=len(closes))
 
 
-def describe(runtime, day, stats, sessions, ranking, held, quotes, missing, audit, pool_size, next_day):
+def describe(runtime, day, stats, sessions, ranking, held, quotes, missing, audit, pool_size, next_day, provider):
     from ..dynamic_prepared import qmt
 
     symbols = {r["symbol"] for r in ranking} | set(held) | set(missing)
-    names = quote_names(runtime, day, symbols)
+    names = dict(quote_names(runtime, day, symbols))
+    for symbol in symbols - names.keys():
+        with suppress(Exception):
+            saved = provider.get_security_info(symbol, day).get("display_name")
+            if saved and saved not in {symbol, qmt(symbol)}:
+                names[symbol] = " ".join(saved.split())[:40]
 
     def label(symbol):
         return dict(symbol=qmt(symbol), name=names.get(symbol, qmt(symbol)))
 
+    today = date.fromisoformat(day)
+    upcoming = date(today.year + int(today.month == 12), today.month % 12 + 1, 1)
+    rebalance_day = calendar.next_session(upcoming - timedelta(days=1), calendar.index_days())
     rows = []
     for rank, values in enumerate(ranking, 1):
         symbol = values["symbol"]
@@ -76,6 +98,7 @@ def describe(runtime, day, stats, sessions, ranking, held, quotes, missing, audi
                 score_formula="单季 ROA" if stats["regime"] == "hot" else "单季 ROA ÷ PB",
                 target_count=5, retention_limit=6, holdings=holdings, next_session=next_day,
                 next_rebalance=next_day[:7] != day[:7] if next_day else None,
+                next_rebalance_date=rebalance_day,
                 last_rebalance=dict(date=audit["date"], complete=audit["complete"], pool=audit["pool"]),
                 partial=bool(missing) or audit["pool"] != audit["complete"])
 

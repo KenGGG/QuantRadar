@@ -9,22 +9,44 @@ def _markdown(value):
     return re.sub(r"([\\*_~\[\]|\x60])", r"\\\1", value)
 
 
-def layout(body):
+KINDS = {
+    "warning": ("数据预警", "orange"),
+    "plan": ("月初调仓预案", "purple"),
+    "hold": ("持仓维持", "blue"),
+    "snapshot": ("持仓快照", "turquoise"),
+}
+
+
+def label(value):
+    return " ".join(value.split())[:64]
+
+
+def layout(body, signal=None):
     lines = [line.strip() for line in body.splitlines() if line.strip()]
     updated = bool(lines and lines[0] == "【数据补齐更新】")
     if updated:
         lines.pop(0)
-    headline = lines.pop(0) if lines else "模拟仓 · 盘后跟踪"
-    alert = headline.startswith("【数据预警】")
-    name, _, meta = headline.removeprefix("【数据预警】").partition(" · 模拟仓 · ")
-    if alert:
-        title, color = "数据预警", "orange"
-    elif "持仓快照" in meta:
-        title, color = "持仓快照", "turquoise"
-    elif lines and "月初条件预案" in lines[0]:
-        title, color = "月初调仓预案", "purple"
+    headline = lines.pop(0) if lines else ""
+    if signal:
+        kind = signal["kind"]
+        strategy = label(signal["strategy_name"])
+        name = label(signal.get("portfolio_name") or strategy)
+        if name == strategy + " · 投资建议跟踪":
+            name = strategy
+        parts = [signal["trade_date"] + " 盘后"]
+        if strategy != name:
+            parts.append(strategy)
+        if signal.get("revision_number"):
+            parts.append("v" + str(signal["revision_number"]))
+        if kind == "snapshot":
+            model = signal.get("snapshot", {}).get("execution_model")
+            parts.append("日线开盘近似" if model == "daily_open_approximation" else "原生日频")
+        meta = " · ".join(parts)
     else:
-        title, color = "持仓维持", "blue"
+        kind = "warning" if headline.startswith("【数据预警】") else "notice"
+        name, _, meta = headline.removeprefix("【数据预警】").partition(" · 模拟仓 · ")
+    alert = kind == "warning"
+    title, color = KINDS.get(kind, ("盘后跟踪", "blue"))
     if updated:
         title = "数据补齐更新 · " + title
     groups = []
@@ -38,7 +60,7 @@ def layout(body):
         elif line.startswith(("评分前五", "第 6 至 10 名")):
             key = "候选排名"
         elif re.match(r"\d{6}\.(SH|SZ|BJ)\b", line):
-            key = "收盘持仓" if "持仓快照" in meta else "模拟仓明细"
+            key = "收盘持仓" if kind == "snapshot" else "模拟仓明细"
         else:
             key = "盘后结论" if not groups else "执行条件"
         if not groups or groups[-1]["label"] != key:
@@ -48,7 +70,7 @@ def layout(body):
 
 
 def interactive(text):
-    card = layout(text)
+    card = text if isinstance(text, dict) else layout(text)
     blocks = []
     for group in card["groups"]:
         if blocks:

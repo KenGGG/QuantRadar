@@ -19,7 +19,7 @@ def stop(root):
         raise SystemExit("Command identity mismatch; no process stopped")
     if info.get("instance"):
         (root / "api-stop.request").write_text(info["instance"], encoding="ascii")
-        process.wait(55)
+        process.wait(180)
     else:  # Compatibility with pre-handoff installations.
         process.terminate()
         process.wait(5)

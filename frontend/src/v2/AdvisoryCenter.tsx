@@ -770,6 +770,7 @@ export default function AdvisoryCenter({
     ) {
       return '仅允许推送当日收盘后生成的投资建议';
     }
+    if (latest && latest.id !== signal.id) return '请使用当天最新一次核验记录';
     if (signal.feishu_status === 'suppressed') return '当日已有飞书回执，无需重复发送';
     if (signal.pending_run) return '等待模拟回测完成后重新生成建议';
     if (['sent', 'accepted'].includes(signal.feishu_status)) return '此建议已送达飞书';
