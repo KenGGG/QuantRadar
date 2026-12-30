@@ -30,6 +30,10 @@ def create_app(runtime=None,worker=True,*,decision_data=None,ui_build=None,hub_r
     @asynccontextmanager
     async def lifespan(app):
         if worker:
+            try:
+                import bullet_trade  # noqa: F401 - avoid multi-thread import lock race on first tick
+            except Exception:
+                pass
             pattern_automation.recover()
             automation.start()
             manager.start()
