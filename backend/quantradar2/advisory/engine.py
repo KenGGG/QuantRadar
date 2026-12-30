@@ -459,8 +459,15 @@ class AdvisoryEngine:
         if send_feishu and not status["can_push_now"]:
             raise Conflict(calendar.BLOCKED)
         report = self._report(portfolio, status, refresh_data, automatic)
+        is_pending = report["kind"] == "warning" and PENDING in report["body"]
+        if automatic and is_pending:
+            return dict(id=None, portfolio_id=portfolio["id"], trade_date=status["today"],
+                        generated_at=status["now"], strategy_name=portfolio["strategy_name"],
+                        revision_id=portfolio["revision_id"], feishu_status="pending_run",
+                        feishu_sent_at=None, feishu_code=None, feishu_error=None,
+                        linked_execution_count=0, **report)
         signal = self.store.add_signal(portfolio, status["today"], status["now"], report)
-        if send_feishu:
+        if send_feishu and not is_pending:
             try:
                 return self.push(signal["id"], now=now, strict=False)
             except Conflict:

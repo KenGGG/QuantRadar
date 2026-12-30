@@ -9,7 +9,8 @@ from .runtime import Runtime,ROOT,engine_identity
 from .storage import Store
 from .manager import Manager
 from .auth import AdminAuth, is_allowed_host, is_allowed_source, is_lan_request, verify_origin
-from .routes import auth as auth_routes
+from .advisory.scheduler import AdvisoryScheduler
+from .routes import advisory as advisory_routes, auth as auth_routes
 
 from .api_models import AttachRunInput, DataCheckInput, ExperimentInput, NoteInput, PatternSessionInput, ResearchJobInput, RunInput, StrategyInput, StudyInput, StudyTextInput
 from .routes import research as research_routes, strategies as strategies_routes, runs as runs_routes, reproduction as reproduction_routes, pattern as pattern_routes, data as data_routes
@@ -23,6 +24,7 @@ def create_app(runtime=None,worker=True,*,decision_data=None,ui_build=None,hub_r
     store=Store(runtime.root/"metadata.sqlite3")
     admin_auth = AdminAuth(runtime)
     manager=Manager(store,runtime)
+    advisory_scheduler=AdvisoryScheduler(store,runtime)
     from .research import Research
     research=Research(store,runtime)
     @asynccontextmanager
@@ -31,14 +33,16 @@ def create_app(runtime=None,worker=True,*,decision_data=None,ui_build=None,hub_r
             pattern_automation.recover()
             automation.start()
             manager.start()
+            advisory_scheduler.start()
         try:yield
         finally:
             if worker:
+                advisory_scheduler.close()
                 pattern_automation.close()
                 automation.close()
                 manager.close()
     app=FastAPI(title="QuantRadar2 research",lifespan=lifespan)
-    app.state.store=store;app.state.manager=manager
+    app.state.store=store;app.state.manager=manager;app.state.advisory_scheduler=advisory_scheduler
     @app.exception_handler(NotFoundError)
     async def missing(request,error):return JSONResponse(status_code=404,content={"detail":"Record not found"})
     @app.exception_handler(DomainValidationError)
@@ -100,6 +104,7 @@ def create_app(runtime=None,worker=True,*,decision_data=None,ui_build=None,hub_r
     app.state.research=research;app.state.automation=automation
 
     app.include_router(auth_routes.build_router(runtime, auth=admin_auth))
+    app.include_router(advisory_routes.build_router(store, runtime, advisory_scheduler))
     app.include_router(research_routes.build_router(store, runtime, ROOT, automation, research, prepare_research_request))
     app.include_router(strategies_routes.build_router(store))
     app.include_router(runs_routes.build_router(store, runtime, manager, prepare_request))
