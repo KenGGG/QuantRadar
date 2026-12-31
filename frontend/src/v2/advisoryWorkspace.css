@@ -230,13 +230,13 @@
   gap: 5px;
   margin-top: 7px;
 }
-.adv-compare span {
+.adv-compare > div > div > span {
   padding: 3px 7px;
   border-radius: 5px;
   background: #eff2f6;
   color: #39536d;
 }
-.adv-compare .matched {
+.adv-compare > div > div > span.matched {
   color: #0c6392;
   background: #e2f2fc;
 }
@@ -442,7 +442,7 @@
     padding: 6px 9px;
     font-size: 16px;
   }
-  .adv-compare span {
+  .adv-compare > div > div > span {
     font-size: 12px;
     padding: 3px 5px;
   }
@@ -451,8 +451,7 @@
   }
 }
 @container (max-width:325px) {
-  .adv-ranking td:nth-child(4),
-  .adv-ranking th:nth-child(4) {
+  .adv-ranking .adv-pb {
     display: none;
   }
   .adv-ranking em {

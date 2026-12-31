@@ -1,0 +1,323 @@
+/* The same price scale is used for a row's miniature and its full chart. */
+.adv-market .adv-trend-link,
+.adv-price-detail {
+  --price-color: #42668a;
+  font-variant-numeric: tabular-nums;
+}
+.adv-market .adv-trend-link[data-direction='up'],
+.adv-price-detail[data-direction='up'] {
+  --price-color: #b62d40;
+}
+.adv-market .adv-trend-link[data-direction='down'],
+.adv-price-detail[data-direction='down'] {
+  --price-color: #08755c;
+}
+.adv-market .adv-trend-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--price-color);
+  background: transparent;
+  padding: 4px;
+  gap: 6px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  min-width: 0;
+}
+.adv-market .adv-trend-link:disabled {
+  cursor: default;
+  color: #63788f;
+}
+.adv-market .adv-trend-link:enabled:hover {
+  background: #eaf3ff;
+  border-color: #94b5db;
+}
+.adv-trend-link:focus-visible,
+.adv-price-plot:focus-visible {
+  outline: 2px solid #1764c0;
+  outline-offset: 1px;
+}
+.adv-market .adv-held-trends {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 131px), 1fr));
+  gap: 6px;
+}
+.adv-compare b + small {
+  margin-left: 10px;
+}
+.adv-market .adv-trend-link.is-holding {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 41%;
+  text-align: left;
+  line-height: 1.35;
+  gap: 2px 6px;
+  background: #fff;
+  border-color: #dce5ee;
+  padding: 5px 8px;
+  min-height: 52px;
+}
+.adv-market .adv-trend-link[data-retained='true']:not(:hover) {
+  background: #eef7ff;
+  border-color: #bad5f4;
+}
+.adv-trend-link strong {
+  color: #213f5b;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.adv-trend-change {
+  text-align: right;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 550;
+}
+.adv-trend-spark {
+  display: block;
+  width: 82px;
+  height: 25px;
+}
+.adv-trend-spark svg,
+.adv-price-plot svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  stroke-width: 1.6;
+}
+.adv-trend-link.is-holding .adv-trend-spark {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  width: 100%;
+  max-width: 134px;
+  justify-self: end;
+  height: 24px;
+}
+.adv-trend-link.is-holding .adv-trend-change {
+  grid-column: 1;
+  grid-row: 2;
+  text-align: left;
+}
+.adv-ranking.with-trends {
+  container-type: inline-size;
+  overflow-x: auto;
+}
+.adv-ranking .adv-trend-caption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 3px 12px;
+  font-size: 12px;
+  color: #536c86;
+  margin-bottom: 10px;
+  line-height: 1.55;
+}
+.adv-ranking .adv-trend-caption span:nth-child(2) {
+  color: #1e609f;
+}
+.adv-ranking .adv-trend-cell {
+  text-align: center;
+  width: 152px;
+}
+.adv-ranking td.adv-trend-cell {
+  padding: 2px 4px;
+}
+.adv-trend-link.is-ranked {
+  width: 100%;
+  min-height: 40px;
+  justify-content: flex-end;
+}
+.adv-trend-link.is-ranked .adv-trend-change {
+  min-width: 51px;
+}
+@container (max-width: 680px) {
+  .adv-ranking .has-trends td small {
+    display: block;
+    margin: 0;
+  }
+  .adv-ranking .has-trends .adv-trend-cell {
+    width: 125px;
+  }
+  .adv-trend-link.is-ranked .adv-trend-spark {
+    width: 59px;
+    height: 21px;
+  }
+}
+@container (max-width: 555px) {
+  .adv-ranking .has-trends td,
+  .adv-ranking .has-trends th {
+    padding-left: 3px;
+    padding-right: 3px;
+    font-size: 12px;
+  }
+  .adv-ranking .has-trends td:first-child,
+  .adv-ranking .has-trends th:first-child {
+    width: 28px;
+  }
+  .adv-ranking .has-trends .adv-roa {
+    display: none;
+  }
+  .adv-ranking .has-trends td:nth-child(2) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+@container (max-width: 420px) {
+  .adv-ranking .has-trends .adv-trend-cell {
+    width: 79px;
+  }
+  .adv-market .adv-trend-link.is-ranked {
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    min-height: 47px;
+    padding: 4px 1px;
+  }
+  .adv-trend-link.is-ranked .adv-trend-spark {
+    width: 64px;
+    height: 17px;
+  }
+  .adv-trend-link.is-ranked .adv-trend-change {
+    text-align: center;
+    line-height: 1.2;
+  }
+}
+@container (max-width: 343px) {
+  .adv-ranking .has-trends .adv-pb {
+    display: none;
+  }
+}
+@container (max-width: 295px) {
+  .adv-ranking .has-trends .adv-trend-cell {
+    width: 62px;
+  }
+  .adv-trend-link.is-ranked .adv-trend-spark {
+    width: 50px;
+  }
+  .adv-ranking .has-trends em {
+    display: none;
+  }
+}
+.adv-price-title {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  color: #183958;
+  padding-right: 22px;
+}
+.adv-price-title small,
+.adv-price-period > span,
+.adv-price-notes,
+.adv-price-nav > span {
+  font-size: 12px;
+  color: #566e87;
+  font-weight: 400;
+}
+.adv-price-period,
+.adv-price-nav,
+.adv-price-inspect,
+.adv-price-dates {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 10px;
+}
+.adv-price-period {
+  margin: 12px 0;
+}
+.adv-price-period strong {
+  color: var(--price-color);
+  font-size: 21px;
+  margin-left: 6px;
+}
+.adv-price-summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  margin: 10px 0 14px;
+  color: #566e87;
+  font-size: 12px;
+}
+.adv-price-summary dd {
+  margin: 2px 0 0;
+  font-size: 14px;
+  color: #173954;
+  font-weight: 600;
+}
+.adv-price-inspect {
+  padding: 8px 12px;
+  background: #f1f6fc;
+  border-radius: 6px;
+  color: #1a456d;
+}
+.adv-price-inspect span {
+  font-weight: 600;
+}
+.adv-price-grid {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px;
+  color: #52677f;
+  font-size: 12px;
+  margin: 26px 9px 14px 0;
+}
+.adv-price-axis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  text-align: right;
+  line-height: 16px;
+  margin: -8px 0;
+}
+.adv-price-dates {
+  grid-column: 2;
+}
+.adv-price-plot {
+  color: var(--price-color);
+  height: clamp(136px, 29vh, 226px);
+  position: relative;
+  border-top: 1px solid #dbe4ed;
+  border-bottom: 1px solid #dbe4ed;
+  background: linear-gradient(#e5ecf4, #e5ecf4) center / 100% 1px no-repeat;
+  cursor: crosshair;
+  touch-action: pan-y;
+  user-select: none;
+}
+.adv-price-plot svg {
+  stroke-width: 2.3;
+}
+.adv-price-cursor {
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px dashed #8196ac;
+}
+.adv-price-cursor i {
+  position: absolute;
+  display: block;
+  width: 11px;
+  height: 11px;
+  margin-left: -0.5px;
+  border-radius: 50%;
+  background: var(--price-color);
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 3px #163c6715;
+  transform: translate(-50%, -50%);
+}
+.adv-price-notes {
+  line-height: 1.65;
+}
+.adv-price-notes span {
+  display: block;
+}
+.adv-price-nav {
+  margin-top: 18px;
+}
+.adv-price-nav .ant-btn {
+  min-height: 38px;
+}

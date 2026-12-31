@@ -185,6 +185,7 @@ def test_append_only_checked_workpaper_and_legacy(tmp_path, monkeypatch):
     with TestClient(app) as client:
         assert "workpaper" not in client.get(prefix).json()[0]
         assert client.get(f"{prefix}/{legacy['id']}/workpaper").status_code == 404
+        assert client.get(f"{prefix}/{legacy['id']}/trends").status_code == 404
         for suffix in ("", "&download=json", "&download=csv", "&download=xlsx"):
             assert client.get(url + "?portfolio_id=wrong" + suffix).status_code == 404
         assert client.get(url + "?download=unknown").status_code == 422
@@ -202,9 +203,11 @@ def test_append_only_checked_workpaper_and_legacy(tmp_path, monkeypatch):
         with store.connection(write=True) as db:
             db.execute("UPDATE advisory_signals SET data=json_set(data,'$.run_id','other') WHERE id=?", (first["id"],))
         assert client.get(url).status_code == 409
+        assert client.get(f"{prefix}/{first['id']}/trends").status_code == 409
         with store.connection(write=True) as db:
             db.execute("UPDATE advisory_workpapers SET payload=?", (b"{}",))
         url2 = f"{prefix}/{extra['id']}/workpaper"
+        assert client.get(f"{prefix}/{extra['id']}/trends").status_code == 409
         for suffix in ("", "?download=xlsx", "?download=csv"):
             assert client.get(url2 + suffix).status_code == 409
     with pytest.raises(Conflict):

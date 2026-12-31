@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Alert, Button, Spin, Tag } from 'antd';
 import { advisoryRequest, scoped } from './advisoryApi';
 import { formatNumber as num, formatPercent as pct } from './advisoryLogic';
+import { TrendButton, TrendDialog, usePriceTrends } from './PriceTrend';
+import type { TrendScope } from './advisoryTrends';
 
 type Security = { symbol: string; name: string };
 type Candidate = Security & {
@@ -48,9 +50,39 @@ export type Diagnostics = {
 
 const regimeText = { cold: '冷市', warm: '温市', hot: '热市' };
 
-export function MarketPanel({ data, historical }: { data: Diagnostics; historical: boolean }) {
+type PanelProps = TrendScope & { data: Diagnostics; historical: boolean };
+
+export function MarketPanel(props: PanelProps) {
+  const { portfolioId, signal } = props;
+  // A refreshed observation can replace the previous signal on the same date.
+  return (
+    <MarketSnapshot
+      key={[portfolioId, signal.id, signal.workpaper_digest, signal.trade_date].join(':')}
+      {...props}
+    />
+  );
+}
+
+export function MarketDetails(props: PanelProps) {
+  const [open, setOpen] = useState(false);
+  return (
+    <details className="adv-source" onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary>当日指数、持仓与排名</summary>
+      {open && <MarketPanel {...props} />}
+    </details>
+  );
+}
+
+function MarketSnapshot({ data, historical, portfolioId, signal }: PanelProps) {
   const [expanded, setExpanded] = useState(false);
+  const [stock, setStock] = useState<Security>();
+  const { batch, loading, failed, retry } = usePriceTrends({ portfolioId, signal });
   const { index, ranking, holdings, last_rebalance: prior } = data;
+  const enabled = !!signal.workpaper_digest;
+  const rankedSymbols = new Set(ranking.map((s) => s.symbol));
+  const stocks = [...ranking, ...holdings.filter((s) => !rankedSymbols.has(s.symbol))];
+  const available = stocks.filter((s) => batch?.series[s.symbol]?.closes.some((v) => v !== null));
+  const controls = { batch, loading, onOpen: setStock };
   const top = ranking.slice(0, data.target_count);
   const overlap = top.filter((r) => r.held);
   const rows = expanded ? ranking : ranking.slice(0, 10);
@@ -139,16 +171,29 @@ export function MarketPanel({ data, historical }: { data: Diagnostics; historica
           <div className="adv-compare">
             <div>
               <b>模拟仓持有 · {holdings.length} 只</b>
-              <div>
-                {holdings.map((s) => (
-                  <span
-                    key={s.symbol}
-                    title={s.symbol + ' · ' + num(s.shares, 0) + ' 股'}
-                    className={s.rank && s.rank <= data.retention_limit ? 'matched' : ''}
-                  >
-                    {s.name}
-                  </span>
-                ))}
+              {enabled && holdings.length > 0 && <small>近一个月走势</small>}
+              <div className={enabled ? 'adv-held-trends' : ''}>
+                {holdings.map((s) =>
+                  enabled ? (
+                    <TrendButton
+                      key={s.symbol}
+                      security={s}
+                      holding={{
+                        shares: s.shares,
+                        retained: s.rank !== null && s.rank <= data.retention_limit,
+                      }}
+                      {...controls}
+                    />
+                  ) : (
+                    <span
+                      key={s.symbol}
+                      title={s.symbol + ' · ' + num(s.shares, 0) + ' 股'}
+                      className={s.rank && s.rank <= data.retention_limit ? 'matched' : ''}
+                    >
+                      {s.name}
+                    </span>
+                  ),
+                )}
                 {!holdings.length && '空仓'}
               </div>
             </div>
@@ -218,7 +263,7 @@ export function MarketPanel({ data, historical }: { data: Diagnostics; historica
             </p>
           </details>
         </div>
-        <div className="adv-ranking">
+        <div className={enabled ? 'adv-ranking with-trends' : 'adv-ranking'}>
           <div className="adv-panel-heading">
             <div>
               <h2>
@@ -232,13 +277,38 @@ export function MarketPanel({ data, historical }: { data: Diagnostics; historica
               </Button>
             )}
           </div>
-          <table aria-label="入选股票及评分">
+          {enabled && (
+            <div className="adv-trend-caption" role="status">
+              {failed ? (
+                <>
+                  该日行情快照暂不可用。
+                  <Button type="link" size="small" onClick={retry}>
+                    重试
+                  </Button>
+                </>
+              ) : batch ? (
+                <>
+                  <span>
+                    {batch.dates[0]} 至 {batch.trade_date}　不复权收盘价
+                  </span>
+                  {available.length > 0 && <span>点按走势查看每日价格</span>}
+                  {available.length < stocks.length && (
+                    <span>{stocks.length - available.length} 只股票暂无有效行情</span>
+                  )}
+                </>
+              ) : (
+                '正在读取近一个月的收盘价…'
+              )}
+            </div>
+          )}
+          <table aria-label="入选股票及评分" className={enabled ? 'has-trends' : ''}>
             <thead>
               <tr>
                 <th>排名</th>
                 <th>证券</th>
                 <th>收盘</th>
-                <th>PB</th>
+                {enabled && <th className="adv-trend-cell">近一月走势</th>}
+                <th className="adv-pb">PB</th>
                 <th className="adv-roa">ROA (%)</th>
                 <th>评分</th>
               </tr>
@@ -257,7 +327,12 @@ export function MarketPanel({ data, historical }: { data: Diagnostics; historica
                     <small>{r.symbol}</small>
                   </td>
                   <td>{num(r.price)}</td>
-                  <td>{num(r.pb)}</td>
+                  {enabled && (
+                    <td className="adv-trend-cell">
+                      <TrendButton security={r} {...controls} />
+                    </td>
+                  )}
+                  <td className="adv-pb">{num(r.pb)}</td>
                   <td className="adv-roa">{num(r.roa, 4)}</td>
                   <td>{num(r.score, 5)}</td>
                 </tr>
@@ -267,6 +342,15 @@ export function MarketPanel({ data, historical }: { data: Diagnostics; historica
           {!rows.length && <p>未筛选出满足条件的候选。</p>}
         </div>
       </div>
+      {stock && batch && (
+        <TrendDialog
+          stock={stock}
+          stocks={available}
+          batch={batch}
+          onSelect={setStock}
+          onClose={() => setStock(undefined)}
+        />
+      )}
     </section>
   );
 }
