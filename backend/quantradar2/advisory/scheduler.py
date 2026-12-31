@@ -79,4 +79,8 @@ class AdvisoryScheduler:
         if self.store.accepted_formal(portfolio["id"], status["today"]):
             return "当日正式建议已推送"
         signal = self.engine.run(portfolio["id"], send_feishu=True, now=now, automatic=True)
+        if signal.get("pending_data"):
+            return signal["body"]
+        if signal["kind"] == "warning" and signal["feishu_status"] == "suppressed":
+            return "当日已推送预警，最新核验结果仅更新到工作台"
         return f"{signal['kind']} · {signal['feishu_status']}"

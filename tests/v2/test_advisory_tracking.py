@@ -23,6 +23,8 @@ SRC = "def initialize(context):\r\n    pass\r\n"
 
 @pytest.fixture
 def tracking_app(tmp_path, monkeypatch):
+    # The user's legacy delivery DB and DPAPI binding must never seed a test portfolio.
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
     runtime = Runtime(tmp_path, tmp_path / "offline.env")
     research = Store(tmp_path / "metadata.sqlite3")
     strategy = research.save_strategy("独立策略", SRC)

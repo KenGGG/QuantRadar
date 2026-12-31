@@ -381,6 +381,19 @@ def test_verified_run_renders_typed_items(app, monkeypatch, tmp_path, day, kind)
     assert result["diagnostics"]["index"]["position_pct"] == 50
     assert not result["diagnostics"]["partial"]
     assert result["diagnostics"]["next_rebalance_date"] == "2027-01-04"
+    # Store a complete local comparison day with a different leader. An unsent
+    # observation is not a delivered simulation checkpoint.
+    from copy import deepcopy
+    prior = deepcopy(paper)
+    yesterday = data["calendar"][-2]
+    prior.update(trade_date=yesterday, next_session=day, run_id="b" * 32,
+                 closes=[dict(day=str(d.date()), close=10) for d in pd.date_range(end=yesterday, periods=220)])
+    trace = {r["symbol"]: r for r in prior["rows"]}
+    trace["600001.SH"]["facts"]["pb_mrq"] = 0.4
+    engine.rankings({k: r["facts"] for k, r in trace.items() if r["base"]}, "cold", trace)
+    assert trace["600001.SH"]["rank"] == 1
+    app.store.add_signal(app.store.portfolio(), yesterday, yesterday + "T18:00:00+08:00",
+                         report("hold") | dict(workpaper=prior, run_id=prior["run_id"]))
     provider.financial[(0, 0)][1] = 20270101
     with pytest.raises(engine.FinancialGap) as info:
         engine.calculate(runtime, run_id, day, "盘后建议")
@@ -404,6 +417,8 @@ def test_verified_run_renders_typed_items(app, monkeypatch, tmp_path, day, kind)
     assert saved["counts"]["missing"] == 1 and first_main(saved)["score"] is None
     assert not saved["complete_for_delivery"] and first_main(saved)["reasons"] == ["公告日晚于计算日"]
     assert "241/242" in app.sends[0] and "600001" not in app.sends[0] and "评分前五" not in app.sends[0]
+    assert "排名变化原因" not in app.sends[0] and "第 1 名" not in app.sends[0]
+    assert warning["diagnostics"]["rank_changes"]["partial"]
     provider.financial[(0, 0)][1] = 20261030
     accepted = app.engine.run(send_feishu=True, now=stamp)
     assert accepted["kind"] == kind and accepted["feishu_status"] == "accepted"
@@ -411,6 +426,11 @@ def test_verified_run_renders_typed_items(app, monkeypatch, tmp_path, day, kind)
     assert app.store.workpaper(warning["id"], PORTFOLIO_ID) == saved
     assert first_main(app.store.workpaper(accepted["id"], PORTFOLIO_ID))["rank"] == 1
     assert "数据补齐更新" in app.sends[-1] and "评分前五" in app.sends[-1]
+    assert "排名变化原因" in app.sends[-1] and yesterday in app.sends[-1]
+    assert "第 2 名→第 1 名" in app.sends[-1] and "PB 0.40→0.50" in app.sends[-1]
+    preview = app.client.get(f"{URL}/signals/{accepted['id']}/card").json()
+    assert preview == feishu.validate_card(app.sends[-1], accepted).preview
+    assert [g["label"] for g in preview["groups"]].count("排名变化原因") == 1
     app.engine.run(send_feishu=True, now=stamp)
     assert len(app.sends) == 2
     if kind == "plan":
@@ -461,7 +481,7 @@ def test_auto_checks_reuse_receipts_and_changes_do_not_post_twice(app, monkeypat
     rows = app.store.signals(PORTFOLIO_ID)
     assert len(rows) == 1 and rows[0]["feishu_status"] == "accepted"
     monkeypatch.setattr(app.engine, "_report", lambda *_: report("warning") | {"body": "第二个数据缺口"})
-    app.scheduler.tick(NOW)
+    assert "最新核验结果仅更新到工作台" in app.scheduler.tick(NOW)
     rows = app.store.signals(PORTFOLIO_ID)
     assert len(rows) == 2 and rows[0]["body"] == "第二个数据缺口"
     assert rows[0]["feishu_status"] == "suppressed" and rows[0]["feishu_sent_at"] is None

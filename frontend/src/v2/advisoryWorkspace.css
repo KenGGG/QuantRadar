@@ -304,6 +304,22 @@
   padding: 1px 4px;
   border-radius: 3px;
 }
+.adv-rank-changes {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #e5eaf0;
+  color: #304965;
+  line-height: 1.65;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.adv-rank-changes p {
+  margin: 5px 0;
+}
+.adv-rank-changes p:first-of-type {
+  color: #526b82;
+}
 .adv-source {
   margin-top: 10px;
   font-size: 13px;

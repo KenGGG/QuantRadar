@@ -57,6 +57,12 @@ def layout(body, signal=None):
             key = "说明"
         elif alert:
             key = "待核验数据"
+        elif line == "排名变化原因" and kind in {"plan", "hold", "notice"}:
+            groups.append(dict(label=line, lines=[]))
+            continue
+        elif (groups and groups[-1]["label"] == "排名变化原因"
+              and (not groups[-1]["lines"] or line.startswith("• "))):
+            key = "排名变化原因"
         elif line.startswith(("评分前五", "第 6 至 10 名")):
             key = "候选排名"
         elif re.match(r"\d{6}\.(SH|SZ|BJ)\b", line):
