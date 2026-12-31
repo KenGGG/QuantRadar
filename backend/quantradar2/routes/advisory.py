@@ -13,6 +13,7 @@ from ..advisory import PORTFOLIO_ID, Conflict
 from ..advisory import calendar_rules as calendar, feishu, tracking
 from ..advisory.engine import AdvisoryEngine, performance
 from ..advisory.store import AdvisoryStore
+from ..advisory.trends import monthly_trends
 from ..advisory.workpaper_export import csv_bytes, workbook_bytes
 
 Money = Annotated[float, Field(ge=0, allow_inf_nan=False, le=1e15)]
@@ -226,6 +227,12 @@ def build_router(store, runtime, scheduler=None):
             return Response(checked(workbook_bytes, runtime, paper), headers=headers,
                             media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
         return JSONResponse(paper, headers=headers)
+
+    @router.get("/signals/{signal_id}/trends")
+    def read_trends(signal_id: str, portfolio_id: str = PORTFOLIO_ID):
+        paper = checked(advisory.workpaper, signal_id, portfolio_id)
+        data = checked(monthly_trends, runtime, signal_id, paper)
+        return JSONResponse(data, headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"})
 
     @router.get("/signals/{signal_id}/card")
     def card_preview(signal_id: str, portfolio_id: str = PORTFOLIO_ID):

@@ -40,7 +40,7 @@ import {
   type Side,
 } from './advisoryLogic';
 import { advisoryRequest, scoped, type Portfolio } from './advisoryApi';
-import { MarketPanel, FeishuPreview, type Diagnostics } from './AdvisoryMarket';
+import { MarketPanel, MarketDetails, FeishuPreview, type Diagnostics } from './AdvisoryMarket';
 import './advisory.css';
 
 type ID = string | number;
@@ -971,6 +971,8 @@ export default function AdvisoryCenter({
       )}
       {observation?.diagnostics && !isSnapshot && (
         <MarketPanel
+          signal={observation}
+          portfolioId={portfolioId}
           data={observation.diagnostics}
           historical={observation.id !== latest?.id || observation.trade_date !== market.today}
         />
@@ -1305,13 +1307,13 @@ export default function AdvisoryCenter({
             />
           )}
           {modal.signal.diagnostics && (
-            <details className="adv-source">
-              <summary>当日指数、持仓与排名</summary>
-              <MarketPanel
+              <MarketDetails
+                key={modal.signal.id}
+                signal={modal.signal}
+                portfolioId={portfolioId}
                 data={modal.signal.diagnostics}
-                historical={modal.signal.trade_date !== market.today}
+                historical={modal.signal.id !== latest?.id || modal.signal.trade_date !== market.today}
               />
-            </details>
           )}
         </Modal>
       )}

@@ -343,7 +343,9 @@ function HistoryRow({ signal: s, id }: { signal: Signal; id: string }) {
         <>
           <FeishuPreview signalId={s.id} portfolioId={id} />
           {s.diagnostics && <Workpaper signal={s} portfolioId={id} compact historical />}
-          {s.diagnostics && <MarketPanel data={s.diagnostics} historical />}
+          {s.diagnostics && (
+            <MarketPanel data={s.diagnostics} signal={s} portfolioId={id} historical />
+          )}
           <pre className="adv-raw">{s.body}</pre>
         </>
       )}
