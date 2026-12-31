@@ -131,7 +131,9 @@ def create_app(runtime=None,worker=True,*,decision_data=None,ui_build=None,hub_r
         from fastapi.staticfiles import StaticFiles
         app.mount("/assets",StaticFiles(directory=build/"assets"),name="v2-assets")
         @app.get("/")
-        def index():return FileResponse(build/"v2.html",media_type="text/html")
+        def index():
+            # A bookmarked dashboard must pick up the current hashed assets after a release.
+            return FileResponse(build/"v2.html", media_type="text/html", headers={"Cache-Control": "no-cache"})
         if (build/"favicon.ico").is_file():
             @app.get("/favicon.ico")
             def favicon():return FileResponse(build/"favicon.ico")

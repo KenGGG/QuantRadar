@@ -117,7 +117,11 @@ def test_spa_and_after_close_redirect_are_public_on_lan(runtime, tmp_path):
     (assets / "app.js").write_text("console.log('loaded')", encoding="utf-8")
     app = create_app(runtime, worker=False, ui_build=build)
     with TestClient(app, base_url=LAN_URL) as client:
-        for path in ("/", "/favicon.ico", "/assets/app.js"):
+        for path in ("/", "/?section=advisory"):
+            response = client.get(path)
+            assert response.status_code == 200
+            assert response.headers["cache-control"] == "no-cache"
+        for path in ("/favicon.ico", "/assets/app.js"):
             assert client.get(path).status_code == 200
         response = client.get("/after-close", follow_redirects=False)
         assert response.status_code == 302
