@@ -43,6 +43,7 @@ export type Diagnostics = {
   next_rebalance_date?: string | null;
   last_rebalance: { date: string; complete: number; pool: number };
   partial: boolean;
+  rank_changes?: { summary: string; lines: string[] };
 };
 
 const regimeText = { cold: '冷市', warm: '温市', hot: '热市' };
@@ -176,6 +177,23 @@ export function MarketPanel({ data, historical }: { data: Diagnostics; historica
             月初首个交易日才调仓，目标 {data.target_count} 只。已有持股进入前 {data.retention_limit}{' '}
             可保留，还需复核涨停保护与开盘条件。
           </p>
+          {data.rank_changes && (
+            <section className="adv-rank-changes" aria-label="排名变化原因">
+              <strong>排名变化原因</strong>
+              <p>{data.rank_changes.summary}</p>
+              {data.rank_changes.lines.slice(0, 3).map((line, i) => (
+                <p key={i}>{line}</p>
+              ))}
+              {data.rank_changes.lines.length > 3 && (
+                <details className="adv-source" key={data.as_of}>
+                  <summary>还有 {data.rank_changes.lines.length - 3} 只变动</summary>
+                  {data.rank_changes.lines.slice(3).map((line, i) => (
+                    <p key={i}>{line}</p>
+                  ))}
+                </details>
+              )}
+            </section>
+          )}
           <details className="adv-source">
             <summary>查看模拟仓股数与评分口径</summary>
             {holdings.map((s) => (

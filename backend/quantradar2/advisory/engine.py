@@ -12,7 +12,7 @@ from threading import Lock
 from .. import qmt_files
 from ..storage import Store
 from . import BASELINE_ID, PORTFOLIO_ID, REVISION_ID, STRATEGY_ID, Conflict
-from . import calendar_rules as calendar, feishu, market, workpaper
+from . import calendar_rules as calendar, feishu, filing_gaps, market, rank_changes, workpaper
 from .workpaper import FIELDS, THRESHOLDS, current_facts, rankings
 
 BASE_DATE = "2026-12-28"
@@ -24,6 +24,9 @@ RUN_INPUTS = dict(start_date="2021-10-15", frequency="day", initial_cash=1_000_0
                   execution_model="daily_open_approximation")
 REGIME_LABELS = {"cold": "冷", "warm": "温", "hot": "热"}
 REFRESH_RETRY = timedelta(minutes=30)
+FEED_ATTEMPTS = 3
+FEED_COOLDOWN = timedelta(minutes=10)
+MAX_DAILY_RUNS = 3
 PENDING = "当日盘后刷新仍在运行，完成后可重新生成建议"
 
 
@@ -215,30 +218,33 @@ def regime(closes, prior):
 class FinancialGap(DataGap):
     """A missing filing can only be fixed by new source data."""
 
-    def __init__(self, data, missing, total):
+    def __init__(self, data, missing, total, *, reason=None):
         self.files = data.get("source_spec", {}).get("files", {})
         self.missing = missing
         examples = "、".join(s.split(".")[0] for s in missing[:5])
-        super().__init__(f"沪深 300 主板候选中，{total-len(missing)}/{total} 只的财务及估值指标齐全且按时公告。"
-                         f"待核验代码 {examples}")
+        super().__init__(reason or (f"沪深 300 主板候选中，{total-len(missing)}/{total} 只的财务及估值指标齐全且按时公告。"
+                                    f"待核验代码 {examples}"))
 
     def inputs_changed(self):
+        """None means the archive cannot prove whether the input changed."""
         from ..data_health import qmt_roots
         from ..dynamic_prepared import qmt
 
         if not self.files:
-            return True
+            return None
         root = qmt_roots()[0]
+        known = True
         for symbol in self.missing:
             code, market = qmt(symbol).split(".")
             for table in (7001, 7002, 7003, 7004, 7008):
                 path = root / "Finance" / market / "86400" / f"{code}_{table}.DAT"
                 if str(path) not in self.files:
-                    return True
+                    known = False
+                    continue
                 stat = path.stat() if path.exists() else None
                 if self.files[str(path)] != ([stat.st_size, stat.st_mtime_ns] if stat else None):
                     return True
-        return False
+        return False if known else None
 
 
 def checked_facts(provider, pool, day):
@@ -252,7 +258,7 @@ def shortlist(facts, state):
     return [r["symbol"] for r in rankings(facts, state)[:6]]
 
 
-def calculate(runtime, run_id, day, title, previous_runs=()):
+def calculate(runtime, run_id, day, title, previous_runs=(), *, compare=None):
     from ..dynamic_prepared import DynamicProvider, qmt
 
     names = ("strategy.py", "request.json", "effective_config.json", "selection_audit.json",
@@ -336,11 +342,14 @@ def calculate(runtime, run_id, day, title, previous_runs=()):
     # A filing-only retry can wait for changes to the financial files. Quote
     # or position failures must remain eligible for the normal data refresh.
     retry_market = bool(blocks) or not next_day
-    financial_gap = FinancialGap(data, missing, len(pool)) if missing else None
-    if financial_gap:
-        blocks.append(str(financial_gap))
+    if missing:
+        blocks.append(f"当日候选股财务及估值齐全 {len(pool) - len(missing)}/{len(pool)} 只")
+        blocks.extend(filing_gaps.details(data, missing, day))
+    monthly = filing_gaps.rebalance_missing(provider, run, audit)
     if audit["pool"] != audit["complete"]:
-        blocks.append("最近一次模拟调仓的财务数据不完整")
+        blocks.append(f"{audit['date']} 调仓时财务数据齐全 {audit['complete']}/{audit['pool']} 只")
+        if monthly:
+            blocks.extend(filing_gaps.details(data, monthly, audit["asof"]))
     if not next_day:
         blocks.append("下一交易日尚未核验")
     if next_day and next_day[:7] != day[:7] and not ranking:
@@ -363,9 +372,15 @@ def calculate(runtime, run_id, day, title, previous_runs=()):
                                getattr(provider, "manifest", {}).get("dataset_key"), blocks)
     if limits:
         paper["high_limits"] = {qmt(s): v for s, v in limits.items()}
+    if compare:
+        diagnostics["rank_changes"] = compare(paper)
     # The workpaper is available locally even when formal advice is blocked.
     if blocks:
-        gap = financial_gap if financial_gap and not retry_market else DataGap("。".join(blocks))
+        reason = "。".join(blocks)
+        if (missing or monthly) and not retry_market and (monthly or audit["pool"] == audit["complete"]):
+            gap = FinancialGap(data, sorted(set(missing + monthly)), len(pool), reason=reason)
+        else:
+            gap = DataGap(reason)
         gap.diagnostics = diagnostics
         gap.workpaper = paper
         raise gap
@@ -385,6 +400,8 @@ def calculate(runtime, run_id, day, title, previous_runs=()):
         next_five = diagnostics["ranking"][5:10]
         if next_five:
             lines.append("第 6 至 10 名 · " + "、".join(r["name"] for r in next_five))
+    if "rank_changes" in diagnostics:
+        lines.extend(rank_changes.card_lines(diagnostics["rank_changes"]))
     if kind == "plan":
         retained = set()
         for symbol, (qty, _) in sorted(held.items()):
@@ -416,37 +433,100 @@ def calculate(runtime, run_id, day, title, previous_runs=()):
                 items=items, diagnostics=diagnostics, workpaper=paper)
 
 
-def read_close_quotes(runtime, day):
-    """Ask only the local data-only feed for today's bars before freezing QMT files."""
+class QuoteUnavailable(DataGap):
+    """A retryable transport failure while reading the data-only feed."""
+
+
+class WaitingForFeed(DataGap):
+    """This check has not consumed either daily delivery slot."""
+
+
+def read_close_quotes(runtime, day, *, holdings=(), only=None):
+    """Warm native files through the local read-only feed. Never use these prices for advice."""
+    from contextlib import suppress
     from ..data_service import connect
 
-    provider = connect(runtime)
+    stage = "服务连接"
+    provider = None
     try:
+        provider = connect(runtime)
+        stage = "只读服务检查"
         raw = provider._connection.request("admin.health", {}, timeout=15)
         health = raw.get("value", raw)
         require(health.get("features") == ["data"] and health.get("backend_type") == "big_qmt",
                 "行情服务不是指定的只读大 QMT 服务")
+        stage = "交易日历查询"
         sessions = provider.get_trade_days(day, day)
         require(len(sessions) == 1 and str(sessions[0])[:10] == day, "行情日历未覆盖当日")
-        members = set(provider.get_index_stocks(INDEX, date=day))
-        require(len(members) == 300, "沪深 300 成分不完整")
-        symbols = sorted({s for s in members if s.startswith(("60", "00"))} | {INDEX, BENCHMARK})
+        if only is None:
+            stage = "沪深 300 成分查询"
+            members = set(provider.get_index_stocks(INDEX, date=day))
+            require(len(members) == 300, "沪深 300 成分不完整")
+            symbols = sorted({s for s in members if s.startswith(("60", "00"))} | set(holdings) | {INDEX, BENCHMARK})
+        else:
+            symbols = sorted(set(only))
         for offset in range(0, len(symbols), 40):
+            stage = f"收盘日线查询（第 {1 + offset // 40} 批）"
             batch = symbols[offset:offset + 40]
             frame = provider.get_price(
                 batch, start_date=day, end_date=day + " 15:00:00", frequency="daily",
                 fields=["open", "high", "low", "close", "volume"], fq="none", panel=False, fill_paused=False,
             )
-            seen = set(frame.code)
+            # A single suspended holding can produce an empty frame with no columns.
+            # Its absence is acceptable only with independent, dated zero-volume evidence.
+            require(not len(frame) or {"code", "time"} <= set(frame.columns), "收盘日线缺少代码或时间")
+            seen = set(frame.code) if len(frame) else set()
             require(len(frame) == len(seen) and seen <= set(batch)
-                    and all(str(stamp)[:10] == day for stamp in frame.time)
+                    and (not seen or all(str(stamp)[:10] == day for stamp in frame.time))
                     and all(s not in {INDEX, BENCHMARK} and workpaper.zero_volume_bar(s, day)
                             for s in set(batch) - seen),
-                    "行情服务的日线未覆盖当日候选或指数")
-        # Never use these values to construct advice. calculate() verifies the
-        # native run, closes, holdings, and the point-in-time financial snapshot.
+                    "行情服务的日线未覆盖当日候选、模拟持仓或指数")
+    except DataGap:
+        raise
+    except Exception as exc:
+        # Match the gateway's structured error codes. Its message may include connection details.
+        code = getattr(exc, "code", None)
+        native = str(exc) if type(exc) is RuntimeError else ""
+        if (isinstance(exc, TimeoutError) or code in ("BIG_QMT_GATEWAY_TIMEOUT", "REQUEST_TIMEOUT")
+                or native in ("连接 qmt server 超时", "等待远程连接就绪超时")
+                or native.startswith("big QMT gateway 请求超时")):
+            raise QuoteUnavailable(f"大 QMT {stage}超时") from None
+        if (isinstance(exc, ConnectionError) or code == "BIG_QMT_GATEWAY_UNAVAILABLE"
+                or native in ("连接已断开", "连接已停止", "remote connection 尚未启动", "writer 未初始化")
+                or native.startswith("big QMT gateway 不可用")):
+            raise QuoteUnavailable(f"大 QMT {stage}时服务暂不可用") from None
+        raise DataGap(f"大 QMT {stage}失败，请检查本机只读行情服务") from None
     finally:
-        provider._connection.close()
+        if provider is not None:
+            with suppress(Exception):
+                provider._connection.close()
+
+
+def _has_bar(symbol, day):
+    from ..dynamic_prepared import qmt
+
+    try:
+        path = calendar.daily_path(qmt(symbol))
+        return bool(path and qmt_files.read_file(path)[-1]["date"] == day)
+    except (OSError, ValueError, IndexError, KeyError):
+        return False
+
+
+def _candidate_runs(runs, day):
+    for run in runs:
+        request = run["request"]
+        if (run["revision_id"] != REVISION_ID or request.get("end_date") != day
+                or request.get("reference_date", day) != day):
+            continue
+        checked = request.get("data_check", {}).get("checked_at")
+        if not checked or not all(request.get(key) == value for key, value in RUN_INPUTS.items()):
+            continue
+        try:
+            stamp = calendar.local_time(datetime.fromisoformat(checked))
+        except (TypeError, ValueError):
+            continue
+        if stamp.date().isoformat() == day and stamp.time() >= calendar.CLOSE:
+            yield run
 
 
 class AdvisoryEngine:
@@ -455,6 +535,10 @@ class AdvisoryEngine:
         self.runtime = runtime
         self.research_store = research_store
         self._refresh_lock = Lock()
+        self._feed_day = None
+        self._feed_failures = 0
+        self._feed_retry_at = None
+        self._full_read_pending = False
 
     def research(self):
         if self.research_store is not None:
@@ -467,65 +551,125 @@ class AdvisoryEngine:
         research = self.research()
         return research, research.revision_runs(REVISION_ID, day)
 
-    def _queue_refresh(self, research, day):
+    def _warm_quotes(self, day, automatic, now=None):
+        from ..dynamic_prepared import jq
+
+        if not self.runtime.data_config.is_file():
+            return
+        if self._feed_day != day:
+            self._feed_day, self._feed_failures = day, 0
+            self._feed_retry_at, self._full_read_pending = None, False
+        now = calendar.local_time(now)
+        if automatic and self._feed_retry_at and now < self._feed_retry_at:
+            raise WaitingForFeed(f"行情服务暂不可用，{self._feed_retry_at:%H:%M} 后再核验")
+        try:
+            paper = self.store.latest_observation(PORTFOLIO_ID, REVISION_ID, day)
+            if paper and paper["strategy_sha256"] != SOURCE_SHA:
+                paper = None
+        except (ValueError, KeyError, TypeError, IndexError):
+            paper = None
+        if paper:
+            held = {jq(h["symbol"]) for h in paper["holdings"]}
+        else:
+            # The first run after installation may not have a local observation yet.
+            held = set()
+            path = self.runtime.run_dir(BASELINE_ID)
+            if (path / "completion.json").is_file():
+                files = verified_files(path, ("daily_positions.csv", "daily_records.csv"))
+                held = set(account(files, BASE_DATE)[0])
+        try:
+            # If an earlier batch failed, the index file alone cannot certify the remaining batches.
+            if self._full_read_pending or day not in calendar.index_days():
+                self._full_read_pending = True
+                read_close_quotes(self.runtime, day, holdings=held)
+                self._full_read_pending = False
+            else:
+                check = held | {INDEX}
+                if paper and paper["trade_date"] == day:
+                    check.update(jq(r["symbol"]) for r in paper["rows"] if r["status"] == "unknown")
+                missing = {symbol for symbol in check if not _has_bar(symbol, day)}
+                if missing:
+                    read_close_quotes(self.runtime, day, only=missing)
+        except QuoteUnavailable as error:
+            if not automatic:
+                raise
+            self._feed_failures += 1
+            if self._feed_failures < FEED_ATTEMPTS:
+                raise WaitingForFeed(f"{error}，下一轮自动重试（{self._feed_failures}/{FEED_ATTEMPTS}）") from None
+            self._feed_retry_at = now + FEED_COOLDOWN
+            if self._feed_failures > FEED_ATTEMPTS:
+                raise WaitingForFeed(f"{error}，{self._feed_retry_at:%H:%M} 后再核验") from None
+            raise DataGap(f"连续 {FEED_ATTEMPTS} 次读取行情服务失败，最近一次为{error}。请检查本机大 QMT 服务") from None
+        except DataGap:
+            self._feed_failures, self._feed_retry_at = 0, None
+            raise
+        self._feed_failures, self._feed_retry_at = 0, None
+
+    def _queue_refresh(self, research, day, *, automatic=False, now=None):
         from ..auto_plan import resolve_requirements
         from ..research_check import assess, require as require_data
 
-        revision = research.revision(REVISION_ID)
-        source = revision["source"].replace("\r\n", "\n")
-        require(revision["strategy_id"] == STRATEGY_ID and sha256(source.encode()).hexdigest() == SOURCE_SHA,
-                "策略版本与已确认修订不符")
-        plan, origin = resolve_requirements(source, None, {}, BENCHMARK)
-        if self.runtime.data_config.is_file() and day not in calendar.index_days():
-            read_close_quotes(self.runtime, day)
-        request = RUN_INPUTS | dict(end_date=day, reference_date=day, refresh_data=True,
-                                   strategy_name=research.strategy(STRATEGY_ID)["name"],
-                                   data_requirements=plan, data_requirements_origin=origin)
-        request["data_check"] = require_data(assess(source, request, plan))
-        return research.create_run(REVISION_ID, request)["id"]
+        stage = "白马策略版本核验"
+        try:
+            revision = research.revision(REVISION_ID)
+            source = revision["source"].replace("\r\n", "\n")
+            require(revision["strategy_id"] == STRATEGY_ID and sha256(source.encode()).hexdigest() == SOURCE_SHA,
+                    "策略版本与已确认修订不符")
+            stage = "白马策略数据需求解析"
+            plan, origin = resolve_requirements(source, None, {}, BENCHMARK)
+            stage = "收盘行情预检"
+            self._warm_quotes(day, automatic, now)
+            stage = "盘后模拟数据检查"
+            request = RUN_INPUTS | dict(end_date=day, reference_date=day, refresh_data=True,
+                                       strategy_name=research.strategy(STRATEGY_ID)["name"],
+                                       data_requirements=plan, data_requirements_origin=origin)
+            request["data_check"] = require_data(assess(source, request, plan))
+            stage = "盘后模拟任务提交"
+            return research.create_run(REVISION_ID, request)["id"]
+        except DataGap:
+            raise
+        except Exception:
+            raise DataGap(f"{stage}失败，请在工作台核对任务和数据状态") from None
 
     def _report(self, portfolio, status, refresh, automatic):
         day = status["today"]
         name = " ".join(portfolio["strategy_name"].split())[:64]
         title = f"{name} · 模拟仓 · {day} 盘后建议 · v{portfolio['revision_number']}"
         run_id = diagnostics = paper = None
+        new_filings = False
+        stage = "盘后任务读取"
         try:
             require(status["can_push_now"], status["reason"])
             if portfolio["tracking_mode"] == "snapshot":
                 from .tracking import snapshot
+                stage = "当日模拟仓快照核验"
                 return snapshot(self.store, self.research(), self.runtime, portfolio, day)
             require(day > BASE_DATE, "该日未晚于已确认模拟基准")
             with self._refresh_lock:
                 research, runs = self._runs(day)
-                candidates = []
-                for run in runs:
-                    request = run["request"]
-                    if run["revision_id"] != REVISION_ID or request.get("end_date") != day:
-                        continue
-                    checked = request.get("data_check", {}).get("checked_at")
-                    if not checked:
-                        continue
-                    stamp = calendar.local_time(datetime.fromisoformat(checked))
-                    if stamp.date().isoformat() == day and stamp.time() >= calendar.CLOSE and all(
-                        request.get(key) == value for key, value in RUN_INPUTS.items()
-                    ):
-                        candidates.append(run)
+                candidates = list(_candidate_runs(runs, day))
                 pending = next((r for r in candidates if r["status"] in
                                 {"QUEUED", "STARTING", "RUNNING", "PREPARING", "FINALIZING"}), None)
                 if pending:
                     run_id = pending["id"]
                     raise DataGap(PENDING)
                 if refresh or (automatic and not candidates):
-                    run_id = self._queue_refresh(research, day)
+                    run_id = self._queue_refresh(research, day, automatic=automatic,
+                                                 now=datetime.fromisoformat(status["now"]))
                     raise DataGap(PENDING)
                 latest = candidates[0] if candidates else None
                 require(latest is not None, "缺少通过核验的当日盘后模拟运行，请核对本地 QMT 数据并刷新")
                 run_id = latest["id"]
                 require(latest["status"] == "SUCCEEDED", "当日盘后模拟运行失败，请核对本地 QMT 数据并刷新")
+            stage = "冻结行情与模拟仓核验"
             # Verify continuity through the most recent previously accepted formal close.
             previous = self.store.previous_close(portfolio["id"], BASE_DATE, day)
             checkpoints = [previous] if previous else []
-            return calculate(self.runtime, run_id, day, title, checkpoints)
+            return calculate(self.runtime, run_id, day, title, checkpoints,
+                             compare=lambda paper: rank_changes.comparison(self.store, portfolio, paper))
+        except WaitingForFeed as error:
+            return dict(run_id=None, kind="warning", market_regime=None, title=title,
+                        items=[], body=str(error), pending_data=True)
         except DataGap as error:
             reason = str(error)
             diagnostics = getattr(error, "diagnostics", None)
@@ -533,36 +677,44 @@ class AdvisoryEngine:
             if automatic and isinstance(error, FinancialGap):
                 try:
                     # Skip expensive full replays while the missing filings are unchanged.
-                    automatic = error.inputs_changed()
+                    changed = error.inputs_changed()
+                    automatic = changed is not False
+                    new_filings = changed is True
                 except (OSError, ValueError, IndexError):
                     pass
         except Exception:
             # I/O, parser and provider errors can contain paths or connection details.
-            reason = "本地 QMT 行情、财务或模拟仓文件缺失，或未通过校验"
+            reason = f"{stage}失败，请检查工作台中的运行记录和数据状态"
         if automatic and run_id and reason != PENDING:
-            self._retry_stale_run(day, status["now"], run_id)
+            self._retry_stale_run(day, status["now"], run_id, new_filings=new_filings)
         details, state = [], None
         if diagnostics:
             state = diagnostics["index"]["regime"]
             details.append(market.index_line(diagnostics))
             audit = diagnostics["last_rebalance"]
-            if audit["complete"] != audit["pool"]:
+            if not paper and audit["complete"] != audit["pool"]:
                 details.append(f"{audit['date']} 调仓数据覆盖 {audit['complete']}/{audit['pool']}。")
-        lines = [f"【数据预警】{title}", *details, f"{reason}。", "本次暂停输出操作建议，不沿用旧名单。"]
+        reasons = [f"{reason}。"]
+        if paper:
+            reasons = [f"{block}。" for block in paper["blockers"]]
+        lines = [f"【数据预警】{title}", *details, *reasons, "本次暂停输出操作建议，不沿用旧名单。"]
         return dict(run_id=run_id, kind="warning", market_regime=state, title=title, items=[],
                     diagnostics=diagnostics, workpaper=paper, body="\n".join(lines))
 
-    def _retry_stale_run(self, day, now, run_id):
+    def _retry_stale_run(self, day, now, run_id, *, new_filings=False):
         try:
             with self._refresh_lock:
                 research, runs = self._runs(day)
-                latest = next((r for r in runs if r["revision_id"] == REVISION_ID and
-                               r["request"].get("end_date") == day), None)
-                if latest is None or latest["id"] != run_id:
+                candidates = list(_candidate_runs(runs, day))
+                # A verified change to the missing files is a new input, not a blind retry.
+                if (not candidates or candidates[0]["id"] != run_id
+                        or (len(candidates) >= MAX_DAILY_RUNS and not new_filings)
+                        or candidates[0]["status"] not in {"SUCCEEDED", "FAILED", "INTERRUPTED"}):
                     return
+                latest = candidates[0]
                 stamp = latest.get("finished_at") or latest["created_at"]
                 if datetime.fromisoformat(now) - calendar.local_time(datetime.fromisoformat(stamp)) >= REFRESH_RETRY:
-                    self._queue_refresh(research, day)
+                    self._queue_refresh(research, day, automatic=True, now=datetime.fromisoformat(now))
         except Exception:
             # Preserve the original verification warning if retry cannot be queued.
             return
@@ -576,15 +728,19 @@ class AdvisoryEngine:
             raise Conflict(calendar.BLOCKED)
         report = self._report(portfolio, status, refresh_data, automatic)
         is_pending = report["kind"] == "warning" and PENDING in report["body"]
-        if automatic and is_pending:
+        if report.get("pending_data") or (automatic and is_pending):
             return dict(id=None, portfolio_id=portfolio["id"], trade_date=status["today"],
                         generated_at=status["now"], strategy_name=portfolio["strategy_name"],
-                        revision_id=portfolio["revision_id"], feishu_status="pending_run",
+                        revision_id=portfolio["revision_id"],
+                        feishu_status="pending_data" if report.get("pending_data") else "pending_run",
                         feishu_sent_at=None, feishu_code=None, feishu_error=None,
                         linked_execution_count=0, **report)
         if is_pending:
             report["pending_run"] = True
         signal = self.store.add_signal(portfolio, status["today"], status["now"], report, automatic=automatic)
+        if automatic and signal["feishu_status"] == "suppressed":
+            # The accepted receipt belongs to an older warning. Keep this observation distinct.
+            return signal
         if send_feishu and not is_pending:
             try:
                 return self.push(signal["id"], now=now, strict=False, portfolio_id=portfolio_id)

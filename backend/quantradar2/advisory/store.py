@@ -293,6 +293,34 @@ class AdvisoryStore:
             raise Conflict("底稿与当前组合或运行记录不一致")
         return paper | dict(digest=row["digest"])
 
+    def rank_baseline(self, portfolio_id, revision_id, day):
+        """Prefer exactly what was delivered. Never replace a broken receipt with a preview."""
+        with self.connection() as db:
+            row = db.execute("""
+                SELECT s.id, s.kind, EXISTS(
+                    SELECT 1 FROM advisory_deliveries d WHERE d.signal_id=s.id AND d.status='accepted'
+                ) AS delivered
+                FROM advisory_signals s
+                WHERE s.portfolio_id=? AND s.trade_date=? AND json_extract(s.data,'$.revision_id')=?
+                AND (s.kind IN ('hold','plan') OR
+                    (s.kind='warning' AND json_extract(s.data,'$.workpaper_digest') IS NOT NULL))
+                ORDER BY s.kind!='warning' DESC, delivered DESC, s.generated_at DESC, s.rowid DESC LIMIT 1
+                """, (portfolio_id, day, revision_id)).fetchone()
+        if row is None:
+            return None, False
+        paper = self.workpaper(row["id"], portfolio_id)
+        return paper, bool(row["delivered"] and row["kind"] != "warning")
+
+    def latest_observation(self, portfolio_id, revision_id, day):
+        """Refresh hints only. The latest known holdings can outlive index membership."""
+        with self.connection() as db:
+            row = db.execute("""
+                SELECT id FROM advisory_signals WHERE portfolio_id=? AND trade_date<=?
+                AND json_extract(data,'$.revision_id')=? AND json_extract(data,'$.workpaper_digest') IS NOT NULL
+                ORDER BY trade_date DESC, generated_at DESC, rowid DESC LIMIT 1
+                """, (portfolio_id, day, revision_id)).fetchone()
+        return self.workpaper(row["id"], portfolio_id) if row else None
+
     def previous_close(self, portfolio_id, baseline, day):
         # History can contain many intraday previews and warnings.
         with self.connection() as db:

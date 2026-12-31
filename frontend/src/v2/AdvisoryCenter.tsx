@@ -1270,6 +1270,7 @@ export default function AdvisoryCenter({
         <Modal
           open
           title={modal.signal.title}
+          className="adv-signal-modal"
           onCancel={() => setModal(undefined)}
           footer={null}
           width={760}
@@ -1284,7 +1285,7 @@ export default function AdvisoryCenter({
             <Alert type="warning" showIcon message={modal.signal.feishu_error} />
           )}
           <FeishuPreview
-            key={modal.signal.id}
+            key={`feishu-${modal.signal.id}`}
             signalId={modal.signal.id}
             portfolioId={portfolioId}
           />
@@ -1294,7 +1295,7 @@ export default function AdvisoryCenter({
           </details>
           {modal.signal.diagnostics && (
             <Workpaper
-              key={modal.signal.id}
+              key={`workpaper-${modal.signal.id}`}
               signal={modal.signal}
               portfolioId={portfolioId}
               compact

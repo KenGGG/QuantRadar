@@ -112,16 +112,28 @@
 }
 .adv-stack {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   width: 100%;
 }
 .adv-signal {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: 10px;
   border: 1px solid #dce5ef;
 }
 .adv-signal .adv-panel-heading {
   padding: 12px 12px 0;
+}
+.adv-signal-modal .ant-modal-title {
+  padding-inline-end: 30px;
+  overflow-wrap: anywhere;
+}
+.adv-signal .adv-panel-heading > * {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 .adv-signal > .ant-alert {
   margin: 0 12px;
