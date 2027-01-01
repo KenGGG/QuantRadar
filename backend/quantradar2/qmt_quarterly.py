@@ -60,7 +60,10 @@ def checked_rows(table, path, parsed, earliest=None):
     if table == 7004 and parsed and len(raw) == stride * (len(parsed) + 1):
         tail_period, tail_announcement = unpack_from('<2q', raw, len(parsed) * stride + offset)
         if 0 < tail_period < 631_152_000_000:
-            _raw_day(tail_announcement, 'announcement')
+            # The omitted period and its announcement can both predate
+            # 1990. Never expose either as a usable historical filing.
+            if not 0 < tail_announcement < 631_152_000_000:
+                _raw_day(tail_announcement, 'announcement')
             raw = raw[:len(parsed) * stride]
     if len(raw) != stride * len(parsed):
         raise ValueError(f'Unexpected QMT {table} record size')

@@ -183,10 +183,14 @@ def _settle(order, frames, index, account, layer):
     )
 
 
-def _equity(account, bars):
+def _check_holdings(account, bars):
     missing = account.shares.keys() - bars.keys()
     if missing:
         raise market.SnapshotError("缺持仓行情，暂停执行对照：" + "、".join(sorted(missing)))
+
+
+def _equity(account, bars):
+    _check_holdings(account, bars)
     return account.cash + sum(quantity * bars[symbol]["close"] for symbol, quantity in account.shares.items())
 
 
@@ -197,6 +201,7 @@ def _ledger(frames, targets, initial_cash, layer):
     previous_equity = peak = initial_cash
     for index, frame in enumerate(frames):
         date, bars = frame["date"], frame["bars"]
+        _check_holdings(account, bars)
         before_open = Account(account.cash, account.shares.copy())
         dividends = 0.0
         for symbol, held in account.shares.items():

@@ -1,8 +1,10 @@
 import csv
 import hashlib
 import io
+import json
+import sqlite3
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 import pytest
 from fastapi import FastAPI
@@ -226,6 +228,64 @@ def test_seal_rejects_mismatches_and_concurrent_second_reveal(sandbox):
     assert evaluated["result"]["selected_test"]["total_return"] == pytest.approx(.99**30 - 1)
     assert evaluated["result"]["overlapping_rolling_study"] == exposed["id"]
     assert evaluated["selection_sha256"] == frozen["selection_sha256"]
+
+
+@pytest.mark.parametrize("exposure", ["none", "declared", "failed_attempt", "rolling"])
+def test_prospective_lock_and_exposure_downgrade(sandbox, monkeypatch, exposure):
+    class Clock(datetime):
+        current = datetime(2024, 1, 25, tzinfo=timezone.utc)
+
+        @classmethod
+        def now(cls, tz=None):
+            return cls.current.astimezone(tz)
+
+    monkeypatch.setattr("quantradar2.validation_robustness.datetime", Clock)
+    client, _, _, _ = sandbox
+    train, test = dates(count=20), dates("2024-02-01", count=30)
+    base = make_run(sandbox, train)
+    choice = make_run(sandbox, train, [.005] * 20, {"p": 1})
+    protocol = dict(baseline_run_id=base, candidate_run_ids=[choice], train_start=train[0], train_end=train[-1],
+                    test_start=test[0], test_end=test[-1], previously_viewed=False)
+    lock = client.post(PATH + "/seals", json=protocol).json()
+    assert lock["classification"] == "prospective_lock"
+    url = f'{PATH}/seals/{lock["id"]}/evaluate'
+    request = dict(baseline_run_id=base, selected_run_id=choice, previously_viewed=True)
+    assert client.post(url, json=request).status_code == 409
+    Clock.current = datetime(2024, 3, 5, tzinfo=timezone.utc)
+    if exposure == "failed_attempt":
+        assert client.post(url, json=request).json()["status"] == "frozen"
+    test_base = make_run(sandbox, test)
+    test_choice = make_run(sandbox, test, [-.005] * 30, {"p": 1})
+    if exposure == "rolling":
+        rolling = rolling_request(test_base, [test_choice], test)
+        assert client.post(PATH + "/rolling", json=rolling).json()["status"] == "completed"
+    request.update(baseline_run_id=test_base, selected_run_id=test_choice, previously_viewed=exposure == "declared")
+    result = client.post(url, json=request).json()
+    assert result["status"] == "evaluated"
+    assert result["classification"] == ("prospective_lock" if exposure == "none" else "historical_review")
+    assert lock["selection_sha256"] == result["selection_sha256"]
+    assert client.post(url, json=request).status_code == 409
+
+
+def test_modified_selection_is_never_exported_or_revealed(sandbox):
+    client, runtime, _, _ = sandbox
+    train, test = dates(count=20), dates("2024-02-01", count=30)
+    base = make_run(sandbox, train)
+    choice = make_run(sandbox, train, extras={"p": 1})
+    protocol = dict(baseline_run_id=base, candidate_run_ids=[choice], train_start=train[0], train_end=train[-1],
+                    test_start=test[0], test_end=test[-1])
+    lock = client.post(PATH + "/seals", json=protocol).json()
+    lock["selection"]["selected_run_id"] = base
+    db = sqlite3.connect(runtime.root / "validation/robustness.sqlite3")
+    try:
+        with db:
+            db.execute("UPDATE robustness_study SET payload=? WHERE id=?", (json.dumps(lock), lock["id"]))
+    finally:
+        db.close()
+    assert client.get(f'{PATH}/studies/{lock["id"]}?download=true').status_code == 409
+    assert client.post(PATH + "/seals", json=protocol).status_code == 409
+    request = dict(baseline_run_id=base, selected_run_id=choice)
+    assert client.post(f'{PATH}/seals/{lock["id"]}/evaluate', json=request).status_code == 409
 
 
 def test_independent_seal_cannot_use_a_run_extending_into_test(sandbox):

@@ -15,7 +15,9 @@ import {
 import {
   conclusionNames,
   decisionNames,
+  editableConclusion,
   issueNames,
+  noticeNames,
   parseRunIds,
   reasonNames,
   stateNames,
@@ -46,7 +48,11 @@ type Snapshot = {
   sequence: number;
   sha256: string;
   counts: Counts;
-  conclusion: { status: Conclusion | 'selected'; selected_trial_id: string | null };
+  conclusion: {
+    status: Conclusion | 'selected';
+    review_status?: Conclusion;
+    selected_trial_id: string | null;
+  };
 };
 type Metrics = {
   start: string;
@@ -62,6 +68,7 @@ type Trial = {
   run_id: string | null;
   state: ExperimentState;
   issues: string[];
+  notices?: string[];
   metrics: Metrics | null;
   decision: Review | null;
   run: { status: string } | null;
@@ -172,6 +179,11 @@ function Results({ trial, index }: { trial: Trial; index: number }) {
       {trial.issues.map((issue) => (
         <Text key={issue} type="secondary">
           {issueNames[issue] ?? issue}
+        </Text>
+      ))}
+      {trial.notices?.map((notice) => (
+        <Text key={notice} type="secondary">
+          {noticeNames[notice] ?? notice}
         </Text>
       ))}
       {trial.metrics && (
@@ -294,7 +306,7 @@ export default function ValidationLedger() {
       if (trial.decision) entries.push([trial.id, trial.decision]);
     }
     setDecisions(Object.fromEntries(entries));
-    setConclusion(record?.conclusion.status === 'none_selected' ? 'none_selected' : 'pending');
+    setConclusion(editableConclusion(record?.conclusion));
     if (record) registration.current?.scrollIntoView({ block: 'start' });
   }
 

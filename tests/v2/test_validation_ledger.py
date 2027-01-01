@@ -1,6 +1,7 @@
 import hashlib
 import json
 import sqlite3
+import stat
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -36,9 +37,10 @@ def workspace(tmp_path):
         yield client, runtime, store, research, revision
 
 
-def publish(runtime, store, revision, request=None, *, replay_origin=None, strategy_file=None):
-    request = request if request is not None else dict(REQUEST)
-    run_id = store.create_run(revision, request)["id"]
+def publish(runtime, store, revision, request=None, *, replay_origin=None, strategy_file=None, cached=False,
+            queued_id=None):
+    request = store.run(queued_id)["request"] if queued_id else request if request is not None else dict(REQUEST)
+    run_id = queued_id or store.create_run(revision, request)["id"]
     assert store.claim_next()["id"] == run_id
     directory = runtime.run_dir(run_id)
     prepared = directory / "prepared"
@@ -56,12 +58,23 @@ def publish(runtime, store, revision, request=None, *, replay_origin=None, strat
     if replay_origin:
         files["replay_validation.json"] = encode({"source_run": replay_origin, "network_fallback": False}).encode()
     else:
-        dataset = b'{"observations": [101, 111, 99]}'
-        manifest = encode({"version": 1, "sha256": sha(dataset)}).encode()
-        (prepared / "dataset.json").write_bytes(dataset)
-        (prepared / "dataset-manifest.json").write_bytes(manifest)
+        if cached:
+            from quantradar2.prepared import canonical, materialize, publish_cache
+
+            cache_identity = {"version": 1, "start": request["start_date"], "end": request["end_date"]}
+            key = sha(canonical(cache_identity))
+            cache = runtime.root / "data-cache" / key
+            metadata = publish_cache(cache, {"observations": [101, 111, 99]}, cache_identity)
+            materialize(cache, prepared, metadata, {"reference_date": request.get("reference_date")})
+            files["data_preparation.json"] = encode({"dataset_key": key, "network_fallback": False}).encode()
+        else:
+            dataset = b'{"observations": [101, 111, 99]}'
+            manifest = encode({"version": 1, "sha256": sha(dataset)}).encode()
+            (prepared / "dataset.json").write_bytes(dataset)
+            (prepared / "dataset-manifest.json").write_bytes(manifest)
         files["prepared_archive.json"] = encode({
-            "prepared/dataset.json": sha(dataset), "prepared/dataset-manifest.json": sha(manifest),
+            f"prepared/{name}": sha((prepared / name).read_bytes())
+            for name in ("dataset.json", "dataset-manifest.json")
         }).encode()
     for name, raw in files.items():
         (directory / name).write_bytes(raw)
@@ -287,3 +300,120 @@ def test_packed_request_schedule_is_verified_without_exposing_its_content(worksp
     checked = client.get(URL + "/" + record["id"] + "/verify").json()["trials"][0]
     assert checked["current_state"] == "insufficient"
     assert "request_unavailable" in checked["current_issues"]
+
+
+@pytest.mark.parametrize("replay", [False, True])
+def test_registered_static_cache_hardlink_is_selectable_and_tampering_blocks_it(workspace, replay):
+    client, runtime, store, research, revision = workspace
+    original, directory = publish(runtime, store, revision, cached=True)
+    dataset = directory / "prepared" / "dataset.json"
+    assert dataset.stat().st_nlink >= 2
+    run_id = original
+    if replay:
+        run_id, _ = publish(runtime, store, revision, dict(REQUEST, data_mode="replay", frozen_source_run_id=original),
+                            replay_origin=original)
+    study_id, experiment_id = study_fixture(research, revision)
+    research.attach(experiment_id, run_id)
+    try:
+        manual = {"family_id": MANUAL, "run_ids": [run_id], "decisions": {run_id: {"status": "selected"}}}
+        response = client.post(URL + "/manual", json=manual)
+        assert response.status_code == 200, response.text
+        record = response.json()
+        assert record["trials"][0]["state"] == "verified"
+        assert record["trials"][0]["run"]["frozen_input"]["members"] == {"verified": 2}
+        first = client.post(URL + "/studies", json={"study_ids": [study_id]}).json()["items"][0]
+        assert first["counts"]["states"] == {"verified": 1}
+        selection = {"previous_snapshot_id": first["id"], "decisions": {experiment_id: {"status": "selected"}}}
+        reviewed = client.post(URL + "/studies/" + study_id, json=selection)
+        assert reviewed.json()["conclusion"]["selected_trial_id"] == experiment_id
+        dataset.chmod(stat.S_IREAD | stat.S_IWRITE)
+        dataset.write_bytes(b"altered")
+        dataset.chmod(stat.S_IREAD)
+        changed = client.get(URL + "/" + record["id"] + "/verify").json()
+        assert changed["trials"][0]["current_state"] == "insufficient"
+        assert client.post(URL + "/manual", json=manual | {"previous_snapshot_id": record["id"]}).status_code == 400
+        assert client.post(URL + "/studies/" + study_id, json=selection | {
+            "previous_snapshot_id": reviewed.json()["id"],
+        }).status_code == 400
+    finally:
+        dataset.chmod(stat.S_IREAD | stat.S_IWRITE)
+
+
+@pytest.mark.parametrize("tamper", ["external_link", "manifest_disagrees", "manifest_tampered", "archive_tampered"])
+def test_static_cache_link_exception_requires_registered_manifests_and_exact_object(workspace, tmp_path, tamper):
+    client, runtime, store, _, revision = workspace
+    run_id, directory = publish(runtime, store, revision, cached=True)
+    dataset = directory / "prepared" / "dataset.json"
+    manifest = dataset.with_name("dataset-manifest.json")
+    archive = directory / "prepared_archive.json"
+    cache_obj, = runtime.root.glob("data-cache/*/" + sha(dataset.read_bytes()))
+    try:
+        if tamper == "external_link":
+            external = tmp_path / "external.json"
+            external.write_bytes(dataset.read_bytes())
+            dataset.chmod(stat.S_IREAD | stat.S_IWRITE)
+            dataset.unlink()
+            dataset.hardlink_to(external)
+            dataset.chmod(stat.S_IREAD)
+            cache_obj.chmod(stat.S_IREAD)
+        elif tamper == "archive_tampered":
+            archive.write_bytes(archive.read_bytes() + b"\n")
+        else:
+            manifest.write_bytes(encode({"version": 1, "sha256": "f" * 64}).encode())
+            if tamper == "manifest_disagrees":
+                member_shas = json.loads(archive.read_bytes())
+                member_shas["prepared/dataset-manifest.json"] = sha(manifest.read_bytes())
+                archive.write_bytes(encode(member_shas).encode())
+                store.register_artifacts(run_id, [{"name": archive.name, "bytes": archive.stat().st_size,
+                                                  "sha256": sha(archive.read_bytes())}])
+        body = {"family_id": MANUAL, "run_ids": [run_id]}
+        record = client.post(URL + "/manual", json=body).json()
+        trial = record["trials"][0]
+        assert trial["state"] == "insufficient"
+        frozen = trial["run"]["frozen_input"]
+        if tamper == "archive_tampered":
+            assert frozen["status"] == "mismatch"
+        else:
+            assert frozen["members"]["unsafe"] == 1
+        assert client.post(URL + "/manual", json=body | {
+            "previous_snapshot_id": record["id"], "decisions": {run_id: {"status": "selected"}},
+        }).status_code == 400
+    finally:
+        dataset.chmod(stat.S_IREAD | stat.S_IWRITE)
+        cache_obj.chmod(stat.S_IREAD | stat.S_IWRITE)
+
+
+@pytest.mark.parametrize(("gate", "planned", "origin", "cash_changed", "differs", "has_notice"), [
+    ("pending", None, "automatic", False, [], True),
+    ("blocked", None, "declared", False, [], True),
+    ("pending", {"securities": ["old"]}, "automatic", False, ["data_requirements"], False),
+    ("limited", None, "automatic", False, ["data_requirements"], False),
+    ("pending", None, None, False, ["data_requirements"], False),
+    ("pending", None, "automatic", True, ["initial_cash"], True),
+])
+def test_started_draft_plan_completion_is_distinct_from_research_mismatch(
+    workspace, monkeypatch, gate, planned, origin, cash_changed, differs, has_notice,
+):
+    client, runtime, store, research, revision = workspace
+    from quantradar2 import research_check
+
+    monkeypatch.setattr(research_check, "assess", lambda *args: {"status": "limited"})
+    draft = dict(REQUEST, data_requirements=planned, data_check={"status": gate}, initial_cash=10000)
+    study_id = research.create_study("Study", "Question", "Hypothesis", revision, draft)["id"]
+    experiment_id = research.create_experiment(study_id, "Baseline", "Control", {}, "baseline")["id"]
+
+    def prepare(request):
+        return dict(request, data_requirements={"securities": ["510300.XSHG"], "warmup_bars": 40},
+                    data_requirements_origin=origin, data_check={"status": "limited"},
+                    initial_cash=20000 if cash_changed else 10000)
+
+    run_id = research.start(experiment_id, prepare)["run_id"]
+    publish(runtime, store, revision, queued_id=run_id)
+    record = client.post(URL + "/studies/" + study_id, json={}).json()
+    trial = record["trials"][0]
+    assert trial["run"]["configuration_differences"] == differs
+    assert trial.get("notices", []) == (["study_data_plan_completed"] if has_notice else [])
+    assert trial["state"] == ("insufficient" if differs else "verified")
+    assert ("study_config_differs" in trial["issues"]) == bool(differs)
+    export = client.get(URL + "/" + record["id"] + "/results").json()
+    assert export["trials"][0].get("notices") == trial.get("notices")

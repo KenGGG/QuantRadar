@@ -24,12 +24,15 @@ OUTPUTS = (
 )
 ARTIFACTS = OUTPUTS + (
     "request.json", "strategy.py", "effective_config.json", "environment.json",
-    "prepared_archive.json", "frozen_data.zip", "replay_validation.json",
+    "prepared_archive.json", "data_preparation.json", "frozen_data.zip", "replay_validation.json",
 )
 PARSED_ARTIFACTS = {
     "daily_records.csv", "request.json", "prepared_archive.json", "replay_validation.json",
-    "data_health.json", "effective_config.json", "environment.json",
+    "data_health.json", "effective_config.json", "environment.json", "data_preparation.json",
 }
+DATASET = "prepared/dataset.json"
+DATASET_MANIFEST = "prepared/dataset-manifest.json"
+DYNAMIC_MANIFEST = "prepared/dynamic-manifest.json"
 PREPARED_MEMBER = re.compile(
     r"prepared/(?:dataset(?:-manifest)?\.json|dynamic-manifest\.json|task-identity\.json|"
     r"history\.json|corporate-actions\.json|financial\.npy|[0-9a-f]{64}|"
@@ -107,17 +110,40 @@ def local_stat(root, parts):
     return path, info
 
 
-def file_evidence(root, parts, expected, size=None, *, parse=False):
+def readonly(info):
+    return stat.S_ISREG(info.st_mode) and not info.st_mode & (stat.S_IWUSR | stat.S_IWGRP | stat.S_IWOTH)
+
+
+def check_cache_link(root, cache_key, expected, info):
+    if not valid(cache_key, SHA256) or not valid(expected, SHA256) or not readonly(info):
+        raise UnsafeEvidence
+    try:
+        _, cached = local_stat(root, ("data-cache", cache_key, expected))
+    except FileNotFoundError:
+        raise UnsafeEvidence from None
+    if not readonly(cached) or not os.path.samestat(info, cached):
+        raise UnsafeEvidence
+
+
+def file_evidence(root, parts, expected, size=None, *, parse=False, dataset_cache_key=None):
     result = {"sha256": expected, "bytes": size, "status": "missing", "observed_sha256": None}
     try:
         path, info = local_stat(root, parts)
-        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+        if not stat.S_ISREG(info.st_mode):
+            raise UnsafeEvidence
+        linked = info.st_nlink > 1
+        if linked:
+            if len(parts) != 4 or parts[0] != "runs" or parts[2:] != ("prepared", "dataset.json"):
+                raise UnsafeEvidence
+            check_cache_link(root, dataset_cache_key, expected, info)
+        elif info.st_nlink != 1:
             raise UnsafeEvidence
         if parse and info.st_size > READ_LIMIT:
             return dict(result, status="too_large"), None
         with path.open("rb") as stream:
             before = os.fstat(stream.fileno())
-            if not os.path.samestat(info, before) or not stat.S_ISREG(before.st_mode) or before.st_nlink != 1:
+            if (not os.path.samestat(info, before) or not stat.S_ISREG(before.st_mode)
+                or before.st_nlink != info.st_nlink or (linked and not readonly(before))):
                 raise UnsafeEvidence
             if parse:
                 raw = stream.read(READ_LIMIT + 1)
@@ -127,8 +153,11 @@ def file_evidence(root, parts, expected, size=None, *, parse=False):
                 observed = hashlib.file_digest(stream, "sha256").hexdigest()
             after = os.fstat(stream.fileno())
         _, current = local_stat(root, parts)
+        if linked:
+            check_cache_link(root, dataset_cache_key, expected, current)
         # Windows can return change time from fstat and birth time from lstat.
-        if not os.path.samestat(before, current) or file_stamp(before) != file_stamp(after) or file_stamp(info) != file_stamp(current):
+        if (not os.path.samestat(before, current) or file_stamp(before) != file_stamp(after)
+            or file_stamp(info) != file_stamp(current) or len({info.st_nlink, before.st_nlink, after.st_nlink, current.st_nlink}) != 1):
             return dict(result, status="unstable"), None
     except FileNotFoundError:
         return result, None
@@ -238,21 +267,21 @@ def metadata_run(db, run_id):
 
 
 def prepared_manifest(members, parsed):
-    static = members.get("prepared/dataset-manifest.json")
-    dynamic = members.get("prepared/dynamic-manifest.json")
+    static = members.get(DATASET_MANIFEST)
+    dynamic = members.get(DYNAMIC_MANIFEST)
     if bool(static) == bool(dynamic):
         return False
     if static:
-        metadata = obj(parsed.get("prepared/dataset-manifest.json"))
+        metadata = obj(parsed.get(DATASET_MANIFEST))
         sha = metadata.get("sha256")
         if not valid(sha, SHA256):
             return False
         if metadata.get("version") == 1:
-            return members.get("prepared/dataset.json") == sha
+            return members.get(DATASET) == sha
         return metadata.get("version") == 2 and members.get("prepared/" + sha) == sha
-    metadata = obj(parsed.get("prepared/dynamic-manifest.json"))
+    metadata = obj(parsed.get(DYNAMIC_MANIFEST))
     files = obj(metadata.get("files"))
-    required = {"prepared/dataset.json", "prepared/financial.npy", "prepared/history.json",
+    required = {DATASET, "prepared/financial.npy", "prepared/history.json",
                 "prepared/corporate-actions.json", "prepared/task-identity.json"}
     return (metadata.get("version") in (1, 2) and required <= members.keys() and bool(files)
             and all(members.get("prepared/" + name.replace("\\", "/")) == sha for name, sha in files.items()))
@@ -308,6 +337,27 @@ class EvidenceReader:
         return file_evidence(self.root, ("runs", run_id, name), row["sha256"], row["bytes"],
                              parse=name in PARSED_ARTIFACTS)
 
+    def prepared_members(self, run_id, rows, members):
+        checked, parsed = {}, {}
+        for name in sorted({DATASET_MANIFEST, DYNAMIC_MANIFEST} & members.keys()):
+            checked[name], content = file_evidence(self.root, ("runs", run_id, *name.split("/")),
+                                                   members[name], parse=True)
+            parsed[name] = json_value(content)
+        manifest_matches = prepared_manifest(members, parsed)
+        # Only the static v1 materialization links the registered cache object.
+        # Its run manifest must match the archived manifest before the dataset is opened.
+        cache_key = None
+        version = obj(parsed.get(DATASET_MANIFEST)).get("version")
+        if manifest_matches and type(version) is int and version == 1:
+            _, data = self.artifact(run_id, rows, "data_preparation.json")
+            preparation = obj(json_value(data))
+            if preparation.get("network_fallback") is False:
+                cache_key = preparation.get("dataset_key")
+        for name in sorted(members.keys() - checked.keys()):
+            checked[name], _ = file_evidence(self.root, ("runs", run_id, *name.split("/")), members[name],
+                                             dataset_cache_key=cache_key if name == DATASET else None)
+        return checked, manifest_matches
+
     def frozen(self, run_id, rows):
         if run_id in self._frozen:
             return self._frozen[run_id]
@@ -320,22 +370,16 @@ class EvidenceReader:
             if raw is not None:
                 members = json_value(raw)
                 if (not isinstance(members, dict) or len(members) > 20000
-                    or not ({"prepared/dataset-manifest.json", "prepared/dynamic-manifest.json"} & members.keys())
+                    or not ({DATASET_MANIFEST, DYNAMIC_MANIFEST} & members.keys())
                     or not all(valid(name, PREPARED_MEMBER) and valid(sha, SHA256) for name, sha in members.items())):
                     result["status"] = "invalid"
                 else:
-                    checked, parsed = {}, {}
-                    for name, sha in sorted(members.items()):
-                        parse = name in {"prepared/dataset-manifest.json", "prepared/dynamic-manifest.json"}
-                        checked[name], content = file_evidence(self.root, ("runs", run_id, *name.split("/")), sha,
-                                                               parse=parse)
-                        if parse:
-                            parsed[name] = json_value(content)
+                    checked, manifest_matches = self.prepared_members(run_id, rows, members)
                     counts = {status: sum(item["status"] == status for item in checked.values())
                               for status in sorted({item["status"] for item in checked.values()})}
                     result.update(members=counts, observation_sha256=digest(checked),
                                   status="verified" if counts.keys() == {"verified"} else "member_failure")
-                    if result["status"] == "verified" and not prepared_manifest(members, parsed):
+                    if result["status"] == "verified" and not manifest_matches:
                         result["status"] = "invalid"
         elif "frozen_data.zip" in rows:
             state, _ = self.artifact(run_id, rows, "frozen_data.zip")
@@ -362,8 +406,15 @@ class EvidenceReader:
         if revision["status"] != "verified":
             issues.append("revision_unavailable")
         differences = []
+        notices = []
         if study_config is not None and request_status == "verified":
             differences = [name for name in MATCH_FIELDS if request.get(name) != study_config.get(name)]
+            if ("data_requirements" in differences and study_config.get("data_requirements") is None
+                and obj(study_config.get("data_check")).get("status") in ("pending", "blocked")
+                and request.get("data_requirements_origin") in ("automatic", "historical-index-and-financial-query", "declared")
+                and obj(request.get("data_requirements"))):
+                differences.remove("data_requirements")
+                notices.append("study_data_plan_completed")
             if strategy_revision != row["revision_id"]:
                 differences.append("revision_id")
             if differences:
@@ -382,12 +433,15 @@ class EvidenceReader:
         }
         raw_files = {}
         for name in rows:
-            if name not in {"prepared_archive.json", "frozen_data.zip"}:
+            if name not in {"prepared_archive.json", "frozen_data.zip", "data_preparation.json"}:
                 run["artifacts"][name], raw_files[name] = self.artifact(run_id, rows, name)
                 if run["artifacts"][name]["status"] != "verified":
                     issues.append("registered_artifact_unavailable")
         if raw_files.get("data_health.json") is not None:
             run["data_check"] = data_view(json_value(raw_files["data_health.json"]))
+        observation = {"run": run}
+        if notices:
+            observation["notices"] = notices
         if status != "SUCCEEDED":
             state = {"QUEUED": "pending", "RUNNING": "pending", "FAILED": "failed",
                      "CANCELLED": "cancelled", "INTERRUPTED": "interrupted"}.get(status, "missing")
@@ -396,7 +450,7 @@ class EvidenceReader:
             ):
                 state = "rejected"
                 issues.append("data_gate_blocked")
-            return {"state": state, "issues": sorted(set(issues)), "run": run, "metrics": None}
+            return dict(observation, state=state, issues=sorted(set(issues)), metrics=None)
 
         if run["data_check"]["status"] in {"blocked", "pending"}:
             issues.append("data_gate_blocked")
@@ -434,5 +488,4 @@ class EvidenceReader:
             metrics = None
         if metrics is None:
             issues.append("daily_result_unverified")
-        return {"state": "insufficient" if issues else "verified", "issues": sorted(set(issues)),
-                "run": run, "metrics": metrics}
+        return dict(observation, state="insufficient" if issues else "verified", issues=sorted(set(issues)), metrics=metrics)

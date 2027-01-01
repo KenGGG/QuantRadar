@@ -78,6 +78,28 @@ class RevealInput(BaseModel):
     previously_viewed: bool = True
 
 
+def _selection_digest(study):
+    return digest({
+        "protocol": study["protocol"], "selection": study["selection"], "registrations": study["registrations"],
+        "created_at": study["created_at"], "classification": study["freeze_classification"],
+    })
+
+
+def _read_study(row):
+    try:
+        study = json.loads(row["payload"])
+        if any(study[key] != row[key] for key in ("id", "kind", "status", "created_at")):
+            raise ValueError
+        if row["kind"] == "seal" and row["status"] in ("frozen", "evaluated"):
+            if _selection_digest(study) != study["selection_sha256"]:
+                raise ValueError
+            if study["classification"] not in ("historical_review", study["freeze_classification"]):
+                raise ValueError
+        return study
+    except (KeyError, TypeError, ValueError) as exc:
+        raise HTTPException(409, "稳健性记录或封存摘要不符，已停止读取与揭晓。") from exc
+
+
 class StudyStore:
     def __init__(self, root):
         self.root = root
@@ -111,19 +133,19 @@ class StudyStore:
 
     def get(self, identity):
         with self.connection() as db:
-            row = db.execute("SELECT payload FROM robustness_study WHERE id=?", (identity,)).fetchone()
+            row = db.execute("SELECT * FROM robustness_study WHERE id=?", (identity,)).fetchone()
         if row is None:
             raise HTTPException(404, "稳健性记录不存在。")
-        return json.loads(row["payload"])
+        return _read_study(row)
 
     def save(self, study, repeated_request, scope=None, source=None):
         protocol = study["protocol"]
         request_sha = digest({"kind": study["kind"], "input": repeated_request})
         with self.connection() as db:
             db.execute("BEGIN IMMEDIATE")
-            prior = db.execute("SELECT payload FROM robustness_study WHERE request_sha=?", (request_sha,)).fetchone()
+            prior = db.execute("SELECT * FROM robustness_study WHERE request_sha=?", (request_sha,)).fetchone()
             if prior:
-                return json.loads(prior["payload"])
+                return _read_study(prior)
             if scope is not None and study["kind"] == "seal":
                 overlap = db.execute("""
                     SELECT id FROM robustness_study
@@ -144,8 +166,10 @@ class StudyStore:
             row = db.execute("SELECT * FROM robustness_study WHERE id=?", (identity,)).fetchone()
             if row["status"] == "evaluated":
                 raise HTTPException(409, "该封存已经揭晓，结果已固定。")
-            study = json.loads(row["payload"])
+            study = _read_study(row)
             if result is None:
+                if attempt["request"]["previously_viewed"]:
+                    study["classification"] = "historical_review"
                 study.setdefault("failed_reveals", []).append(attempt)
                 study["failed_reveals"] = study["failed_reveals"][-30:]
             else:
@@ -154,8 +178,9 @@ class StudyStore:
                     WHERE kind='rolling' AND status='completed' AND (baseline_scope=? OR baseline_source=?)
                     AND test_start<=? AND test_end>=? ORDER BY created_at LIMIT 1
                 """, (row["baseline_scope"], row["baseline_source"], row["test_end"], row["test_start"])).fetchone()
-                if exposure:
+                if exposure or study["classification"] == "historical_review":
                     result["classification"] = "historical_review"
+                if exposure:
                     result["result"]["overlapping_rolling_study"] = exposure["id"]
                 study.update(result)
             db.execute("UPDATE robustness_study SET status=?, payload=? WHERE id=?",
@@ -286,9 +311,8 @@ def build_router(runtime, data_root, store, research):
             "baseline_config_sha256": baseline.evidence["config_sha256"],
             "train_rank": ranks, "baseline_train": metrics(train[body.baseline_run_id]), "sessions": len(days),
         }
-        entry.update(status="frozen", selection=selection, classification=classification, freeze_classification=classification,
-                     selection_sha256=digest({"protocol": protocol, "selection": selection, "registrations": entry["registrations"],
-                                              "created_at": entry["created_at"], "classification": classification}))
+        entry.update(status="frozen", selection=selection, classification=classification, freeze_classification=classification)
+        entry["selection_sha256"] = _selection_digest(entry)
         return registry.save(entry, protocol, baseline.evidence["strategy_id"],
                              baseline.evidence["config"]["strategy_source_sha256"])
 

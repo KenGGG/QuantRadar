@@ -477,9 +477,9 @@ def build_router(runtime, data_root, store, research):
     @router.get("/ledger/{snapshot_id}/results")
     def results(snapshot_id: str):
         record = ledger.record(snapshot_id, verify=True)
-        value = dict(summary(record), trials=[{key: trial[key] for key in (
-            "id", "run_id", "state", "issues", "metrics", "decision",
-        )} for trial in record["trials"]])
+        fields = ("id", "run_id", "state", "issues", "metrics", "decision", "notices")
+        value = dict(summary(record), trials=[{key: trial[key] for key in fields if key in trial}
+                                              for trial in record["trials"]])
         return downloadable(value, f"validation-results-{snapshot_id}.json")
 
     return router

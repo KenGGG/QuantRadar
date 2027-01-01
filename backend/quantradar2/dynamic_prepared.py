@@ -126,6 +126,7 @@ def financial_series(tables, days, closes):
     visible = {table: {} for table in (7001, 7002, 7003, 7008)}
     cursor = 0
     latest_period = ''
+    capital_period = ''
     capital = np.nan
     values = (np.nan,) * 9
     for i, day in enumerate(days):
@@ -133,7 +134,11 @@ def financial_series(tables, days, closes):
         while cursor < len(releases) and releases[cursor][0] <= day:
             _, table, period, version = releases[cursor]
             if table == 7004:
-                capital = (version or {}).get('total_share', np.nan)
+                # Visibility determines when we may use a notice. The most
+                # recent effective date determines which capital is current.
+                if period >= capital_period:
+                    capital_period = period
+                    capital = (version or {}).get('total_share', np.nan)
             else:
                 visible[table][period] = version
                 # Anchor the period to income. Earlier balance or cash releases

@@ -78,6 +78,20 @@ export const issueNames: Record<string, string> = {
   manual_unrun: '手动登记无运行结果的试验',
 };
 
+export const noticeNames: Record<string, string> = {
+  study_data_plan_completed: '研究草稿的数据计划在启动时补全，证据以本次运行归档的计划为准。',
+};
+
+export function editableConclusion(conclusion?: {
+  status: Conclusion | 'selected';
+  review_status?: Conclusion;
+}): Conclusion {
+  return (
+    conclusion?.review_status ??
+    (conclusion?.status === 'none_selected' ? 'none_selected' : 'pending')
+  );
+}
+
 export function parseRunIds(text: string) {
   const ids = text
     .trim()

@@ -163,7 +163,7 @@ function InferenceTable({ inference, name }: { inference: Inference; name: (id: 
 
 function Heatmaps({ map }: { map: Heatmap }) {
   if (map.status === 'not_requested') return null;
-  if (!map.grids?.length) return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="热图需要两个及以上测试窗，以及其他配置相同、两轴至少各两个值的完整组合。" />;
+  if (!map.grids?.length) return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="热图需要至少两个测试窗、每轴至少两个值且参数组合完整。扫描窗口长度时请统一设置预热根数（warmup_bars），其他配置也须相同。" />;
   return <div>
     <p>颜色和数字表示各组合相对原版的平均测试窗区间收益差。比较使用同一配置切片与交易日历。</p>
     {map.grids.map((grid) => {

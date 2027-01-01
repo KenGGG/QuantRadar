@@ -53,6 +53,16 @@ def test_close_target_next_open_and_delay_use_signal_date_shares():
     assert bridge["return_residual"] == pytest.approx(0)
 
 
+def test_held_symbol_missing_before_dividend_is_a_snapshot_error():
+    sequence = frames(24)
+    signal(sequence, 20, {ETF: 0.5})
+    data, budgets, cash = decision_book._normalize(sequence, BUDGET, 100_000)
+    targets = execution._targets(data, budgets)
+    del data[22]["bars"][ETF]
+    with pytest.raises(execution.market.SnapshotError, match=ETF):
+        execution._ledger(data, targets, cash, execution._layers(execution.ExecutionRequest())[-1])
+
+
 def test_volume_and_cash_causes_allocate_separate_shares():
     sequence = frames(24, volume=7_500)
     signal(sequence, 20, {ETF: 1.0})

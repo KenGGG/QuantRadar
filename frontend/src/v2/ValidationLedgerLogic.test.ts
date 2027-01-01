@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseRunIds, validateReview } from './ValidationLedgerLogic';
+import { editableConclusion, parseRunIds, validateReview } from './ValidationLedgerLogic';
 
 describe('experiment ledger input', () => {
   const first = 'a'.repeat(32);
@@ -13,6 +13,17 @@ describe('experiment ledger input', () => {
   it('rejects unknown formats and duplicate attempts before sending them', () => {
     expect(() => parseRunIds(`C:\\Downloads\\${first}`)).toThrow('32');
     expect(() => parseRunIds(`${first}\n${first}`)).toThrow('重复');
+  });
+
+  it('restores the explicit review status instead of the derived conclusion', () => {
+    expect(editableConclusion({ status: 'insufficient', review_status: 'insufficient' })).toBe(
+      'insufficient',
+    );
+    expect(editableConclusion({ status: 'insufficient', review_status: 'pending' })).toBe(
+      'pending',
+    );
+    expect(editableConclusion({ status: 'selected', review_status: 'pending' })).toBe('pending');
+    expect(editableConclusion({ status: 'none_selected' })).toBe('none_selected');
   });
 
   it('requires a reason for exclusion and one coherent final selection', () => {

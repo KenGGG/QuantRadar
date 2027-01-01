@@ -49,6 +49,43 @@ def series(days, *rows):
     return dict(zip(dynamic.FEATURES, values.T))
 
 
+def test_pre_1990_capital_tail_keeps_valid_newer_rows_only(tmp_path):
+    current = (Q1, '2024-04-12', {0: 2e8})
+    old = ('1989-12-28', '1989-12-23', {0: 1e8})
+    path = finance(tmp_path, '000004.SZ', 7004, [current, old])
+    parsed = qmt_files.read_file(path, 'finance')
+    assert len(parsed) == 1
+    assert [(d, p) for d, p, *_ in quarterly.checked_rows(7004, path, parsed)] == [('2024-04-12', Q1)]
+    for malformed in ([old, current], [current, old, old], [current, (old[0], None, old[2])]):
+        finance(tmp_path, '000004.SZ', 7004, malformed)
+        with pytest.raises(ValueError):
+            list(quarterly.checked_rows(7004, path, parsed))
+    path.write_bytes(path.read_bytes()[:-1])
+    with pytest.raises(ValueError):
+        list(quarterly.checked_rows(7004, path, parsed))
+
+
+def test_late_capital_notice_cannot_replace_a_newer_effective_date():
+    def shares(period, announced, count):
+        return dict(file_type=7004, report_date=period, announce_date=announced,
+                    data=dict(kind='capital', total_share=count))
+
+    newest = '2024-05-01'
+    days = ['2024-05-02', '2024-05-10', '2024-06-01', '2024-06-02', '2024-06-03', '2024-06-04']
+    filings = [
+        income(Q1, '2024-04-01', 100., 20.), balance(Q1, '2024-04-02', 1e9),
+        shares(newest, '2024-05-02', 2e8), shares(Q1, '2024-06-01', 1e8),
+        shares(Q1, '2024-06-02', 1.1e8), shares(Q1, '2024-06-02', 1.2e8),
+        shares(newest, '2024-06-03', 2.1e8), shares(newest, '2024-06-03', 2.2e8),
+        shares(newest, '2024-06-04', 2.3e8),
+    ]
+    for order in (filings, reversed(filings)):
+        result = series(days, *order)
+        np.testing.assert_equal(result['valuation.capitalization'], [20000.] * 4 + [np.nan, 23000.])
+        np.testing.assert_equal(result['valuation.market_cap'], [20.] * 4 + [np.nan, 23.])
+        np.testing.assert_allclose(result['valuation.pb_ratio'], [2.] * 4 + [np.nan, 2.3])
+
+
 def test_dynamic_prepare_validates_dat_and_keeps_inclusive_close_date(tmp_path, monkeypatch):
     symbol = '600001.SH'
     days = ['2024-07-01', '2024-08-02', '2024-08-05', '2024-08-06', '2024-08-20', '2024-09-02']
