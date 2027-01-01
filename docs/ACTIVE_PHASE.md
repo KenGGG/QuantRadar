@@ -1,4 +1,14 @@
-# 策略验证与研究证据
+# 策略验证正式发布
+
+**Goal** STRATEGY_VALIDATION_RELEASE
+
+**Status** ACTIVE
+
+用户已批准将通过独立复核的策略验证版本 `80de754` 合入本地 main，推送 origin/main 并部署到 7242。核对正式安装与运行身份，备份现有构建、运行库并保留原提交。确认无活动任务后通过已有登录任务切换，核验六个页面、研究证据、执行及组合对照、原有盘后工作台、家庭网络登录保护和远端提交。保持账户、调度、通知设置与历史原件不变。
+
+## 已完成的上一阶段
+
+### 策略验证与研究证据
 
 **Goal** STRATEGY_VALIDATION
 
@@ -19,8 +29,6 @@ Gemini 4 Neon High 首轮复核指出的静态缓存硬链接、股本生效期�
 - 运行定向和回归测试、前端类型检查、静态检查、构建及隔离页面验收。测试通过后由 Antigravity Gemini 4 Neon High 独立复核并处理发现。
 
 首评 run_0256bbc00f1e / task_aafab5c3326c。Opus 5.5 High 在 ctx_57605d5c1426 因配额耗尽停止，Gemini 4 Neon High 通过 ctx_28b87fb1004b 回报。用户明确接受单首评，指定 Codex GPT 6.2 Sol 多代理实施并在测试通过后由 Gemini 复核。
-
-## 已完成的上一阶段
 
 ### 投资建议页面近一个月个股走势
 
