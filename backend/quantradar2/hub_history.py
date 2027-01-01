@@ -83,7 +83,10 @@ def _fields(data: dict, table: int, raw: bytes, start: int) -> dict:
             name: _number(data.get(name)) if isfinite(slot) and slot != float_info.max else None
             for name, slot in zip(_CAPITAL_FIELDS, slots)
         }
+    return _report_fields(data, table)
 
+
+def _report_fields(data: dict, table: int) -> dict:
     names, values = data.get('column_names'), data.get('values')
     if (not isinstance(names, list) or not isinstance(values, list)
             or len(names) != len(values) or any(not isinstance(name, str) or not name for name in names)):

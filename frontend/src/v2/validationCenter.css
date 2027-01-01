@@ -1,0 +1,148 @@
+.validation-center {
+  max-width: 1500px;
+  margin: 0 auto;
+  min-width: 0;
+  color: #24354b;
+  font-variant-numeric: tabular-nums;
+}
+.validation-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  margin: 0 0 12px;
+}
+.validation-heading h1 {
+  font-size: 22px;
+  line-height: 1.4;
+  font-weight: 650;
+  margin: 0;
+}
+.validation-heading span {
+  color: #53677e;
+  font-size: 13px;
+}
+.validation-sections {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  margin: 0 0 16px;
+  padding: 4px;
+  background: #fff;
+  border: 1px solid #d7e0ea;
+  border-radius: 8px;
+  scrollbar-width: thin;
+}
+.validation-sections a {
+  display: inline-flex;
+  text-decoration: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 18px;
+  color: #415671;
+  white-space: nowrap;
+  border-radius: 5px;
+  font-size: 14px;
+}
+.validation-sections a:hover {
+  background: #edf3fb;
+}
+.validation-sections a[aria-current] {
+  color: #fff;
+  background: #285fa8;
+  font-weight: 600;
+}
+.validation-sections a:focus-visible {
+  outline: 2px solid #337bce;
+  outline-offset: 1px;
+}
+.validation-loading {
+  display: block;
+  margin: 52px auto;
+}
+.validation-center .ant-table-content {
+  overflow-x: auto;
+}
+.validation-center .ant-alert-content {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.etf-validation-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.etf-validation .ant-radio-group {
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+.etf-validation p {
+  margin: 12px 0 0;
+  color: #53677e;
+  line-height: 1.65;
+}
+.etf-validation-bars {
+  padding: 16px 0;
+}
+.etf-validation-bars > div {
+  display: grid;
+  grid-template-columns: minmax(90px, 138px) 1fr 66px;
+  gap: 12px;
+  align-items: center;
+  min-height: 34px;
+}
+.etf-validation-bars strong {
+  text-align: right;
+  font-size: 14px;
+}
+.etf-validation-track {
+  height: 12px;
+  background: #edf1f6;
+  border-radius: 2px;
+}
+.etf-validation-track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+}
+.etf-validation-detail {
+  padding: 8px;
+  line-height: 2;
+  overflow-wrap: anywhere;
+}
+.etf-validation .ant-table-expanded-row > .ant-table-cell {
+  white-space: normal;
+}
+@media (max-width: 680px) {
+  .validation-heading {
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .validation-heading h1 {
+    font-size: 20px;
+  }
+  .validation-heading span {
+    font-size: 12px;
+  }
+  .validation-sections {
+    margin-bottom: 12px;
+  }
+  .validation-sections a {
+    min-height: 40px;
+    font-size: 13px;
+    padding: 0 12px;
+    gap: 5px;
+  }
+  .validation-center .ant-card-body {
+    min-width: 0;
+    padding: 12px;
+  }
+  .validation-center .ant-card-head {
+    padding-inline: 12px;
+  }
+}

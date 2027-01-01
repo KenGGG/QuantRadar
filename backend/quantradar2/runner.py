@@ -156,6 +156,10 @@ def execute(run_dir:Path,runtime:Runtime):
             write_json(run_dir/'approximation.json',{'execution_model':provider.dataset['execution_model'],
                 'limitations':provider.dataset['limitations'],'source':'QMT frozen raw files',
                 'securities':len(provider.symbols),'missing_files':provider.dataset['missing']})
+        if getattr(engine, "volume_audit", None) is not None:
+            audit = engine.volume_audit
+            effective["volume_audit"] = {k: v for k, v in audit.items() if k != "examples"}
+            write_json(run_dir/"volume_audit.json", audit)
         write_json(run_dir/"effective_config.json",effective)
         if result.get("daily_records") is None or result["daily_records"].empty:
             raise ValueError("Backtest returned no daily records")

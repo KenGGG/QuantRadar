@@ -115,6 +115,8 @@ class JoinQuantBacktestEngine(BacktestEngine):
         return self._matching_trade_size(order)
 
     def load_strategy(self):
+        self.volume_audit = {"version": 1, "basis": "daily_bar", "checks": 0,
+                             "limited": 0, "zero_limit": 0, "examples": [], "omitted": 0}
         result=super().load_strategy()
         if getattr(self,'_dynamic_query_run',False):
             initialize=self.initialize_func
@@ -159,6 +161,22 @@ class JoinQuantBacktestEngine(BacktestEngine):
             self._fail_required_price(order.security,self.context.current_dt)
         limit=int(math.floor(volume*ratio))
         order._qr_volume_limited=abs(amount)>limit
+        # Count sizing checks, not fills. An order can still be rejected after this
+        # point. Never request an extra bar or change the original rounding rules.
+        audit = getattr(self, "volume_audit", None)
+        if audit is not None:
+            audit["checks"] += 1
+            if order._qr_volume_limited:
+                audit["limited"] += 1
+                audit["zero_limit"] += int(limit == 0)
+                if len(audit["examples"]) < 200:
+                    audit["examples"].append({
+                        "decision_time": str(self.context.current_dt), "symbol": order.security,
+                        "requested": int(amount), "daily_volume": volume, "adjustment": kwargs["fq"],
+                        "ratio": ratio, "limit": limit, "after_cap": limit if amount > 0 else -limit,
+                    })
+                else:
+                    audit["omitted"] += 1
         # Requested buys already obey the native 100-share lot rule. JQ can
         # partially fill that order with an odd quantity when volume binds
         # (exported 2020-11-13 ETF fill: 60,772 shares, not 60,700).

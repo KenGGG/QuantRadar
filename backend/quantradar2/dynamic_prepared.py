@@ -21,6 +21,7 @@ from bullet_trade.data.providers.base import DataProvider
 
 from .data_health import qmt_roots
 from .fundamental_query import FIELDS as QUERY_FIELDS, Query
+from .hub_history import _report_fields
 from .prepared import OfflineConnection
 from .qmt_files import StreamReader, executable, PARSER_REVISION
 from .qmt_history import IndexHistory, StHistory
@@ -36,7 +37,7 @@ FEATURES = ['valuation.market_cap', 'valuation.pb_ratio', 'indicator.inc_return'
 LIMITATIONS = [
     '股票范围按用户要求限定沪深A股，历史指数成分中的北交所证券在计算10%小市值池之前排除；原ETF资金规则保留。',
     '日线近似：盘中回调按当日开盘价观察和成交，日终按收盘价估值；不是09:35真实行情回测。',
-    '财务按同报告利润表/资产负债表/现金流量表公告日对齐；缺失值保留，采用QMT当前保存的报表版本，历史修订版本不可恢复。',
+    '财务字段按所需同报告期报表的公告日取数。同日冲突保留缺失，现金流使用勾稽后的经营净额，7008附表与已披露主表核对。QMT当前文件无法恢复所有历史修订版本。',
     '无K线日按不可交易处理、以前一有效收盘价估值；涨跌停按历史ST和板块规则估算，未建模逐笔流动性和IPO特殊限价。',
     '扣非ROE由扣非归母净利润及报告加权ROE推导；少量缺失加权分母时使用期初期末归母权益均值，筛选仍严格要求扣非ROE>0。',
 ]
@@ -65,65 +66,88 @@ def preparation_fingerprint():
 
 def report_values(row):
     data = row['data']
-    if data['kind'] == 'capital': return data
-    values = dict(zip(data['column_names'], data['values']))
-    if row['file_type'] == 7008:
-        if len(data['values']) != 41: raise ValueError('Unsupported QMT 7008 schema')
-        # 344-byte layout: the legacy public list omits five trailing slots.
-        # These final parent/deducted profits are independently reconciled to
-        # issuer reports (including negative values), not ordinary-ROE proxies.
-        values['inc_net_profit'] = data['values'][39]
-        values['adjusted_net_profit'] = data['values'][40]
-    return values
+    if data['kind'] == 'capital':
+        return data
+    table = row['file_type']
+    fields = _report_fields(data, table)
+    if table == 7003 and len(data['values']) == 111:
+        # Keep the reader's mislabeled slot in the version comparison only.
+        fields['investing_cash_inflow_slot_44'] = data['values'][44]
+        _, fields['net_cash_flows_oper_act'] = qmt_quarterly.operating_cash(data['values'])
+    return fields
+
+
+def _report_features(visible, period):
+    equity_field = 'tot_shrhldr_eqy_excl_min_int'
+    balance = visible[7001].get(period) or {}
+    income = visible[7002].get(period) or {}
+    cashflow = visible[7003].get(period) or {}
+    ratios = visible[7008].get(period) or {}
+    equity = balance.get(equity_field, np.nan)
+    revenue = income.get('revenue_inc', np.nan)
+    parent = income.get('net_profit_excl_min_int_inc', np.nan)
+    net = income.get('net_profit_incl_min_int_inc', np.nan)
+    cash = cashflow.get('net_cash_flows_oper_act', np.nan)
+    cash_ratio = 100 * cash / revenue if np.isfinite(revenue) and revenue != 0 else np.nan
+    deducted = weighted = inc_return = np.nan
+    # A 7008 period-end stamp is commonly a placeholder. Reconcile the
+    # supplement with the primary filings that are already visible.
+    ratio_parent = ratios.get('inc_net_profit', np.nan)
+    ratio_cash = ratios.get('sales_cash_flow__23', np.nan)
+    cash_aligned = not np.isfinite(ratio_cash) or qmt_quarterly._same(ratio_cash, cash)
+    if balance and income and cash_aligned and qmt_quarterly._same(ratio_parent, parent):
+        deducted = ratios.get('adjusted_net_profit', np.nan)
+        weighted = ratios.get('equity_roe', np.nan)
+        if np.isfinite(weighted) and weighted != 0 and ratio_parent != 0:
+            inc_return = deducted * weighted / ratio_parent
+        else:
+            beginning = visible[7001].get(f'{int(period[:4]) - 1}-12-31') or {}
+            denominator = (equity + beginning.get(equity_field, np.nan)) / 2
+            if np.isfinite(denominator) and denominator != 0:
+                inc_return = 100 * deducted / denominator
+    return equity, inc_return, cash_ratio, deducted, weighted, revenue, net, parent, cash
 
 
 def financial_series(tables, days, closes):
-    """Compute issuer features after actual report publication, not period end."""
+    """Close-of-day snapshots; production inputs have validated raw headers."""
     out = np.full((len(days), len(FEATURES)), np.nan)
-    records = {k: {r['report_date'][:10]: r for r in rows} for k, rows in tables.items()}
-    capitals = sorted((max(r['report_date'][:10], r['announce_date'][:10]), report_values(r)['total_share'])
-                      for r in tables.get(7004, []) if r['data'].get('total_share', 0) > 0)
-    events = []
-    for period, income in records.get(7002, {}).items():
-        balance = records.get(7001, {}).get(period)
-        cashflow = records.get(7003, {}).get(period)
-        ratios = records.get(7008, {}).get(period)
-        if balance is None: continue
-        available = max(income['announce_date'][:10], balance['announce_date'][:10], period)
-        iv, bv = report_values(income), report_values(balance)
-        equity = bv.get('tot_shrhldr_eqy_excl_min_int')
-        revenue = iv.get('revenue_inc')
-        parent = iv.get('net_profit_excl_min_int_inc')
-        net = iv.get('net_profit_incl_min_int_inc')
-        deducted = weighted = inc_return = cash = ratio = np.nan
-        if ratios is not None:
-            rv = report_values(ratios)
-            deducted = rv.get('adjusted_net_profit', np.nan)
-            weighted = rv.get('equity_roe', np.nan)
-            ratio_parent = rv.get('inc_net_profit', np.nan)
-            if np.isfinite([deducted, weighted, ratio_parent]).all() and weighted != 0 and ratio_parent != 0:
-                inc_return = deducted * weighted / ratio_parent
-            else:
-                beginning = records.get(7001, {}).get(str(int(period[:4])-1)+'-12-31')
-                if beginning is not None and beginning['announce_date'][:10] <= available:
-                    prior_equity = report_values(beginning).get('tot_shrhldr_eqy_excl_min_int', np.nan)
-                    denominator = (equity + prior_equity) / 2 if equity is not None else np.nan
-                    if np.isfinite(denominator) and denominator != 0: inc_return = 100 * deducted / denominator
-        if cashflow is not None:
-            available = max(available, cashflow['announce_date'][:10])
-            cash = report_values(cashflow).get('net_cash_flows_oper_act', np.nan)
-            if revenue is not None and revenue != 0: ratio = 100 * cash / revenue
-        vals = [equity, inc_return, ratio, deducted, weighted, revenue, net, parent, cash]
-        events.append((available, period, [np.nan if v is None else v for v in vals]))
-    events.sort(key=lambda x: (x[0], x[1]))
-    ei = ci = 0; latest_period = ''; values = [np.nan]*9; capital = np.nan
+    filings = []
+    for table, rows in tables.items():
+        for row in rows:
+            period, announced = row['report_date'][:10], row['announce_date'][:10]
+            if table != 7004 and announced < period:
+                continue
+            values = {key: qmt_quarterly._num(value) for key, value in report_values(row).items()}
+            values = {key: value for key, value in values.items() if np.isfinite(value)}
+            if table == 7004 and values.get('total_share', 0) <= 0:
+                continue
+            filings.append((max(period, announced), table, period, values))
+    releases = list(qmt_quarterly.filing_releases(filings))
+    visible = {table: {} for table in (7001, 7002, 7003, 7008)}
+    cursor = 0
+    latest_period = ''
+    capital_period = ''
+    capital = np.nan
+    values = (np.nan,) * 9
     for i, day in enumerate(days):
-        while ci < len(capitals) and capitals[ci][0] <= day:
-            capital = capitals[ci][1]; ci += 1
-        while ei < len(events) and events[ei][0] <= day:
-            if events[ei][1] >= latest_period:
-                latest_period = events[ei][1]; values = events[ei][2]
-            ei += 1
+        start = cursor
+        while cursor < len(releases) and releases[cursor][0] <= day:
+            _, table, period, version = releases[cursor]
+            if table == 7004:
+                # Visibility determines when we may use a notice. The most
+                # recent effective date determines which capital is current.
+                if period >= capital_period:
+                    capital_period = period
+                    capital = (version or {}).get('total_share', np.nan)
+            else:
+                visible[table][period] = version
+                # Anchor the period to income. Earlier balance or cash releases
+                # establish their own fields once the same income period is known.
+                if table == 7002:
+                    latest_period = max(latest_period, period)
+            cursor += 1
+        if cursor != start and latest_period:
+            values = _report_features(visible, latest_period)
         equity, inc_return, ratio, deducted, weighted, revenue, net, parent, cash = values
         market_value = closes[i] * capital
         pb = market_value / equity if np.isfinite(equity) and equity != 0 else np.nan
@@ -214,14 +238,17 @@ def prepare(request, plan, directory, cache_root, identity):
             'plan':plan, 'parser':sha(executable()), 'code':preparation_fingerprint(),
             'index_source':{c:h.source for c,h in indexes.items()}, 'st_source':st.source,
             'files':{str(p):[p.stat().st_size,p.stat().st_mtime_ns] if p.exists() else None for p in paths}}
+    finance_modules = ('qmt_quarterly.py', 'hub_history.py')
     if quarterly:
         spec['quarterly'] = {
             'code': {name: sha(Path(__file__).with_name(name)) for name in
-                     ('qmt_quarterly.py', 'qmt_session_archive.py', 'hub_history.py', 'hub_sources.py')},
+                     (*finance_modules, 'qmt_session_archive.py', 'hub_sources.py')},
             'calendar': archived[1] if archived else 'qmt_data_service',
             'dividends': {p.name: sha(p) for p in (root/'datadir/DividData').iterdir()
                           if p.is_file() and p.name not in {'LOCK','LOG','LOG.old'}},
         }
+    else:
+        spec['financial_code'] = {name: sha(Path(__file__).with_name(name)) for name in finance_modules}
     key = hashlib.sha256(json.dumps(spec, sort_keys=True).encode()).hexdigest()
     cache = Path(cache_root)/('dynamic-'+key)
     if (cache/'dynamic-manifest.json').is_file() and not request.get('refresh_data'):
@@ -299,12 +326,19 @@ def prepare(request, plan, directory, cache_root, identity):
                     filings = []
                     for table in [7001,7002,7003,7004,7008]:
                         fp = root/'datadir/Finance'/market/'86400'/f'{code}_{table}.DAT'
-                        if not fp.exists(): missing.append({'symbol':symbol,'kind':str(table)}); continue
-                        parsed = reader.read(fp,'finance'); source_hashes[str(fp)] = sha(fp)
+                        expected = spec['files'][str(fp)]
+                        if expected is None and not fp.exists():
+                            missing.append({'symbol':symbol,'kind':str(table)})
+                            continue
+                        parsed = reader.read(fp,'finance')
                         if quarterly:
                             filings.extend(qmt_quarterly.records(table, fp, parsed, earliest))
                         else:
-                            tables[table] = parsed
+                            tables[table] = [row for _, _, row, _, _ in qmt_quarterly.checked_rows(table, fp, parsed)]
+                        source_hashes[str(fp)] = sha(fp)
+                        stat = fp.stat()
+                        if [stat.st_size, stat.st_mtime_ns] != expected:
+                            raise ValueError(f'QMT financial source changed since planning: {fp}')
                     closes=frame['close'].reindex(pd.DatetimeIndex(financial_days)).ffill().to_numpy()
                     if quarterly:
                         all_features[n] = qmt_quarterly.financial_series(filings, financial_days, closes, actions.get(symbol, []))

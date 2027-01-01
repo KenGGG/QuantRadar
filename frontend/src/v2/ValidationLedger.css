@@ -1,0 +1,60 @@
+.validation-ledger {
+  display: grid;
+  gap: 16px;
+  max-width: 1120px;
+  min-width: 0;
+  margin-inline: auto;
+}
+
+.validation-ledger .ledger-registration {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 16px;
+}
+
+.validation-ledger .ledger-stack,
+.validation-ledger .ledger-trial {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+}
+
+.validation-ledger .ledger-history-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 10px;
+  border-bottom: 1px solid var(--ant-color-border-secondary, #eee);
+}
+
+.validation-ledger .ledger-trial {
+  padding-block: 10px;
+  border-top: 1px solid var(--ant-color-border-secondary, #eee);
+}
+
+.validation-ledger .ledger-wrap,
+.validation-ledger .ant-empty-description {
+  overflow-wrap: anywhere;
+}
+
+.validation-ledger .ledger-json {
+  max-height: 380px;
+  margin: 0;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+
+@media (max-width: 720px) {
+  .validation-ledger .ledger-registration {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .validation-ledger .ant-card-head-title {
+    white-space: normal;
+  }
+}

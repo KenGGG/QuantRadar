@@ -39,6 +39,7 @@ const BacktestDetail = React.lazy(() => import('./BacktestDetail'));
 const Workbench = React.lazy(() => import('./Workbench'));
 const StrategyList = React.lazy(() => import('./StrategyList'));
 const ResearchWorkspace = React.lazy(() => import('./ResearchWorkspace'));
+const ValidationCenter = React.lazy(() => import('./ValidationCenter'));
 const EtfVolumeResearch = React.lazy(() => import('./EtfVolumeResearch'));
 const ReportReproduction = React.lazy(() => import('./ReportReproduction'));
 const PatternResearch = React.lazy(() => import('./PatternResearch'));
@@ -115,6 +116,7 @@ const strategySections = [
 ];
 const librarySections = [
   { key: 'projects', label: '复现项目' },
+  { key: 'validation', label: '策略验证' },
   { key: 'cockpit', label: '投资驾驶舱' },
   { key: 'portfolio', label: '策略组合' },
   { key: 'archive', label: '研究档案' },
@@ -171,12 +173,14 @@ function App({ authStatus }: { authStatus: React.ReactNode }) {
     [error, setError] = useState<string | null>(null);
   const [historyId, setHistoryId] = useState<string | null>(null);
   const [routeSearch, setRouteSearch] = useState(location.search);
-  function navigateSection(next: string) {
+  function navigateSection(next: string, validationView?: string) {
     setPage(next);
     const url = new URL(window.location.href);
     url.searchParams.delete('run');
     url.searchParams.delete('project');
     url.searchParams.delete('study');
+    if (next === 'validation' && validationView) url.searchParams.set('view', validationView);
+    else url.searchParams.delete('view');
     url.searchParams.set('section', next);
     if (next !== 'reproduction') url.searchParams.delete('report');
     if (url.search !== location.search) window.history.pushState(null, '', url);
@@ -610,6 +614,12 @@ function App({ authStatus }: { authStatus: React.ReactNode }) {
           {error && <Alert type="error" message={error} closable onClose={() => setError(null)} />}
           {page === 'advisory' && <AdvisoryWorkspace onOpenStrategy={choose} />}
           {page === 'projects' && <Projects request={api} />}
+          {page === 'validation' && (
+            <ValidationCenter
+              view={new URLSearchParams(routeSearch).get('view')}
+              navigate={(key) => navigateSection('validation', key)}
+            />
+          )}
           {page === 'records' && !historyId && <ProjectRuns request={api} />}
           {page === 'cockpit' && <DecisionCockpit />}
           {page === 'portfolio' && <DecisionPortfolio />}

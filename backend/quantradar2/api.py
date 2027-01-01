@@ -126,6 +126,11 @@ def create_app(runtime=None,worker=True,*,decision_data=None,ui_build=None,hub_r
     data_root = ROOT/"var" if decision_data is None else decision_data
     app.include_router(decision_routes.build_router(runtime, data_root))
     app.include_router(decision_archive.build_router(runtime, data_root/"quantradar2"/"research"))
+    from . import (validation_book, validation_etf, validation_execution, validation_ledger,
+                   validation_robustness, validation_white)
+    app.include_router(validation_etf.router)
+    for module in (validation_robustness, validation_white, validation_execution, validation_book, validation_ledger):
+        app.include_router(module.build_router(runtime, data_root, store, research))
     build=ROOT/"frontend/dist-v2" if ui_build is None else ui_build
     if (build/"v2.html").exists():
         from fastapi.staticfiles import StaticFiles

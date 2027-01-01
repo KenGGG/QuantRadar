@@ -1,0 +1,97 @@
+.validation-execution {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.validation-execution > *,
+.validation-execution .ant-card-body {
+  min-width: 0;
+}
+
+.ve-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(134px, 1fr));
+  gap: 0 14px;
+}
+
+.ve-fields .ant-input-number {
+  width: 100%;
+}
+
+.ve-result-header,
+.ve-detail-controls,
+.ve-legend,
+.ve-chart-dates {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.ve-result-header,
+.ve-chart-dates {
+  justify-content: space-between;
+}
+
+.ve-detail-controls {
+  margin-bottom: 10px;
+}
+
+.ve-detail-controls .ant-select {
+  min-width: 130px;
+}
+
+.ve-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.ve-legend button[aria-pressed='false'] {
+  opacity: 0.55;
+}
+
+.ve-chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 8px;
+  color: #51647d;
+  font-size: 16px;
+}
+
+.ve-chart-dates,
+.ve-readout,
+.ve-muted {
+  color: #51647d;
+  font-size: 0.88rem;
+}
+
+.ve-readout,
+.ve-note {
+  margin: 10px 0 0;
+}
+
+.ve-hashes {
+  overflow-wrap: anywhere;
+}
+
+.ve-hashes dd {
+  margin-inline-start: 0;
+  margin-bottom: 8px;
+  font-family: monospace;
+}
+
+@media (max-width: 480px) {
+  .ve-chart {
+    min-height: 112px;
+  }
+  .ve-chart text {
+    font-size: 23px;
+  }
+  .ve-fields {
+    column-gap: 10px;
+  }
+}
