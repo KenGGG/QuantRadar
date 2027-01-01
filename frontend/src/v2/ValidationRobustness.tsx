@@ -19,7 +19,7 @@ type Registration = { name: string; artifact: { sha256: string }; config_sha256:
 type Attempt = { at: string; audit: Audit[]; registrations: Record<string, Registration> };
 type Test = { series: string; winning_blocks: number; losing_blocks: number; ties: number; complete_blocks: number; p_holm: number | null };
 type Inference = { family_size: number; tests: Test[]; block_sessions: number; minimum_nonzero_blocks: number };
-type Window = { train_start: string; train_end: string; test_start: string; test_end: string; selected_run_id: string; train_rank: Rank[]; test_rank: Rank[]; baseline_train: Metric; baseline_test: Metric; selected_test: Metric; excess: number };
+type Window = { train_start: string; train_end: string; test_start: string; test_end: string; selected_run_id: string; train_rank: Rank[]; test_rank: Rank[]; baseline_train: Metric; baseline_test: Metric; selected_test: Metric; excess: number; control_tests?: (Metric & { run_id: string })[] };
 type Point = { x: number; y: number; run_id: string; mean_test_excess: number };
 type Heatmap = { status: string; axes?: [string, string]; grids?: { slice_sha256: string; x: number[]; y: number[]; points: Point[] }[] };
 type Rolling = { windows: Window[]; tail_sessions: number; selection_changes: number; wins: number; stability: { run_id: string; selections: number; mean_train_rank: number; mean_test_rank: number; test_rank_first: number; test_wins: number; mean_test_excess: number }[]; parameter_stability: Record<string, Record<string, number>>; heatmap: Heatmap; inference: Inference };
@@ -43,6 +43,7 @@ type Stage = {
 };
 type Overview = { runs: Run[]; studies: StudySummary[] };
 type StudyForm = {
+  control_run_ids?: string[];
   title?: string; baseline_run_id: string; candidate_run_ids: string[]; criterion: string;
   start?: string; end?: string; train_sessions?: number; test_sessions?: number; axis_x?: string; axis_y?: string;
   train_start?: string; train_end?: string; test_start?: string; test_end?: string; previously_viewed?: boolean;
@@ -203,7 +204,11 @@ function RollingResult({ result, name }: { result: Rolling; name: (id: string) =
         label: `窗 ${i + 1} · ${window.test_start} 至 ${window.test_end} · 收益差 ${pct(window.excess)}`,
         children: <>
           <p>训练期 {window.train_start} 至 {window.train_end}，入选 {name(window.selected_run_id)}。</p>
-          <MetricRows rows={[{ label: '测试原版', metric: window.baseline_test }, { label: '测试入选', metric: window.selected_test }]} />
+          <MetricRows rows={[
+            { label: '测试原版', metric: window.baseline_test },
+            { label: '测试入选', metric: window.selected_test },
+            ...(window.control_tests ?? []).map((metric) => ({ label: `同池对照 · ${name(metric.run_id)}`, metric })),
+          ]} />
           <h4>训练排名</h4><RankRows rows={window.train_rank} name={name} />
           <h4>测试排名</h4><RankRows rows={window.test_rank} name={name} />
         </>,
@@ -300,6 +305,13 @@ function StudyEditor({ sealed, runs, busy, submit }: { sealed: boolean; runs: Ru
           <Input type="date" />
         </Form.Item>)}
         {!sealed && <>
+          <Form.Item name="control_run_ids" label="同池对照（选填，不参与选参）"
+            rules={[{ validator: (_, value: string[] | undefined) => !value || (value.length <= 4 && value.every((id) => runPattern.test(id)))
+              ? Promise.resolve() : Promise.reject(new Error('最多选择 4 个独立的同池回测 ID')) }]}>
+            <Select mode="tags" maxCount={4} placeholder="如月度等权、简单动量" tokenSeparators={[',', ' ', '\n']}
+              optionFilterProp="label" options={runs.map((run) => ({ value: run.id, label: `${run.name} · v${run.revision} · ${run.start} 至 ${run.end} · ${short(run.id)}` }))}
+              maxTagCount="responsive" />
+          </Form.Item>
           <Form.Item name="train_sessions" label="每窗训练交易日" rules={[{ required: true, type: 'integer', min: 20, max: 3000 }]}><InputNumber min={20} max={3000} /></Form.Item>
           <Form.Item name="test_sessions" label="每窗测试交易日" rules={[{ required: true, type: 'integer', min: 5, max: 1500 }]}><InputNumber min={5} max={1500} /></Form.Item>
           <Form.Item name="axis_x" label="热图横轴（选填）"><Input placeholder="回测 extras 数值参数名" maxLength={100} /></Form.Item>
@@ -388,7 +400,7 @@ export default function ValidationRobustness() {
         <StudyEditor key={view} sealed={view === 'seal'} runs={overview.runs} busy={busy} submit={(values) => submit(values, view === 'seal')} />
         <Select aria-label="打开已保存的验证记录" placeholder="打开已保存记录" value={study?.kind === view ? study.id : undefined} disabled={busy}
           options={overview.studies.filter((item) => item.kind === view).map((item) => ({
-            value: item.id, label: `${item.title || short(item.id)} · ${statuses[item.status]}`,
+            value: item.id, label: [item.title, short(item.id), statuses[item.status]].filter(Boolean).join(' · '),
           }))} notFoundContent="暂无已保存记录" onChange={(id) => void operation(`/studies/${id}`)} />
         {study?.kind === view && <Result study={study} runs={overview.runs} busy={busy} evaluate={(values) => void operation(`/seals/${study.id}/evaluate`, values)} />}
       </>}

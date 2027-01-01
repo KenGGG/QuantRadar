@@ -11,6 +11,9 @@ type Trial = {
   start: string;
   end: string;
   first_trade: string;
+  warmup_bars: number;
+  earliest: string | null;
+  costs: { commission_rate: number; minimum_cny: number; fixed_slippage_cny_per_share: number };
   days: number;
   trades: number;
   annual_pct: number;
@@ -141,8 +144,14 @@ export default function ValidationEtf() {
                 ))}
               </Space>
               <div>
-                首笔交易 {row.first_trade}　共 {row.days} 个交易日　记录费用 {row.fees.toFixed(2)}{' '}
+                预热 {row.warmup_bars} 根　{row.earliest && `最早允许交易 ${row.earliest}　`}
+                首笔成交 {row.first_trade}　共 {row.days} 个交易日　记录费用 {row.fees.toFixed(2)}{' '}
                 元
+              </div>
+              <div>
+                单边佣金 {(row.costs.commission_rate * 100).toFixed(2)}%　最低{' '}
+                {row.costs.minimum_cny} 元／笔　 固定滑点参数{' '}
+                {row.costs.fixed_slippage_cny_per_share.toFixed(3)} 元／份
               </div>
               <div>
                 参数 <code>{JSON.stringify(row.parameters)}</code>

@@ -54,7 +54,7 @@ def write_daily(sandbox, run_id, days, rates):
     save_artifact(runtime, store, run_id, DAILY, output.getvalue().encode())
 
 
-def make_run(sandbox, days, rates=None, extras=None, *, commission=.001, coverage=None, success=True):
+def make_run(sandbox, days, rates=None, extras=None, *, commission=.001, coverage=None, success=True, pool=None):
     _, runtime, store, revision = sandbox
     start, end = coverage or (days[0], days[-1])
     request = {
@@ -72,6 +72,8 @@ def make_run(sandbox, days, rates=None, extras=None, *, commission=.001, coverag
         "options": {"avoid_future_data": True}, "order_cost": {"fund": {"open_commission": commission}},
         "order_cost_overrides": {}, "slippage": {"value": 0.001}, "slippage_map": {},
     }}
+    if pool is not None:
+        effective["settings"]["options"]["universe"] = pool
     environment = {"source_fingerprint": "source", "adapter_fingerprint": "adapter",
                    "native_config_fingerprint": "config", "dependency_versions": {"bullet-trade": "0.10.0"}}
     store.transition(run_id, "SUCCEEDED", effective_json=encode(effective), environment_json=encode(environment))
@@ -81,6 +83,31 @@ def make_run(sandbox, days, rates=None, extras=None, *, commission=.001, coverag
 def rolling_request(base, candidates, days, **kwargs):
     return dict(baseline_run_id=base, candidate_run_ids=candidates, start=days[0], end=days[-1],
                 train_sessions=20, test_sessions=10, **kwargs)
+
+
+def test_control_runs_must_be_paired_and_cannot_win_selection(sandbox):
+    client, _, _, _ = sandbox
+    days = dates(count=40)
+    base = make_run(sandbox, days, pool=["A", "B"])
+    candidate = make_run(sandbox, days, extras={"p": 1}, pool=["B", "A"])
+    equal = make_run(sandbox, days, [.02] * len(days), {"mode": "equal"}, pool=["A", "B"])
+    momentum = make_run(sandbox, days, [.03] * len(days), {"mode": "momentum"}, pool=["B", "A"])
+    request = rolling_request(base, [candidate], days, control_run_ids=[equal, momentum])
+    study = client.post(PATH + "/rolling", json=request).json()
+    assert study["status"] == "completed"
+    assert study["result"]["inference"]["family_size"] == 2
+    for window in study["result"]["windows"]:
+        assert window["selected_run_id"] == candidate
+        assert len(window["test_rank"]) == 1
+        controls = {row["run_id"]: row["total_return"] for row in window["control_tests"]}
+        assert controls == pytest.approx({equal: 1.02 ** 10 - 1, momentum: 1.03 ** 10 - 1})
+    request["control_run_ids"] = [candidate]
+    assert client.post(PATH + "/rolling", json=request).status_code == 422
+    for pool in (["B", "C"], None):
+        request["control_run_ids"] = [make_run(sandbox, days, extras={"p": 2}, pool=pool)]
+        rejected = client.post(PATH + "/rolling", json=request).json()
+        assert rejected["status"] == "blocked"
+        assert "universe_mismatch" in {row["status"] for row in rejected["audit"]}
 
 
 def test_window_choice_ignores_next_window_and_uses_immediate_test(sandbox):

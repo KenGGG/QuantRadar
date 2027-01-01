@@ -11,9 +11,16 @@ BLOCK = 20
 MIN_BLOCKS = 12
 
 
-def collect(runtime, store, baseline_id, candidate_ids, start, end, *, exact=False):
+def _universe(account):
+    pool = account.evidence["config"]["universe"]
+    if isinstance(pool, list) and pool and all(isinstance(code, str) and code for code in pool):
+        return sorted(pool)
+    return None
+
+
+def collect(runtime, store, baseline_id, candidate_ids, start, end, *, exact=False, controls=()):
     accounts, audit = {}, []
-    for run_id in (baseline_id, *candidate_ids):
+    for run_id in (baseline_id, *candidate_ids, *controls):
         try:
             account = load_account(runtime, store, run_id)
             accounts[run_id] = account
@@ -32,6 +39,8 @@ def collect(runtime, store, baseline_id, candidate_ids, start, end, *, exact=Fal
             issues.append({"status": "period_mismatch", "message": "回测登记区间与验证协议不符。"})
         if not own_days:
             issues.append({"status": "no_sessions", "message": "验证期间内无日账。"})
+        if controls and baseline and (not _universe(account) or _universe(account) != _universe(baseline)):
+            issues.append({"status": "universe_mismatch", "message": "同池对照要求原版、候选和对照均有相同的登记标的池。"})
         if baseline and run_id != baseline_id:
             fields = [key for key, value in baseline.assumptions.items()
                       if canonical(value) != canonical(account.assumptions[key])]
@@ -147,8 +156,8 @@ def _grid(accounts, candidate_ids, axes, excess):
     return {"status": "complete" if grids else "insufficient_grid", "axes": axes, "grids": grids}
 
 
-def rolling(accounts, days, baseline_id, candidate_ids, train_n, test_n, criterion, axes):
-    labels = [baseline_id, *candidate_ids]
+def rolling(accounts, days, baseline_id, candidate_ids, train_n, test_n, criterion, axes, *, controls=()):
+    labels = [baseline_id, *candidate_ids, *controls]
     logs = {run_id: daily_logs(accounts[run_id], days) for run_id in labels}
     windows = []
     selections = Counter()
@@ -179,6 +188,7 @@ def rolling(accounts, days, baseline_id, candidate_ids, train_n, test_n, criteri
             "train_sessions": train_n, "test_sessions": test_n, "selected_run_id": winner,
             "train_rank": training, "test_rank": testing,
             "baseline_train": metrics(base[left:pivot]), "baseline_test": baseline_test,
+            "control_tests": [{"run_id": run_id, **metrics(logs[run_id][pivot:right])} for run_id in controls],
             "selected_test": selected, "excess": selected["total_return"] - baseline_test["total_return"],
         })
     parameter_counts = {}

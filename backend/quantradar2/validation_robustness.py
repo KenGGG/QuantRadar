@@ -42,12 +42,16 @@ class StudyInput(BaseModel):
 class RollingInput(StudyInput):
     start: date
     end: date
+    control_run_ids: list[RunId] = Field(default_factory=list, max_length=4)
     train_sessions: int = Field(ge=20, le=3000)
     test_sessions: int = Field(ge=5, le=1500)
     axes: tuple[Axis, Axis] | None = None
 
     @model_validator(mode="after")
     def ordered(self):
+        all_ids = [self.baseline_run_id, *self.candidate_run_ids, *self.control_run_ids]
+        if len(set(all_ids)) != len(all_ids):
+            raise ValueError("同池对照不能重复或参与选参")
         if self.start >= self.end or (self.axes and self.axes[0] == self.axes[1]):
             raise ValueError("起止日期须递增，热图两个参数必须不同")
         return self
@@ -162,11 +166,15 @@ class StudyStore:
 def _protocol(body):
     protocol = body.model_dump(mode="json")
     protocol["candidate_run_ids"].sort()
+    if isinstance(body, RollingInput):
+        protocol["control_run_ids"].sort()
     return protocol
 
 
 def _inputs(runtime, store, body, start, end, *, exact=False):
-    return collect(runtime, store, body.baseline_run_id, body.candidate_run_ids, start, end, exact=exact)
+    controls = body.control_run_ids if isinstance(body, RollingInput) else ()
+    return collect(runtime, store, body.baseline_run_id, body.candidate_run_ids, start, end,
+                   exact=exact, controls=controls)
 
 
 def _entry(kind, protocol, accounts, audit, classification):
@@ -248,7 +256,8 @@ def build_router(runtime, data_root, store, research):
                               "sessions": len(days)})
             else:
                 entry["result"] = rolling(accounts, days, body.baseline_run_id, protocol["candidate_run_ids"],
-                                          body.train_sessions, body.test_sessions, body.criterion, body.axes)
+                                          body.train_sessions, body.test_sessions, body.criterion, body.axes,
+                                          controls=protocol["control_run_ids"])
                 entry["status"] = "completed"
         baseline = accounts.get(body.baseline_run_id)
         scope = baseline.evidence["strategy_id"] if baseline and entry["status"] == "completed" else None

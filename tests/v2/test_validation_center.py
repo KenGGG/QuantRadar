@@ -23,6 +23,11 @@ def test_archived_etf_comparison_has_distinct_control_and_followup(tmp_path):
         rows = {r["key"]: r for r in evidence["rows"]}
         assert len({r["run_id"] for r in rows.values()}) == 25
         assert rows["cost_3x"]["annual_delta_pp"] == pytest.approx(-5.558841, abs=1e-5)
+        assert rows["cost_3x"]["costs"] == dict(
+            commission_rate=.0009, minimum_cny=15, fixed_slippage_cny_per_share=.003,
+        )
+        assert rows["original_full"]["warmup_bars"] == 84
+        assert rows["equal_monthly"]["earliest"] == "2019-05-29"
         assert rows["followup_momentum_25"]["anchor"] == "followup_original"
         assert rows["original_start_2022"]["annual_delta_pp"] is None
         assert rows["original_start_2022"]["anchor"] is None
