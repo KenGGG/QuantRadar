@@ -148,7 +148,10 @@ export default function ResearchWorkspace() {
   return (
     <section style={{ maxWidth: 1100, margin: 'auto' }}>
       <Typography.Title level={3}>研究工作区</Typography.Title>
-      <p>记录问题、实验与结论，将完整结果交给 Hermes 形成下一轮研究。</p>
+      <p>
+        记录问题、实验与结论。可在 <a href="/?section=validation&view=ledger">实验登记</a> 中核对研究证据，
+        或进入 <a href="/?section=validation&view=robustness">稳健性验证</a> 比较不同时间段。
+      </p>
       {error && <Alert type="error" message={error} />}
       <Space wrap>
         <Select

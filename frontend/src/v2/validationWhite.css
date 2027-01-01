@@ -1,0 +1,146 @@
+.validation-white {
+  display: grid;
+  min-width: 0;
+  gap: 14px;
+}
+.white-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.white-heading h2.ant-typography {
+  margin: 0 0 4px;
+  font-size: 23px;
+}
+.white-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px 12px;
+}
+.white-controls label {
+  display: grid;
+  gap: 4px;
+  min-width: 135px;
+  color: #3c4b5d;
+  font-weight: 500;
+}
+.white-controls input[type='date'] {
+  min-width: 0;
+  border: 1px solid #d9d9d9;
+  border-radius: 6px;
+  padding-inline: 10px;
+  min-height: 32px;
+  background: white;
+  color: #223347;
+  font: inherit;
+}
+.white-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 9px;
+}
+.white-kpis > div {
+  display: grid;
+  gap: 4px;
+  padding: 11px 14px;
+  border: 1px solid #dbe4ed;
+  border-radius: 8px;
+  background: #f7faff;
+}
+.white-kpis strong {
+  font-size: clamp(17px, 3vw, 24px);
+}
+.white-kpis small,
+.white-source {
+  color: #53677e;
+}
+.white-source,
+.white-warning,
+.white-method,
+.white-command {
+  overflow-wrap: anywhere;
+}
+.white-command {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+}
+.white-chart {
+  margin: 0 auto 16px;
+  max-width: 890px;
+}
+.white-chart svg {
+  display: block;
+  width: 100%;
+}
+.white-chart svg text {
+  fill: #495c72;
+  font:
+    13px system-ui,
+    sans-serif;
+}
+.white-chart figcaption,
+.white-detail-meta,
+.white-coverage {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px 14px;
+  margin-bottom: 10px;
+  color: #495c72;
+}
+.white-chart figcaption {
+  justify-content: center;
+  margin-bottom: 0;
+}
+.white-chart figcaption i {
+  display: inline-block;
+  width: 12px;
+  height: 3px;
+  margin-right: 5px;
+  vertical-align: middle;
+}
+.white-method dd {
+  margin: 3px 0 10px;
+}
+.white-method dt,
+.white-stock-detail dt {
+  font-weight: 600;
+}
+.white-stock-detail dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 8px;
+}
+.white-stock-detail dd {
+  margin: 2px 0 0;
+}
+.white-controls + .ant-table-wrapper {
+  margin-top: 10px;
+}
+.validation-white .ant-card,
+.validation-white .ant-card-body,
+.validation-white .ant-table-wrapper,
+.validation-white .ant-collapse {
+  min-width: 0;
+}
+@media (max-width: 640px) {
+  .white-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .white-controls label {
+    flex: 1 1 125px;
+    min-width: 0;
+  }
+  .white-heading h2.ant-typography {
+    font-size: 20px;
+  }
+  .white-kpis > div {
+    padding: 8px 10px;
+  }
+  .white-chart svg text {
+    font-size: 17px;
+  }
+}

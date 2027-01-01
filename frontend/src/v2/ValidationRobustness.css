@@ -1,0 +1,71 @@
+.robust-panel {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.robust-panel > * {
+  min-width: 0;
+}
+
+.robust-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 16px;
+}
+
+.robust-fields .ant-input-number,
+.robust-fields .ant-select {
+  width: 100%;
+}
+
+.robust-panel .ant-card-body > * + * {
+  margin-top: 12px;
+}
+
+.robust-scroll {
+  overflow: auto;
+  max-width: 100%;
+}
+
+.robust-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.robust-table th,
+.robust-table td {
+  padding: 8px 10px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid #dbe2ea;
+}
+
+.robust-table thead th {
+  white-space: nowrap;
+}
+
+.robust-table small {
+  display: block;
+  margin-top: 3px;
+}
+
+.robust-id {
+  overflow-wrap: anywhere;
+}
+
+.robust-json {
+  max-width: 100%;
+  max-height: 320px;
+  overflow: auto;
+  font-size: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .robust-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

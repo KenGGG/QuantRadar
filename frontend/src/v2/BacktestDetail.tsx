@@ -34,7 +34,10 @@ type Run = {
     data_mode?: string;
     execution_model?: string;
   };
-  effective?: { engine_policy?: { strict_data?: boolean } };
+  effective?: {
+    engine_policy?: { strict_data?: boolean };
+    volume_audit?: { checks: number; limited: number; zero_limit: number; omitted: number };
+  };
 };
 type Props = {
   run: Run;
@@ -670,6 +673,9 @@ export function BacktestDetail({ run, logs, artifacts, busy, onRestore, onReplay
               </Button>
             )}
           <Button onClick={onRestore}>恢复代码与参数</Button>
+          {run.status === 'SUCCEEDED' && (
+            <Button href="/?section=validation&view=robustness">策略验证</Button>
+          )}
           {artifacts.some((a) => a.name === 'standard_report.html') && (
             <Button href={`/api/v2/runs/${run.id}/report`} target="_blank">
               原生报告
@@ -712,7 +718,27 @@ export function BacktestDetail({ run, logs, artifacts, busy, onRestore, onReplay
           type="warning"
           showIcon
           message="日线近似回测 · 按开盘价模拟成交"
-          description="盘中回调按当日开盘价观察和成交，日终按收盘价估值。历史财务按报告公告日对齐，缺失值仍按策略规则排除。完整假设见导出中的 approximation.json。"
+          description="盘中回调按当日开盘价模拟，日终按收盘价估值。日线有无成交用于近似交易状态，全天量用于限制委托，不能验证开盘时的流动性。财报按公告日对齐，完整假设见 approximation.json。"
+        />
+      )}
+      {run.effective?.volume_audit && run.effective.volume_audit.checks > 0 && (
+        <Alert
+          type={run.effective.volume_audit.limited ? 'warning' : 'info'}
+          showIcon
+          message={
+            <Space wrap>
+              <span>
+                日线成交量约束 · 检查 {run.effective.volume_audit.checks} 次，
+                限量 {run.effective.volume_audit.limited} 次，其中上限为零 {run.effective.volume_audit.zero_limit} 次。
+                数量检查发生在最终撮合前。
+              </span>
+              {artifacts.some((a) => a.name === 'volume_audit.json') && (
+                <a href={`/api/v2/runs/${run.id}/artifacts/volume_audit.json`} download>
+                  导出核对记录{run.effective.volume_audit.omitted > 0 ? '（明细限前 200 条）' : ''}
+                </a>
+              )}
+            </Space>
+          }
         />
       )}
       <div className="jq-body">

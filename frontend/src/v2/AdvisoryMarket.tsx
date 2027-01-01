@@ -103,6 +103,7 @@ function MarketSnapshot({ data, historical, portfolioId, signal }: PanelProps) {
           <span>
             财务覆盖 {data.complete_count}/{data.pool_count}
           </span>
+          <a href="/?section=validation&view=white">月调排名检验</a>
         </div>
       </div>
       {data.partial && (

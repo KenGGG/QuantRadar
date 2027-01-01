@@ -7,7 +7,8 @@ own timestamps can be placeholders. No order file or external prices needed.
 from __future__ import annotations
 
 from datetime import date, timedelta
-from math import isfinite, nan
+from itertools import groupby
+from math import isfinite, isnan, nan
 from struct import unpack_from
 
 import numpy as np
@@ -49,10 +50,10 @@ def operating_cash(values):
     return inflow, net
 
 
-def records(table, path, parsed, earliest):
+def checked_rows(table, path, parsed, earliest=None):
     """Read original timestamps, rejecting the parser's missing-date fallback."""
     raw = path.read_bytes()
-    stride, offset, _ = _FINANCE_LAYOUTS[table]
+    stride, offset, kind = _FINANCE_LAYOUTS[table]
     # Older issuers can end with a pre-1990 capital entry. The native reader
     # omits that out-of-range period. Permit only a single complete trailing
     # entry, never a missing record inside the series or a truncated file.
@@ -63,23 +64,47 @@ def records(table, path, parsed, earliest):
             raw = raw[:len(parsed) * stride]
     if len(raw) != stride * len(parsed):
         raise ValueError(f'Unexpected QMT {table} record size')
-    result = []
     for i, row in enumerate(parsed):
-        if table != 7004 and row['report_date'][:10] < earliest:
-            continue
-        period0, announced0 = unpack_from('<2q', raw, i * stride + offset)
+        start = i * stride
+        period0, announced0 = unpack_from('<2q', raw, start + offset)
         try:
             period = _raw_day(period0, 'period').isoformat()
             announced = _raw_day(announced0, 'announcement').isoformat()
         except ValueError:
             continue
         if (row['file_type'] != table or row['report_date'][:10] != period
-                or row['announce_date'][:10] != announced):
+                or row['announce_date'][:10] != announced
+                or row['data'].get('kind', 'capital') != kind):
             raise ValueError(f'Inconsistent QMT {table} report header')
-        if table != 7004 and announced < period:
+        if table != 7004 and (announced < period or (earliest is not None and period < earliest)):
             continue
+        yield max(announced, period), period, row, raw, start
+
+
+def filing_releases(filings):
+    """Fold equivalent day-level copies and mark unresolved versions as missing."""
+    def key(filing):
+        return filing[:3]
+
+    def equivalent(left, right):
+        if isinstance(left, tuple) and isinstance(right, tuple):
+            return len(left) == len(right) and all(a == b or (isnan(a) and isnan(b))
+                                                   for a, b in zip(left, right))
+        return left == right
+
+    for (day, table, period), versions in groupby(sorted(filings, key=key), key=key):
+        _, _, _, first = next(versions)
+        conflict = any(not equivalent(first, row[3]) for row in versions)
+        yield day, table, period, None if conflict else first
+
+
+def records(table, path, parsed, earliest):
+    """Project validated filings to the inputs used by the quarterly profile."""
+    result = {}
+    signatures = {}
+    for announced, period, row, raw, start in checked_rows(table, path, parsed, earliest):
         data = row['data']
-        fields = _fields(data, table, raw, i * stride)
+        fields = _fields(data, table, raw, start)
         if table == 7001:
             values = (_num(fields.get('tot_assets')), _num(fields.get('tot_shrhldr_eqy_excl_min_int')))
         elif table == 7002:
@@ -96,8 +121,13 @@ def records(table, path, parsed, earliest):
                 continue
         else:
             raise ValueError(f'Unexpected QMT financial table {table}')
-        result.append((max(announced, period), table, period, values))
-    return result
+        key = (announced, table, period)
+        if key not in signatures:
+            signatures[key] = fields
+            result[key] = values
+        elif signatures[key] != fields:
+            result[key] = (nan,) * len(values)
+    return [(*key, values) for key, values in result.items()]
 
 
 def previous_quarter(period):
@@ -128,7 +158,15 @@ def _report(visible):
         return None
     prior = previous_quarter(period)
     year_ago = str(int(period[:4]) - 1) + period[4:]
+    required = [(t, period) for t in (7001, 7002, 7003, 7008)]
+    required.extend(((7001, prior), (7002, year_ago)))
+    if not period.endswith('-03-31'):
+        required.extend((t, prior) for t in (7002, 7003, 7008))
+        required.append((7002, previous_quarter(year_ago)))
     try:
+        versions = [visible[t][p] for t, p in required]
+        if any(values is None for _, values in versions):
+            return None
         if not _aligned(visible, period) or (not period.endswith('-03-31') and not _aligned(visible, prior)):
             return None
         assets, equity = visible[7001][period][1]
@@ -139,7 +177,7 @@ def _report(visible):
         inflow = _quarter(visible, 7003, period, 0)
         adjusted = _quarter(visible, 7008, period, 3)
         bps = visible[7008][period][1][0]
-        publication = max(visible[t][period][0] for t in (7001, 7002, 7003, 7008))
+        publication = max(stamp for stamp, _ in versions)
     except KeyError:
         return None
     if not (assets + assets0 > 0 and equity + equity0 > 0 and old_net != 0 and bps > 0):
@@ -169,7 +207,13 @@ def book_value(period, bps, day, events, capitals):
         if prior and latest > period:
             # Issue/repurchase proceeds are unknown between filings. Use the
             # last published common book and effective outstanding share count.
-            ratio = capitals[latest][1][0] / capitals[prior][1][0]
+            latest_values, prior_values = capitals[latest][1], capitals[prior][1]
+            if latest_values is None or prior_values is None:
+                return nan
+            shares, original_shares = latest_values[0], prior_values[0]
+            if not (shares > 0 and original_shares > 0):
+                return nan
+            ratio = shares / original_shares
             if share_factor == 1 or abs(ratio / share_factor - 1) < .01:
                 bps *= share_factor / ratio
     return bps
@@ -178,7 +222,7 @@ def book_value(period, bps, day, events, capitals):
 def financial_series(filings, days, closes, events):
     """Sweep visible versions in publication order. Prices use the same as-of day."""
     out = np.full((len(days), len(FEATURES)), nan)
-    releases = sorted(filings, key=lambda r: (r[0], r[1], r[2]))
+    releases = list(filing_releases(filings))
     actions = sorted(events, key=lambda r: r['date'])
     visible = {t: {} for t in (7001, 7002, 7003, 7004, 7008)}
     i = j = 0

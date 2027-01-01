@@ -250,29 +250,23 @@ def _rejected(order, price, reason):
     }
 
 
-def _fill(order, frames, index, cash, shares, price_ticks):
-    """撮合一条昨日收盘订单。输入为当前现金/持仓，返回 (fill, cash, shares, fee)。"""
-    symbol = order["symbol"]
-    requested = order["shares"]          # 有符号整数，正买负卖
-    buying = requested > 0
-    magnitude = abs(requested)
-    frame = frames[index]
-    bar = frame["bars"].get(symbol)
-
+def _open_quote(frames, index, symbol, buying, price_ticks):
+    """返回开盘价、可交易检查代码及旧账本文案。"""
+    bar = frames[index]["bars"].get(symbol)
     if bar is None:
-        return _rejected(order, None, "缺当日行情，不能成交"), cash, shares, 0.0
+        return None, "missing_bar", "缺当日行情，不能成交"
     opening = bar["open"]
     if opening is None or not _finite(opening) or opening <= 0:
-        return _rejected(order, opening, "缺开盘价，不得成交"), cash, shares, 0.0
+        return opening, "missing_open", "缺开盘价，不得成交"
     if bar["suspended"]:
-        return _rejected(order, opening, "开盘已知停牌，不得成交"), cash, shares, 0.0
+        return opening, "suspended", "开盘已知停牌，不得成交"
 
     # 前收除息参考价：前一日收盘价减去今日每股分红。
     if index == 0:
-        return _rejected(order, opening, "无前收参考价"), cash, shares, 0.0
+        return opening, "missing_reference", "无前收参考价"
     previous = frames[index - 1]["bars"].get(symbol)
     if previous is None:
-        return _rejected(order, opening, "缺前收参考价"), cash, shares, 0.0
+        return opening, "missing_reference", "缺前收参考价"
     tick = price_ticks.get(symbol)
     if tick is None:
         # 保留旧调用方的千分价格档及原有浮点运算顺序。
@@ -284,11 +278,14 @@ def _fill(order, frames, index, cash, shares, price_ticks):
         boundary = upper if buying else lower
         comparison_price = round_to_price_tick(opening, tick)
     if buying and comparison_price >= boundary:
-        return _rejected(order, opening, "开盘涨幅达 10%，拒买"), cash, shares, 0.0
+        return opening, "limit_up", "开盘涨幅达 10%，拒买"
     if (not buying) and comparison_price <= boundary:
-        return _rejected(order, opening, "开盘跌幅达 10%，拒卖"), cash, shares, 0.0
+        return opening, "limit_down", "开盘跌幅达 10%，拒卖"
+    return opening, None, None
 
-    # 量能上限：前 20 个完整交易日均量的 1%，向下取整手（含卖出）。缺历史则拒绝。
+
+def _lagged_volumes(frames, index, symbol):
+    """只取执行日开盘前已结束的交易日。"""
     window = frames[max(0, index - HISTORY):index]
     volumes = []
     for day in window:
@@ -296,6 +293,21 @@ def _fill(order, frames, index, cash, shares, price_ticks):
         if day_bar is None:
             break
         volumes.append(day_bar["volume"])
+    return volumes
+
+
+def _fill(order, frames, index, cash, shares, price_ticks):
+    """撮合一条昨日收盘订单。输入为当前现金/持仓，返回 (fill, cash, shares, fee)。"""
+    symbol = order["symbol"]
+    requested = order["shares"]
+    buying = requested > 0
+    magnitude = abs(requested)
+    opening, code, reason = _open_quote(frames, index, symbol, buying, price_ticks)
+    if code is not None:
+        return _rejected(order, opening, reason), cash, shares, 0.0
+
+    # 量能上限：前 20 个完整交易日均量的 1%，向下取整手（含卖出）。缺历史则拒绝。
+    volumes = _lagged_volumes(frames, index, symbol)
     if len(volumes) < HISTORY:
         return _rejected(order, opening, "历史不足 20 个完整交易日"), cash, shares, 0.0
     cap_lots = math.floor((sum(volumes) / HISTORY) * VOLUME_FRACTION)

@@ -5,7 +5,10 @@ Changing any of them invalidates this table, including the runner itself.
 No compatibility substitution is made when creating data or cache keys.
 """
 
-RELEASE_ADAPTER = "35cbca71325433aa5a7fe73edb4a7e02f9efbd19347e343e88dfec4857e1098b"
+RELEASE_ADAPTER = "d45a5f2d5ab3be31f5263aec3fbc146fc354bd7bca7c19783437df34d6b72261"
+# Both kinds of frozen input from the previous release bypass raw filing
+# ingestion. The quantity audit observes the existing matching calculation.
+PREVIOUS_RELEASE = "35cbca71325433aa5a7fe73edb4a7e02f9efbd19347e343e88dfec4857e1098b"
 STATIC_ADAPTERS = frozenset({
     # Static prepared datasets never enter the quarterly sub-tick fill path.
     "43f0bae77c0da2848da4196caf6827929556b931148f0315b7a81fa85270dd75",
@@ -19,7 +22,7 @@ DYNAMIC_ADAPTERS = frozenset({
 
 
 def matches_audited_build(prior, current, *, dynamic):
-    allowed = DYNAMIC_ADAPTERS if dynamic else STATIC_ADAPTERS
+    allowed = (DYNAMIC_ADAPTERS if dynamic else STATIC_ADAPTERS) | {PREVIOUS_RELEASE}
     return (current.get("adapter_fingerprint") == RELEASE_ADAPTER
             and prior.get("adapter_fingerprint") in allowed
             and all(prior.get(k) and current.get(k) == prior[k] for k in (
